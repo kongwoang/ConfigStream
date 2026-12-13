@@ -11,6 +11,7 @@ import {
 } from "@/components/dashboard/section-cards";
 import { ChartAreaInteractive } from "@/components/dashboard/chart-area-interactive";
 import { ObservationChart } from "@/components/dashboard/observation-chart";
+import guard from "@/public/research/guard.json";
 import { DataTable } from "@/components/dashboard/data-table";
 import { InfrastructureHistory } from "@/components/dashboard/infrastructure-history";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
@@ -201,17 +202,6 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
     }));
     body = (
       <>
-        <a
-          href="/operations/"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950 px-5 py-4 text-sm text-white"
-        >
-          <span className="font-semibold">
-            Kafka → Spark → MinIO → Iceberg → Trino → API
-          </span>
-          <span className="font-medium text-teal-200">
-            Explore the pipeline →
-          </span>
-        </a>
         <ChartAreaInteractive minutes={catalog.ris_minutes} />
         {table(
           catalog.domains.map((domain) =>
@@ -416,7 +406,7 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
           reconstruct complete routing state.
         </Notice>
         <Tabs defaultValue="minutes">
-          <TabsList>
+          <TabsList className="max-sm:grid max-sm:h-auto! max-sm:w-full">
             <TabsTrigger value="minutes">Source minutes</TabsTrigger>
             <TabsTrigger value="fixtures">
               Owned occurrence identities
@@ -578,6 +568,7 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
     cards = catalog.representations.map((item) => ({
       label: `${item.mode} analytical representation`,
       value: Number(item.bytes),
+      baselinePercent: (100 * Number(item.bytes)) / baseline,
       unit: "physical analytical bytes",
       scope:
         item.mode === "R1"
@@ -595,7 +586,7 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
           components. RIS H3 physical 1× replay remains NOT_RUN.
         </Notice>
         <Tabs defaultValue="storage">
-          <TabsList>
+          <TabsList className="max-sm:grid max-sm:h-auto! max-sm:w-full">
             <TabsTrigger value="storage">Storage & queries</TabsTrigger>
             <TabsTrigger value="processing">Matched processing</TabsTrigger>
             <TabsTrigger value="findings">Negative findings</TabsTrigger>
@@ -665,6 +656,17 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
             )}
           </TabsContent>
           <TabsContent value="findings" className="mt-4 space-y-4">
+            <ObservationChart
+              title="Why Spark recovery stopped"
+              description={`Recorded run ${guard.run_id} · ${count(guard.deliveries)} deliveries · Host swap-out rate by elapsed time`}
+              points={guard.elapsed_s.map((s, i) => ({
+                date: s + "s",
+                value: guard.swapout_mib_s[i],
+              }))}
+              unit="MiB/s"
+              threshold={guard.threshold_mib_s}
+              caption={`Three consecutive readings above the threshold stopped the restart. Elasticsearch recovered and Airflow skipped publication. Run ${guard.retry.run_id} repeated the same load with monitoring tools paused and passed all ${guard.retry.dbt_tests} dbt checks. Swap activity covers the entire host, so these runs cannot isolate a single cause.`}
+            />
             {catalog.negative_findings.map((item) => (
               <Card key={String(item.label)}>
                 <CardHeader>
@@ -759,10 +761,10 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
           </CardContent>
         </Card>
         <Notice>
-          Kafka → Spark Streaming → committed MinIO/Parquet → Spark Batch →
-          Elasticsearch/FastAPI → Dashboard. Search/API serve verified
-          configuration metadata only; RPKI/RIS/DNS screens use approved
-          source-bound aggregates.
+          The Airflow run checks Iceberg data with Trino and dbt before
+          publishing metadata to Elasticsearch. The shorter K3s recovery
+          exercise ends with Spark batch verification. RPKI, RIS and DNS charts
+          use separate historical data.
         </Notice>
         {table(
           ops.native_pods.map((pod) =>
@@ -813,9 +815,9 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
   }
   return (
     <>
-      {screen === "operations" && (
+      {(screen === "operations" || screen === "overview") && (
         <div className="space-y-5 px-4 lg:px-6">
-          <RecoveryRun />
+          <RecoveryRun compact={screen === "overview"} />
         </div>
       )}
       {cards.length > 0 && <SectionCards cards={cards} />}

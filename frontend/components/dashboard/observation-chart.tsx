@@ -1,6 +1,13 @@
 "use client";
 
-import { Line, LineChart, CartesianGrid, XAxis, YAxis } from "recharts";
+import {
+  Line,
+  LineChart,
+  CartesianGrid,
+  ReferenceLine,
+  XAxis,
+  YAxis,
+} from "recharts";
 import {
   Card,
   CardHeader,
@@ -19,11 +26,15 @@ export function ObservationChart({
   description,
   points,
   unit,
+  threshold,
+  caption,
 }: {
   title: string;
   description: string;
   points: { date: string; value: number }[];
   unit: string;
+  threshold?: number;
+  caption?: string;
 }) {
   return (
     <Card>
@@ -57,6 +68,19 @@ export function ObservationChart({
               domain={[0, "auto"]}
             />
             <ChartTooltip content={<ChartTooltipContent />} />
+            {threshold !== undefined && (
+              <ReferenceLine
+                y={threshold}
+                label={{
+                  value: `${threshold} ${unit}`,
+                  position: "insideTopLeft",
+                  fill: "var(--chart-2)",
+                  fontSize: 12,
+                }}
+                stroke="var(--chart-2)"
+                strokeDasharray="6 4"
+              />
+            )}
             <Line
               type="linear"
               dataKey="value"
@@ -69,8 +93,8 @@ export function ObservationChart({
           </LineChart>
         </ChartContainer>
         <p className="mt-3 text-xs text-muted-foreground">
-          Accepted real-source aggregate · {unit} within the declared selected
-          scope.
+          {caption ??
+            `Accepted real-source aggregate · ${unit} within the declared selected scope.`}
         </p>
       </CardContent>
     </Card>

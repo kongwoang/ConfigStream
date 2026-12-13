@@ -36,32 +36,26 @@ const position = {
   failed: 0,
 };
 
-// Each step describes the same two-version fixture, including its duplicate delivery.
-const records = [
-  ["v1 · 10", "v2 · 20", "v1 · 10 again"],
-  ["3 messages", "2 unique IDs", "1 adjacent pair"],
-  ["Raw + processed", "Manifest saved", "ACK pending"],
-  ["Read checkpoint", "Verify SHA-256", "ACK recorded"],
-  ["Snapshot v1", "Append v2", "Compact files"],
-  ["2 versions", "1 change", "1 device summary"],
-  ["Snapshot IDs", "Diff ID", "Search index"],
-  ["v1 · timeout=10", "v2 · timeout=20", "1 changed line"],
-];
-
 function stations(run: Run) {
   const [seed, fault, restart, batch] = run.stages;
   const count = seed?.acknowledged?.toLocaleString("en-US");
   const tests = run.quality?.tests_passed;
   return [
     {
+      record: ["v1 · 10", "v2 · 20", "v1 · 10 again"],
       name: "Kafka",
       source: "src/messaging/kafka_producer.py",
       icon: Network,
       metric: count && count + " deliveries",
-      text: "The producer sends v1, v2 and v1 again. All three messages keep their own offsets, even when their payloads repeat.",
+      text: "Each group sends v1, v2 and v1 again. Every delivery has a distinct Kafka offset, including repeats.",
       proof: seed?.topic,
     },
     {
+      record: [
+        count ? count + " deliveries" : "Kafka deliveries",
+        "2 unique IDs",
+        "1 adjacent pair",
+      ],
       name: "Spark Streaming",
       source: "src/spark/streaming/stateful.py",
       icon: Zap,
@@ -70,6 +64,7 @@ function stations(run: Run) {
       proof: fault?.driver,
     },
     {
+      record: ["Raw + processed", "Manifest saved", "ACK pending"],
       name: "MinIO",
       source: "src/spark/streaming/sinks/lake.py",
       icon: Database,
@@ -78,6 +73,7 @@ function stations(run: Run) {
       proof: fault?.manifest_sha256,
     },
     {
+      record: ["Read checkpoint", "Verify SHA-256", "ACK recorded"],
       name: "Spark recovery",
       source: "infra/k8s/application.py",
       icon: RotateCcw,
@@ -88,6 +84,7 @@ function stations(run: Run) {
       proof: batch?.query_id,
     },
     {
+      record: ["Snapshot v1", "Append v2", "Compact files"],
       name: "Iceberg",
       source: "infra/lakehouse/tables.py",
       icon: Layers,
@@ -97,6 +94,7 @@ function stations(run: Run) {
       proof: run.iceberg?.history.added_column,
     },
     {
+      record: ["2 versions", "1 change", "1 device summary"],
       name: "Trino + dbt",
       source: "infra/lakehouse/dbt/models/asset_summary.sql",
       icon: ShieldCheck,
@@ -105,6 +103,7 @@ function stations(run: Run) {
       proof: run.quality?.query_id,
     },
     {
+      record: ["Snapshot IDs", "Diff ID", "Search index"],
       name: "Elasticsearch",
       source: "infra/lakehouse/pipeline.py",
       icon: Search,
@@ -115,6 +114,7 @@ function stations(run: Run) {
       proof: run.quality?.asset_id,
     },
     {
+      record: ["v1 · timeout=10", "v2 · timeout=20", "1 changed line"],
       name: "FastAPI + UI",
       source: "src/api/service.py",
       icon: Globe,
@@ -130,7 +130,9 @@ export function PipelineFlow({
   state,
   published,
   recorded,
+  compact,
 }: {
+  compact: boolean;
   run: Run;
   state: string;
   published: boolean;
@@ -169,18 +171,47 @@ export function PipelineFlow({
     if (cursor === null) setCursor(0);
     setPlaying(!playing);
   }
+  const phases = nodes.map((_, i) => {
+    if (i === current && stopped) return "failed";
+    if (i === 1 && run.stages[1] && (i < current || cursor === i))
+      return "fault";
+    if (i < current) return "done";
+    return i === current ? "active" : "waiting";
+  });
+  const source = recorded
+    ? "Saved run"
+    : complete || stopped
+      ? "Last run"
+      : "Stage updates";
+  if (compact) {
+    return (
+      <a href="/operations/" className={styles.preview}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-semibold">{state}</span>
+          <span className={styles.meta}>
+            {source} · {run.run_id}
+          </span>
+          <span className="ml-auto text-sm font-medium text-teal-200">
+            Explore the pipeline →
+          </span>
+        </div>
+        <ol>
+          {nodes.map(({ name, icon: Icon }, i) => (
+            <li key={name} data-phase={phases[i]} title={name}>
+              <Icon size={18} />
+              <span>{name}</span>
+            </li>
+          ))}
+        </ol>
+      </a>
+    );
+  }
   return (
     <section className={styles.flow} aria-label="Pipeline flow">
       <header>
         <div>
           <p className={styles.meta}>
-            {cursor !== null
-              ? "Walkthrough"
-              : recorded
-                ? "Saved run"
-                : complete || stopped
-                  ? "Last run"
-                  : "Stage updates"}
+            {cursor !== null ? "Walkthrough" : source}
             {" · "}
             {run.run_id} ·{" "}
             {new Date(run.updated_at)
@@ -222,21 +253,7 @@ export function PipelineFlow({
       </header>
       <ol className={styles.map}>
         {nodes.map(({ name, icon: Icon, metric }, i) => {
-          const passed = i < current;
-          const failed = i === current && stopped;
-          const fault =
-            i === 1 &&
-            !!run.stages[1] &&
-            (passed || (cursor !== null && i === current));
-          const phase = failed
-            ? "failed"
-            : fault
-              ? "fault"
-              : passed
-                ? "done"
-                : i === current
-                  ? "active"
-                  : "waiting";
+          const phase = phases[i];
           return (
             <li key={name} data-phase={phase}>
               <button
@@ -252,9 +269,9 @@ export function PipelineFlow({
                 <span className={styles.top}>
                   <Icon size={21} />
                   <span>0{i + 1}</span>
-                  {failed || fault ? (
+                  {phase === "failed" || phase === "fault" ? (
                     <CircleAlert size={15} />
-                  ) : passed ? (
+                  ) : phase === "done" ? (
                     <Check size={16} />
                   ) : (
                     <i />
@@ -262,7 +279,7 @@ export function PipelineFlow({
                 </span>
                 <strong>{name}</strong>
                 <span>
-                  {failed
+                  {phase === "failed"
                     ? "Stopped"
                     : phase === "waiting"
                       ? "Waiting"
@@ -300,23 +317,37 @@ export function PipelineFlow({
             <button onClick={() => setPicked(null)}>Follow flow</button>
           )}
         </div>
-        <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-          {records[focus].map((value, i) => (
-            <span className="flex items-center gap-2" key={value}>
-              {i > 0 && <ArrowRight size={13} aria-hidden="true" />}
-              <span className="rounded-md border border-slate-600 bg-slate-800 px-2 py-1 font-mono text-cyan-100">
-                {value}
-              </span>
-            </span>
-          ))}
-        </div>
-        <p>{info.text}</p>
-        {focus <= current && info.proof && <code>{info.proof}</code>}
+        {phases[focus] === "failed" ? (
+          <p role="alert">
+            {info.name} stopped before verification. Check the task log for run{" "}
+            {run.run_id} before retrying.
+          </p>
+        ) : (
+          <>
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              {(phases[focus] === "waiting" ||
+                (phases[focus] === "active" && !complete)) && (
+                <span>Expected</span>
+              )}
+              {info.record.map((value, i) => (
+                <span className="flex items-center gap-2" key={value}>
+                  {i > 0 && <ArrowRight size={13} aria-hidden="true" />}
+                  <span className="rounded-md border border-slate-600 bg-slate-800 px-2 py-1 font-mono text-cyan-100">
+                    {value}
+                  </span>
+                </span>
+              ))}
+            </div>
+            <p>{info.text}</p>
+            {focus <= current && info.proof && <code>{info.proof}</code>}
+          </>
+        )}
       </div>
       <div className={styles.legend}>
         <span>Completed</span>
         <span>Processing</span>
         <span>Injected fault</span>
+        {stopped && <span>Stopped</span>}
         {published && !recorded && cursor === null && (
           <a href={`/history/?asset=${run.published_asset}`}>
             Open live history <ArrowUpRight size={16} />

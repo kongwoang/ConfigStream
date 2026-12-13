@@ -44,6 +44,22 @@ def test_failed_stage_is_visible_without_internal_rows(pipeline, tmp_path):
     assert json.loads((directory / "run.json").read_text())["quality"] == quality
 
 
+def test_recorded_pressure_stop_matches_the_first_three_consecutive_breaches():
+    guard = json.loads((ROOT / "frontend/public/research/guard.json").read_text())
+    rates = guard["swapout_mib_s"]
+    assert len(guard["elapsed_s"]) == len(rates)
+    assert guard["threshold_mib_s"] == 16
+    assert guard["deliveries"] == 3000 and guard["failed_at"] == "stream"
+    assert [i for i, rate in enumerate(rates) if rate > 16] == list(
+        range(len(rates) - 3, len(rates))
+    )
+    retry = guard["retry"]
+    assert retry["max_consecutive_breaches"] < 3
+    assert retry["deliveries"] == retry["offsets"] == guard["deliveries"]
+    assert retry["checkpoint_ack"] == [False, True]
+    assert len(retry["tasks"]) == 5 and set(retry["tasks"].values()) == {"success"}
+
+
 def test_block_invalid_pairs_and_unrelated_assets_before_publication(pipeline):
     key = "demo-1234567890"
     asset = key + "-router"

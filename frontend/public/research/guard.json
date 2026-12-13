@@ -1,0 +1,37 @@
+{
+  "run_id": "358d5674ba",
+  "updated_at": "2026-12-13T03:43:23.286167+00:00",
+  "source_sha": "ab18acc84dd87bb72f871613bbf56ded137c1a3d",
+  "deliveries": 3000,
+  "failed_at": "stream",
+  "reason": "Sustained new host swap activity",
+  "threshold_mib_s": 16,
+  "elapsed_s": [
+    5, 11, 16, 21, 26, 31, 36, 42, 47, 52, 57, 62, 68, 73, 79, 84, 89, 95, 100
+  ],
+  "swapout_mib_s": [
+    0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 10.35, 0.0,
+    5.68, 21.8, 16.63, 26.2
+  ],
+  "retry": {
+    "run_id": "b8b10a93b2",
+    "updated_at": "2026-12-13T03:47:53.750135+00:00",
+    "dag": "milestone_final_1797133435",
+    "state": "verified",
+    "deliveries": 3000,
+    "offsets": 3000,
+    "versions": 2,
+    "changes": 1,
+    "manifest_sha256": "f012d750cd9c9ca9fd974c9327f5cb992455f0c334cd646a2b0c3c4b54999d41",
+    "checkpoint_ack": [false, true],
+    "max_consecutive_breaches": 1,
+    "dbt_tests": 9,
+    "tasks": {
+      "iceberg_and_duckdb": "success",
+      "kafka_spark_recovery": "success",
+      "publish_elasticsearch": "success",
+      "trino_dbt_build": "success",
+      "verify_dashboard": "success"
+    }
+  }
+}
