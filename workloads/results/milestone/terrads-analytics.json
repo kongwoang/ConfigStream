@@ -1,0 +1,39 @@
+{
+  "graph": {
+    "vertices": 5148,
+    "edges": 3683,
+    "triples": 2218,
+    "histories_with_triples": 703,
+    "cross_asset": 0
+  },
+  "clusters": {
+    "silhouette": 0.434268,
+    "groups": [
+      {
+        "prediction": 1,
+        "repositories": 168,
+        "files": 4.75,
+        "versions_per_file": 1.32,
+        "bytes_per_version": 543.97
+      },
+      {
+        "prediction": 2,
+        "repositories": 62,
+        "files": 7.4,
+        "versions_per_file": 4.43,
+        "bytes_per_version": 1456.16
+      },
+      {
+        "prediction": 0,
+        "repositories": 145,
+        "files": 36.19,
+        "versions_per_file": 1.37,
+        "bytes_per_version": 1680.15
+      }
+    ]
+  },
+  "sources": {
+    "ground-truth-edges.csv": "b9766c608a837fff354e8c38ce1ddab6226ec7024530cec328dcd9349c82d28a",
+    "repository-summary.csv": "f84d64360538120e3376c8add1600a2c55c27b270bba11e13c4ac2fd9565cdef"
+  }
+}

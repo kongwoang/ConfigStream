@@ -1,0 +1,76 @@
+{
+  "airflow": "2.10.5",
+  "mode": "airflow dags test",
+  "dag": {
+    "dag_id": "terrads_history",
+    "run_id": "manual__2026-12-12T18:34:13.013513+00:00",
+    "state": "success",
+    "start_date": "2026-12-12 18:34:13.013513",
+    "end_date": "2026-12-12 18:34:24.328706",
+    "tasks": {
+      "spark_profiles": "success",
+      "trino_check": "success"
+    }
+  },
+  "sql_sha256": "2880bb0cb86ac2450cee6440260b56cb67c62166ca745937857d39c0f6113d5a",
+  "trino": "483",
+  "groups": [
+    {
+      "prediction": 1,
+      "repositories": 168,
+      "files": 4.75,
+      "versions_per_file": 1.32,
+      "bytes_per_version": 543.97
+    },
+    {
+      "prediction": 2,
+      "repositories": 62,
+      "files": 7.4,
+      "versions_per_file": 4.43,
+      "bytes_per_version": 1456.16
+    },
+    {
+      "prediction": 0,
+      "repositories": 145,
+      "files": 36.19,
+      "versions_per_file": 1.37,
+      "bytes_per_version": 1680.15
+    }
+  ],
+  "rows_unique_repos_assets": [
+    375,
+    375,
+    6505
+  ],
+  "query_ids": [
+    "20261212_183423_00000_nhbyu",
+    "20261212_183423_00001_nhbyu",
+    "20261212_183423_00002_nhbyu",
+    "20261212_183424_00003_nhbyu"
+  ],
+  "sources": {
+    "ground-truth-edges.csv": "b9766c608a837fff354e8c38ce1ddab6226ec7024530cec328dcd9349c82d28a",
+    "repository-summary.csv": "f84d64360538120e3376c8add1600a2c55c27b270bba11e13c4ac2fd9565cdef"
+  },
+  "result": "PASS",
+  "repeat": {
+    "dag": {
+      "dag_id": "terrads_history",
+      "run_id": "manual__2026-12-12T18:36:58.516710+00:00",
+      "state": "success",
+      "start_date": "2026-12-12 18:36:58.516710",
+      "end_date": "2026-12-12 18:37:10.572651",
+      "tasks": {
+        "spark_profiles": "success",
+        "trino_check": "success"
+      }
+    },
+    "query_ids": [
+      "20261212_183709_00000_iu6rs",
+      "20261212_183709_00001_iu6rs",
+      "20261212_183709_00002_iu6rs",
+      "20261212_183710_00003_iu6rs"
+    ],
+    "result": "PASS"
+  }
+}
