@@ -61,6 +61,7 @@ monitor:
 
 .PHONY: airflow-ui
 airflow-ui:
-	PATH="$(CURDIR)/.tools/airflow/bin:$$PATH" AIRFLOW__WEBSERVER__WORKERS=1 \
+	PATH="$(CURDIR)/.tools/airflow/bin:$$PATH" PYTHONPATH="$(CURDIR)/infra/airflow" \
+	AIRFLOW__CORE__TASK_RUNNER=local_runner.LocalTaskRunner AIRFLOW__WEBSERVER__WORKERS=1 \
 	AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1 AIRFLOW__WEBSERVER__WEB_SERVER_PORT=18080 \
 	.tools/airflow/bin/airflow standalone

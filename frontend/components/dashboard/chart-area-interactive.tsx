@@ -19,6 +19,8 @@ import {
 } from "@/components/ui/select";
 import {
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
@@ -68,6 +70,7 @@ export function ChartAreaInteractive({
             accessibilityLayer
             margin={{ left: 8, right: 8 }}
           >
+            <ChartLegend content={<ChartLegendContent />} />
             <CartesianGrid vertical={false} />
             <XAxis
               dataKey="time"
@@ -102,7 +105,9 @@ export function ChartAreaInteractive({
             <Area
               type="linear"
               dataKey="withdrawal"
+              name="Withdrawals"
               stackId="events"
+              strokeWidth={2}
               stroke="var(--chart-2)"
               fill="var(--chart-2)"
               fillOpacity={0.15}
@@ -111,7 +116,9 @@ export function ChartAreaInteractive({
             <Area
               type="linear"
               dataKey="announcement"
+              name="Announcements"
               stackId="events"
+              strokeWidth={2}
               stroke="var(--chart-1)"
               fill="var(--chart-1)"
               fillOpacity={0.1}
@@ -120,9 +127,8 @@ export function ChartAreaInteractive({
           </AreaChart>
         </ChartContainer>
         <p className="mt-4 text-xs text-muted-foreground">
-          Accepted real-source aggregate · historical source time; excludes
-          parser errors. Kafka/Spark processing throughput is a separate
-          measurement.
+          The stacked areas show historical routing events. Their combined
+          height gives the total for each minute, excluding parser errors.
         </p>
       </CardContent>
     </Card>

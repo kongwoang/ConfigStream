@@ -395,6 +395,48 @@ test("replay shows a verified readback and detects a changed manifest", async ({
   await expect(page.getByText(/Manifest SHA-256 matched/)).toHaveCount(0);
 });
 
+test("resource pressure interrupts recovery and blocks publication", async ({
+  page,
+}) => {
+  const { readFile } = await import("node:fs/promises");
+  const run = JSON.parse(
+    await readFile("public/research/lakehouse.json", "utf8"),
+  );
+  const failed = {
+    run_id: run.run_id,
+    updated_at: run.updated_at,
+    stages: run.stages.slice(0, 2),
+    airflow: true,
+    status: "failed",
+    failed_at: "stream",
+  };
+  await page.route("**/demo-run.json", (route) =>
+    route.fulfill({ json: failed }),
+  );
+  await page.goto("/");
+  const preview = page.getByRole("link", { name: /Explore the pipeline/ });
+  await expect(preview).toContainText("Run stopped");
+  await expect(preview.locator('[data-phase="failed"]')).toContainText(
+    "Spark recovery",
+  );
+  await preview.click();
+  await expect(
+    page.getByRole("button", { name: /Spark recovery.*Stopped/ }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("link", { name: "Open live history" }),
+  ).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/experiments/");
+  await page.getByRole("tab", { name: "Negative findings" }).click();
+  await expect(
+    page.getByRole("figure", { name: /Why Spark recovery stopped/ }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    390,
+  );
+});
+
 test("flow can pause, inspect recovery and open the correct run", async ({
   page,
 }) => {

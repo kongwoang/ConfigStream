@@ -95,7 +95,7 @@ const progress = {
   index: "Publishing metadata",
   dashboard: "Checking live history",
 };
-export function RecoveryRun() {
+export function RecoveryRun({ compact }: { compact: boolean }) {
   const [latest, setRun] = useState<Run | null>(null);
   useEffect(() => {
     if (
@@ -169,12 +169,13 @@ export function RecoveryRun() {
     <>
       <PipelineFlow
         key={run.run_id}
+        compact={compact}
         run={run}
         state={state}
         published={published}
         recorded={!latest}
       />
-      {run.stages.length > 0 && (
+      {!compact && run.stages.length > 0 && (
         <section className="rounded-xl border p-5 text-sm">
           <h2 className="font-semibold">K3s stage duration</h2>
           <p className="mb-4 mt-1 text-xs text-muted-foreground">
