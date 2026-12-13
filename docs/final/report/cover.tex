@@ -1,0 +1,42 @@
+% Shared cover for the report and reusable project. Edit metadata.tex for content.
+\newcommand{\coverfont}[2]{\fontsize{#1pt}{#2pt}\selectfont}
+\newcommand{\member}[2]{%
+  \parbox[t]{.485\linewidth}{\centering
+    {\coverfont{16}{19}\bfseries #1\par}\vspace{3pt}
+    {\coverfont{14}{17}Student ID\enspace #2\par}}}
+\newcommand{\memberrow}[2]{\noindent\member#1\hfill\member#2\par}
+\newcommand{\membergap}{\vspace{6mm}}
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\newgeometry{left=22mm,right=22mm,top=22mm,bottom=22mm}
+\thispagestyle{empty}
+\centering
+\setlength{\parskip}{0pt}
+\setlength{\parindent}{0pt}
+{\coverfont{17}{21}\bfseries \UniversityName\par}
+\vspace{4pt}
+{\coverfont{15}{19}\SchoolName\par}
+\vspace{3pt}
+\rule{.78\linewidth}{.5pt}\par
+\vspace{9mm plus 1fill}
+\includegraphics[width=.63\linewidth]{report_assets/logo-soict-hust-1-1.png}\par
+\vspace{10mm plus 1fill}
+{\coverfont{27}{32}\bfseries \ReportKind\par}
+\vspace{5pt}
+{\coverfont{19}{23}\CourseName\par}
+\vspace{7mm plus .5fill}
+{\coverfont{25}{30}\bfseries \ProjectTitle\par}
+\ifx\ProjectSubtitle\empty\else
+  \vspace{5pt}
+  {\coverfont{16}{21}\ProjectSubtitle\par}
+\fi
+\vspace{12mm plus 1.5fill}
+\ProjectMembers
+\vspace{10mm plus 2fill}
+{\coverfont{16}{20}Lecturer\par}
+\vspace{4pt}
+{\coverfont{17}{21}\bfseries \LecturerName\par}
+\vspace{9mm plus 1.5fill}
+{\coverfont{15}{19}\PlaceDate\par}
+\end{titlepage}
+\restoregeometry

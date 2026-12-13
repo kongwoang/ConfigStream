@@ -1,5 +1,11 @@
 # Initial course compliance matrix
 
+> **December 2026 update.** This table preserves the initial audit. For the
+> completed project use the [SoICT report](ConfigStream.pdf) and
+> [demo guide](../milestone-demo.md). Chapters 1–3 cover C01–C16 and S01–S06.
+> Chapter 4 contains eleven structured lessons. The [new receipts](../../workloads/results/milestone/)
+> include K3s replay, GraphFrames, MLlib, Airflow and Trino. The presentation is deferred.
+
 Stage A audit precedes new exercises and report writing. Source/status boundaries
 are frozen in [requirements](course-requirements.md). Implementation paths and
 accepted receipts were inspected, not inferred from a README. Report/slide/demo

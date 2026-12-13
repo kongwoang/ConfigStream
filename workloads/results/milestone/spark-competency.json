@@ -1,0 +1,696 @@
+{
+  "evidence": "MEASURED_OWNED_SPARK",
+  "status": "PASS",
+  "code_commit": "8412b689afd4c6d48c5b79e450b2029b84b77189",
+  "started_at": "2026-10-14T14:57:51.469679+00:00",
+  "spark_version": "4.0.2",
+  "master": "local[2]",
+  "driver_heap": "2g",
+  "fixture_sha256": "55283032051f138000d507c59d678c6b00ebe3ff0a8eef8bed8b2229461efd1c",
+  "production_paths_changed": false,
+  "private_sources_read": false,
+  "task_peak_execution_memory": "NOT_MEASURED",
+  "examples": {
+    "evidence": "PROJECT_OWNED_EDUCATIONAL_FIXTURE",
+    "plans": {
+      "pivot": "== Physical Plan ==\n* Project (9)\n+- HashAggregate (8)\n   +- Exchange (7)\n      +- HashAggregate (6)\n         +- * HashAggregate (5)\n            +- Exchange (4)\n               +- * HashAggregate (3)\n                  +- * Project (2)\n                     +- * Scan ExistingRDD (1)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Project [codegen id : 1]\nOutput [2]: [action#3, date_format(cast(source_time#1 as timestamp), HH:mm, Some(UTC)) AS minute#11]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(3) HashAggregate [codegen id : 1]\nInput [2]: [action#3, minute#11]\nKeys [2]: [minute#11, action#3]\nFunctions [1]: [partial_count(1)]\nAggregate Attributes [1]: [count#40L]\nResults [3]: [minute#11, action#3, count#41L]\n\n(4) Exchange\nInput [3]: [minute#11, action#3, count#41L]\nArguments: hashpartitioning(minute#11, action#3, 2), ENSURE_REQUIREMENTS, [plan_id=450]\n\n(5) HashAggregate [codegen id : 2]\nInput [3]: [minute#11, action#3, count#41L]\nKeys [2]: [minute#11, action#3]\nFunctions [1]: [count(1)]\nAggregate Attributes [1]: [count(1)#21L]\nResults [3]: [minute#11, action#3, count(1)#21L AS count(1) AS count#22L]\n\n(6) HashAggregate\nInput [3]: [minute#11, action#3, count(1) AS count#22L]\nKeys [1]: [minute#11]\nFunctions [1]: [partial_pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)]\nAggregate Attributes [2]: [announcement#23L, withdrawal#24L]\nResults [3]: [minute#11, announcement#25L, withdrawal#26L]\n\n(7) Exchange\nInput [3]: [minute#11, announcement#25L, withdrawal#26L]\nArguments: hashpartitioning(minute#11, 2), ENSURE_REQUIREMENTS, [plan_id=455]\n\n(8) HashAggregate\nInput [3]: [minute#11, announcement#25L, withdrawal#26L]\nKeys [1]: [minute#11]\nFunctions [1]: [pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)]\nAggregate Attributes [1]: [pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)#27]\nResults [2]: [minute#11, pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)#27 AS __pivot_count(1) AS count AS `count(1) AS count`#28]\n\n(9) Project [codegen id : 3]\nOutput [3]: [minute#11, __pivot_count(1) AS count AS `count(1) AS count`#28[0] AS announcement#29L, __pivot_count(1) AS count AS `count(1) AS count`#28[1] AS withdrawal#30L]\nInput [2]: [minute#11, __pivot_count(1) AS count AS `count(1) AS count`#28]\n\n\n",
+      "window": "== Physical Plan ==\nWindow (12)\n+- * Sort (11)\n   +- Exchange (10)\n      +- * Project (9)\n         +- HashAggregate (8)\n            +- Exchange (7)\n               +- HashAggregate (6)\n                  +- * HashAggregate (5)\n                     +- Exchange (4)\n                        +- * HashAggregate (3)\n                           +- * Project (2)\n                              +- * Scan ExistingRDD (1)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Project [codegen id : 1]\nOutput [2]: [action#3, date_format(cast(source_time#1 as timestamp), HH:mm, Some(UTC)) AS minute#11]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(3) HashAggregate [codegen id : 1]\nInput [2]: [action#3, minute#11]\nKeys [2]: [minute#11, action#3]\nFunctions [1]: [partial_count(1)]\nAggregate Attributes [1]: [count#40L]\nResults [3]: [minute#11, action#3, count#41L]\n\n(4) Exchange\nInput [3]: [minute#11, action#3, count#41L]\nArguments: hashpartitioning(minute#11, action#3, 2), ENSURE_REQUIREMENTS, [plan_id=518]\n\n(5) HashAggregate [codegen id : 2]\nInput [3]: [minute#11, action#3, count#41L]\nKeys [2]: [minute#11, action#3]\nFunctions [1]: [count(1)]\nAggregate Attributes [1]: [count(1)#21L]\nResults [3]: [minute#11, action#3, count(1)#21L AS count(1) AS count#22L]\n\n(6) HashAggregate\nInput [3]: [minute#11, action#3, count(1) AS count#22L]\nKeys [1]: [minute#11]\nFunctions [1]: [partial_pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)]\nAggregate Attributes [2]: [announcement#23L, withdrawal#24L]\nResults [3]: [minute#11, announcement#25L, withdrawal#26L]\n\n(7) Exchange\nInput [3]: [minute#11, announcement#25L, withdrawal#26L]\nArguments: hashpartitioning(minute#11, 2), ENSURE_REQUIREMENTS, [plan_id=523]\n\n(8) HashAggregate\nInput [3]: [minute#11, announcement#25L, withdrawal#26L]\nKeys [1]: [minute#11]\nFunctions [1]: [pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)]\nAggregate Attributes [1]: [pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)#27]\nResults [2]: [minute#11, pivotfirst(action#3, count(1) AS count#22L, announcement, withdrawal, 0, 0)#27 AS __pivot_count(1) AS count AS `count(1) AS count`#28]\n\n(9) Project [codegen id : 3]\nOutput [4]: [minute#11, __pivot_count(1) AS count AS `count(1) AS count`#28[0] AS announcement#29L, __pivot_count(1) AS count AS `count(1) AS count`#28[1] AS withdrawal#30L, (__pivot_count(1) AS count AS `count(1) AS count`#28[0] + __pivot_count(1) AS count AS `count(1) AS count`#28[1]) AS total#37L]\nInput [2]: [minute#11, __pivot_count(1) AS count AS `count(1) AS count`#28]\n\n(10) Exchange\nInput [4]: [minute#11, announcement#29L, withdrawal#30L, total#37L]\nArguments: SinglePartition, ENSURE_REQUIREMENTS, [plan_id=528]\n\n(11) Sort [codegen id : 4]\nInput [4]: [minute#11, announcement#29L, withdrawal#30L, total#37L]\nArguments: [minute#11 ASC NULLS FIRST], false, 0\n\n(12) Window\nInput [4]: [minute#11, announcement#29L, withdrawal#30L, total#37L]\nArguments: [sum(total#37L) windowspecdefinition(minute#11 ASC NULLS FIRST, specifiedwindowframe(RangeFrame, unboundedpreceding$(), currentrow$())) AS cumulative#38L], [minute#11 ASC NULLS FIRST]\n\n\n",
+      "python_udf": "== Physical Plan ==\n* Project (3)\n+- BatchEvalPython (2)\n   +- * Scan ExistingRDD (1)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [4]: [id#7, worker#8, query#9, status#10]\nArguments: [id#7, worker#8, query#9, status#10], MapPartitionsRDD[9] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) BatchEvalPython\nInput [4]: [id#7, worker#8, query#9, status#10]\nArguments: [canonical_name(query#9)#370], [pythonUDF0#381]\n\n(3) Project [codegen id : 2]\nOutput [5]: [id#7, worker#8, query#9, status#10, pythonUDF0#381 AS canonical#371]\nInput [5]: [id#7, worker#8, query#9, status#10, pythonUDF0#381]\n\n\n",
+      "native_expression": "== Physical Plan ==\n* Project (2)\n+- * Scan ExistingRDD (1)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [4]: [id#7, worker#8, query#9, status#10]\nArguments: [id#7, worker#8, query#9, status#10], MapPartitionsRDD[9] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Project [codegen id : 1]\nOutput [5]: [id#7, worker#8, query#9, status#10, CASE WHEN (length(regexp_replace(lower(query#9), [.]+$, , 1)) > 0) THEN regexp_replace(lower(query#9), [.]+$, , 1) END AS canonical#372]\nInput [4]: [id#7, worker#8, query#9, status#10]\n\n\n",
+      "custom_aggregate": "== Physical Plan ==\nAggregateInPandas (5)\n+- * Sort (4)\n   +- Exchange (3)\n      +- * Project (2)\n         +- * Scan ExistingRDD (1)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [4]: [id#7, worker#8, query#9, status#10]\nArguments: [id#7, worker#8, query#9, status#10], MapPartitionsRDD[9] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Project [codegen id : 1]\nOutput [2]: [worker#8, status#10]\nInput [4]: [id#7, worker#8, query#9, status#10]\n\n(3) Exchange\nInput [2]: [worker#8, status#10]\nArguments: hashpartitioning(worker#8, 2), ENSURE_REQUIREMENTS, [plan_id=710]\n\n(4) Sort [codegen id : 2]\nInput [2]: [worker#8, status#10]\nArguments: [worker#8 ASC NULLS FIRST], false, 0\n\n(5) AggregateInPandas\nInput [2]: [worker#8, status#10]\nArguments: [worker#8], [unknown_fraction(status#10)#373], [worker#8, unknown_fraction(status#10)#373#374 AS fraction#375]\n\n\n",
+      "merge_join": "== Physical Plan ==\n* Project (19)\n+- * SortMergeJoin Inner (18)\n   :- * Sort (13)\n   :  +- Exchange (12)\n   :     +- * Project (11)\n   :        +- * SortMergeJoin Inner (10)\n   :           :- * Sort (5)\n   :           :  +- Exchange (4)\n   :           :     +- * Project (3)\n   :           :        +- * Filter (2)\n   :           :           +- * Scan ExistingRDD (1)\n   :           +- * Sort (9)\n   :              +- Exchange (8)\n   :                 +- * Filter (7)\n   :                    +- * Scan ExistingRDD (6)\n   +- * Sort (17)\n      +- Exchange (16)\n         +- * Filter (15)\n            +- * Scan ExistingRDD (14)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Filter [codegen id : 1]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nCondition : (isnotnull(peer#2) AND isnotnull(action#3))\n\n(3) Project [codegen id : 1]\nOutput [7]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, cast(source_time#1 as timestamp) AS observed_time#6]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(4) Exchange\nInput [7]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, observed_time#6]\nArguments: hashpartitioning(peer#2, 2), ENSURE_REQUIREMENTS, [plan_id=1297]\n\n(5) Sort [codegen id : 2]\nInput [7]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, observed_time#6]\nArguments: [peer#2 ASC NULLS FIRST], false, 0\n\n(6) Scan ExistingRDD [codegen id : 3]\nOutput [2]: [peer#382, asn#383L]\nArguments: [peer#382, asn#383L], MapPartitionsRDD[117] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(7) Filter [codegen id : 3]\nInput [2]: [peer#382, asn#383L]\nCondition : isnotnull(peer#382)\n\n(8) Exchange\nInput [2]: [peer#382, asn#383L]\nArguments: hashpartitioning(peer#382, 2), ENSURE_REQUIREMENTS, [plan_id=1303]\n\n(9) Sort [codegen id : 4]\nInput [2]: [peer#382, asn#383L]\nArguments: [peer#382 ASC NULLS FIRST], false, 0\n\n(10) SortMergeJoin [codegen id : 5]\nLeft keys [1]: [peer#2]\nRight keys [1]: [peer#382]\nJoin type: Inner\nJoin condition: None\n\n(11) Project [codegen id : 5]\nOutput [8]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L]\nInput [9]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, observed_time#6, peer#382, asn#383L]\n\n(12) Exchange\nInput [8]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L]\nArguments: hashpartitioning(action#3, 2), ENSURE_REQUIREMENTS, [plan_id=1311]\n\n(13) Sort [codegen id : 6]\nInput [8]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L]\nArguments: [action#3 ASC NULLS FIRST], false, 0\n\n(14) Scan ExistingRDD [codegen id : 7]\nOutput [2]: [action#384, label#385]\nArguments: [action#384, label#385], MapPartitionsRDD[122] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(15) Filter [codegen id : 7]\nInput [2]: [action#384, label#385]\nCondition : isnotnull(action#384)\n\n(16) Exchange\nInput [2]: [action#384, label#385]\nArguments: hashpartitioning(action#384, 2), ENSURE_REQUIREMENTS, [plan_id=1317]\n\n(17) Sort [codegen id : 8]\nInput [2]: [action#384, label#385]\nArguments: [action#384 ASC NULLS FIRST], false, 0\n\n(18) SortMergeJoin [codegen id : 9]\nLeft keys [1]: [action#3]\nRight keys [1]: [action#384]\nJoin type: Inner\nJoin condition: None\n\n(19) Project [codegen id : 9]\nOutput [9]: [action#3, peer#2, id#0, source_time#1, fingerprint#4, record_offset#5L, observed_time#6, asn#383L, label#385]\nInput [10]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L, action#384, label#385]\n\n\n",
+      "broadcast_join": "== Physical Plan ==\n* Project (13)\n+- * BroadcastHashJoin Inner BuildRight (12)\n   :- * Project (8)\n   :  +- * BroadcastHashJoin Inner BuildRight (7)\n   :     :- * Project (3)\n   :     :  +- * Filter (2)\n   :     :     +- * Scan ExistingRDD (1)\n   :     +- BroadcastExchange (6)\n   :        +- * Filter (5)\n   :           +- * Scan ExistingRDD (4)\n   +- BroadcastExchange (11)\n      +- * Filter (10)\n         +- * Scan ExistingRDD (9)\n\n\n(1) Scan ExistingRDD [codegen id : 3]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Filter [codegen id : 3]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nCondition : (isnotnull(peer#2) AND isnotnull(action#3))\n\n(3) Project [codegen id : 3]\nOutput [7]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, cast(source_time#1 as timestamp) AS observed_time#6]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(4) Scan ExistingRDD [codegen id : 1]\nOutput [2]: [peer#382, asn#383L]\nArguments: [peer#382, asn#383L], MapPartitionsRDD[117] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(5) Filter [codegen id : 1]\nInput [2]: [peer#382, asn#383L]\nCondition : isnotnull(peer#382)\n\n(6) BroadcastExchange\nInput [2]: [peer#382, asn#383L]\nArguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1416]\n\n(7) BroadcastHashJoin [codegen id : 3]\nLeft keys [1]: [peer#2]\nRight keys [1]: [peer#382]\nJoin type: Inner\nJoin condition: None\n\n(8) Project [codegen id : 3]\nOutput [8]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L]\nInput [9]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, observed_time#6, peer#382, asn#383L]\n\n(9) Scan ExistingRDD [codegen id : 2]\nOutput [2]: [action#384, label#385]\nArguments: [action#384, label#385], MapPartitionsRDD[122] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(10) Filter [codegen id : 2]\nInput [2]: [action#384, label#385]\nCondition : isnotnull(action#384)\n\n(11) BroadcastExchange\nInput [2]: [action#384, label#385]\nArguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1421]\n\n(12) BroadcastHashJoin [codegen id : 3]\nLeft keys [1]: [action#3]\nRight keys [1]: [action#384]\nJoin type: Inner\nJoin condition: None\n\n(13) Project [codegen id : 3]\nOutput [9]: [action#3, peer#2, id#0, source_time#1, fingerprint#4, record_offset#5L, observed_time#6, asn#383L, label#385]\nInput [10]: [peer#2, id#0, source_time#1, action#3, fingerprint#4, record_offset#5L, observed_time#6, asn#383L, action#384, label#385]\n\n\n",
+      "multi_join_before": "== Physical Plan ==\n* Project (19)\n+- * SortMergeJoin Inner (18)\n   :- * Sort (13)\n   :  +- Exchange (12)\n   :     +- * Project (11)\n   :        +- * SortMergeJoin Inner (10)\n   :           :- * Sort (5)\n   :           :  +- Exchange (4)\n   :           :     +- * Project (3)\n   :           :        +- * Filter (2)\n   :           :           +- * Scan ExistingRDD (1)\n   :           +- * Sort (9)\n   :              +- Exchange (8)\n   :                 +- * Filter (7)\n   :                    +- * Scan ExistingRDD (6)\n   +- * Sort (17)\n      +- Exchange (16)\n         +- * Filter (15)\n            +- * Scan ExistingRDD (14)\n\n\n(1) Scan ExistingRDD [codegen id : 1]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Filter [codegen id : 1]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nCondition : ((isnotnull(action#3) AND (action#3 = announcement)) AND isnotnull(peer#2))\n\n(3) Project [codegen id : 1]\nOutput [3]: [id#0, peer#2, action#3]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(4) Exchange\nInput [3]: [id#0, peer#2, action#3]\nArguments: hashpartitioning(peer#2, 2), ENSURE_REQUIREMENTS, [plan_id=1497]\n\n(5) Sort [codegen id : 2]\nInput [3]: [id#0, peer#2, action#3]\nArguments: [peer#2 ASC NULLS FIRST], false, 0\n\n(6) Scan ExistingRDD [codegen id : 3]\nOutput [2]: [peer#382, asn#383L]\nArguments: [peer#382, asn#383L], MapPartitionsRDD[117] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(7) Filter [codegen id : 3]\nInput [2]: [peer#382, asn#383L]\nCondition : isnotnull(peer#382)\n\n(8) Exchange\nInput [2]: [peer#382, asn#383L]\nArguments: hashpartitioning(peer#382, 2), ENSURE_REQUIREMENTS, [plan_id=1503]\n\n(9) Sort [codegen id : 4]\nInput [2]: [peer#382, asn#383L]\nArguments: [peer#382 ASC NULLS FIRST], false, 0\n\n(10) SortMergeJoin [codegen id : 5]\nLeft keys [1]: [peer#2]\nRight keys [1]: [peer#382]\nJoin type: Inner\nJoin condition: None\n\n(11) Project [codegen id : 5]\nOutput [3]: [id#0, action#3, asn#383L]\nInput [5]: [id#0, peer#2, action#3, peer#382, asn#383L]\n\n(12) Exchange\nInput [3]: [id#0, action#3, asn#383L]\nArguments: hashpartitioning(action#3, 2), ENSURE_REQUIREMENTS, [plan_id=1511]\n\n(13) Sort [codegen id : 6]\nInput [3]: [id#0, action#3, asn#383L]\nArguments: [action#3 ASC NULLS FIRST], false, 0\n\n(14) Scan ExistingRDD [codegen id : 7]\nOutput [2]: [action#384, label#385]\nArguments: [action#384, label#385], MapPartitionsRDD[122] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(15) Filter [codegen id : 7]\nInput [2]: [action#384, label#385]\nCondition : ((action#384 = announcement) AND isnotnull(action#384))\n\n(16) Exchange\nInput [2]: [action#384, label#385]\nArguments: hashpartitioning(action#384, 2), ENSURE_REQUIREMENTS, [plan_id=1517]\n\n(17) Sort [codegen id : 8]\nInput [2]: [action#384, label#385]\nArguments: [action#384 ASC NULLS FIRST], false, 0\n\n(18) SortMergeJoin [codegen id : 9]\nLeft keys [1]: [action#3]\nRight keys [1]: [action#384]\nJoin type: Inner\nJoin condition: None\n\n(19) Project [codegen id : 9]\nOutput [3]: [id#0, asn#383L, label#385]\nInput [5]: [id#0, action#3, asn#383L, action#384, label#385]\n\n\n",
+      "multi_join_after": "== Physical Plan ==\n* Project (13)\n+- * BroadcastHashJoin Inner BuildRight (12)\n   :- * Project (8)\n   :  +- * BroadcastHashJoin Inner BuildRight (7)\n   :     :- * Project (3)\n   :     :  +- * Filter (2)\n   :     :     +- * Scan ExistingRDD (1)\n   :     +- BroadcastExchange (6)\n   :        +- * Filter (5)\n   :           +- * Scan ExistingRDD (4)\n   +- BroadcastExchange (11)\n      +- * Filter (10)\n         +- * Scan ExistingRDD (9)\n\n\n(1) Scan ExistingRDD [codegen id : 3]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(2) Filter [codegen id : 3]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nCondition : ((isnotnull(action#3) AND (action#3 = announcement)) AND isnotnull(peer#2))\n\n(3) Project [codegen id : 3]\nOutput [3]: [id#0, peer#2, action#3]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(4) Scan ExistingRDD [codegen id : 1]\nOutput [2]: [peer#382, asn#383L]\nArguments: [peer#382, asn#383L], MapPartitionsRDD[117] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(5) Filter [codegen id : 1]\nInput [2]: [peer#382, asn#383L]\nCondition : isnotnull(peer#382)\n\n(6) BroadcastExchange\nInput [2]: [peer#382, asn#383L]\nArguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1616]\n\n(7) BroadcastHashJoin [codegen id : 3]\nLeft keys [1]: [peer#2]\nRight keys [1]: [peer#382]\nJoin type: Inner\nJoin condition: None\n\n(8) Project [codegen id : 3]\nOutput [3]: [id#0, action#3, asn#383L]\nInput [5]: [id#0, peer#2, action#3, peer#382, asn#383L]\n\n(9) Scan ExistingRDD [codegen id : 2]\nOutput [2]: [action#384, label#385]\nArguments: [action#384, label#385], MapPartitionsRDD[122] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(10) Filter [codegen id : 2]\nInput [2]: [action#384, label#385]\nCondition : ((action#384 = announcement) AND isnotnull(action#384))\n\n(11) BroadcastExchange\nInput [2]: [action#384, label#385]\nArguments: HashedRelationBroadcastMode(List(input[0, string, false]),false), [plan_id=1621]\n\n(12) BroadcastHashJoin [codegen id : 3]\nLeft keys [1]: [action#3]\nRight keys [1]: [action#384]\nJoin type: Inner\nJoin condition: None\n\n(13) Project [codegen id : 3]\nOutput [3]: [id#0, asn#383L, label#385]\nInput [5]: [id#0, action#3, asn#383L, action#384, label#385]\n\n\n",
+      "partition_pruning": "== Physical Plan ==\n* ColumnarToRow (2)\n+- Scan parquet  (1)\n\n\n(1) Scan parquet \nOutput [2]: [id#388, source_minute#395]\nBatched: true\nLocation: InMemoryFileIndex [file:/workspace/owned-fixture-workspace/partitioned]\nPartitionFilters: [isnotnull(source_minute#395), (source_minute#395 = 00:00)]\nReadSchema: struct<id:string>\n\n(2) ColumnarToRow [codegen id : 1]\nInput [2]: [id#388, source_minute#395]\n\n\n",
+      "cached_scan": "== Physical Plan ==\n* HashAggregate (7)\n+- Exchange (6)\n   +- * HashAggregate (5)\n      +- InMemoryTableScan (1)\n            +- InMemoryRelation (2)\n                  +- * Project (4)\n                     +- * Scan ExistingRDD (3)\n\n\n(1) InMemoryTableScan\nOutput [1]: [action#3]\nArguments: [action#3]\n\n(2) InMemoryRelation\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, observed_time#6], StorageLevel(disk, memory, 1 replicas)\n\n(3) Scan ExistingRDD [codegen id : 1]\nOutput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\nArguments: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L], MapPartitionsRDD[4] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)\n\n(4) Project [codegen id : 1]\nOutput [7]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L, cast(source_time#1 as timestamp) AS observed_time#6]\nInput [6]: [id#0, source_time#1, peer#2, action#3, fingerprint#4, record_offset#5L]\n\n(5) HashAggregate [codegen id : 1]\nInput [1]: [action#3]\nKeys [1]: [action#3]\nFunctions [1]: [partial_count(1)]\nAggregate Attributes [1]: [count#732L]\nResults [2]: [action#3, count#733L]\n\n(6) Exchange\nInput [2]: [action#3, count#733L]\nArguments: hashpartitioning(action#3, 2), ENSURE_REQUIREMENTS, [plan_id=2607]\n\n(7) HashAggregate [codegen id : 2]\nInput [2]: [action#3, count#733L]\nKeys [1]: [action#3]\nFunctions [1]: [count(1)]\nAggregate Attributes [1]: [count(1)#626L]\nResults [2]: [action#3, count(1)#626L AS count#618L]\n\n\n",
+      "bucketed_join": "== Physical Plan ==\n* Project (10)\n+- * SortMergeJoin Inner (9)\n   :- * Sort (4)\n   :  +- * Filter (3)\n   :     +- * ColumnarToRow (2)\n   :        +- Scan parquet spark_catalog.default.owned_fact_bb963aa4dd424dd783913e3a978b746a (1)\n   +- * Sort (8)\n      +- * Filter (7)\n         +- * ColumnarToRow (6)\n            +- Scan parquet spark_catalog.default.owned_peer_bb963aa4dd424dd783913e3a978b746a (5)\n\n\n(1) Scan parquet spark_catalog.default.owned_fact_bb963aa4dd424dd783913e3a978b746a\nOutput [7]: [id#944, source_time#945, peer#946, action#947, fingerprint#948, record_offset#949L, observed_time#950]\nBatched: true\nBucketed: true\nLocation: InMemoryFileIndex [file:/workspace/runtime/warehouse/owned-fixture-workspace/bucket-events]\nPushedFilters: [IsNotNull(peer)]\nReadSchema: struct<id:string,source_time:string,peer:string,action:string,fingerprint:string,record_offset:bigint,observed_time:timestamp>\nSelectedBucketsCount: 2 out of 2\n\n(2) ColumnarToRow [codegen id : 1]\nInput [7]: [id#944, source_time#945, peer#946, action#947, fingerprint#948, record_offset#949L, observed_time#950]\n\n(3) Filter [codegen id : 1]\nInput [7]: [id#944, source_time#945, peer#946, action#947, fingerprint#948, record_offset#949L, observed_time#950]\nCondition : isnotnull(peer#946)\n\n(4) Sort [codegen id : 1]\nInput [7]: [id#944, source_time#945, peer#946, action#947, fingerprint#948, record_offset#949L, observed_time#950]\nArguments: [peer#946 ASC NULLS FIRST], false, 0\n\n(5) Scan parquet spark_catalog.default.owned_peer_bb963aa4dd424dd783913e3a978b746a\nOutput [2]: [peer#951, asn#952L]\nBatched: true\nBucketed: true\nLocation: InMemoryFileIndex [file:/workspace/runtime/warehouse/owned-fixture-workspace/bucket-peers]\nPushedFilters: [IsNotNull(peer)]\nReadSchema: struct<peer:string,asn:bigint>\nSelectedBucketsCount: 2 out of 2\n\n(6) ColumnarToRow [codegen id : 2]\nInput [2]: [peer#951, asn#952L]\n\n(7) Filter [codegen id : 2]\nInput [2]: [peer#951, asn#952L]\nCondition : isnotnull(peer#951)\n\n(8) Sort [codegen id : 2]\nInput [2]: [peer#951, asn#952L]\nArguments: [peer#951 ASC NULLS FIRST], false, 0\n\n(9) SortMergeJoin [codegen id : 3]\nLeft keys [1]: [peer#946]\nRight keys [1]: [peer#951]\nJoin type: Inner\nJoin condition: None\n\n(10) Project [codegen id : 3]\nOutput [8]: [peer#946, id#944, source_time#945, action#947, fingerprint#948, record_offset#949L, observed_time#950, asn#952L]\nInput [9]: [id#944, source_time#945, peer#946, action#947, fingerprint#948, record_offset#949L, observed_time#950, peer#951, asn#952L]\n\n\n"
+    },
+    "aggregation": {
+      "pivot": [
+        {
+          "minute": "00:00",
+          "announcement": 3,
+          "withdrawal": 1
+        },
+        {
+          "minute": "00:01",
+          "announcement": 1,
+          "withdrawal": 3
+        }
+      ],
+      "unpivot": [
+        {
+          "minute": "00:00",
+          "action": "announcement",
+          "occurrences": 3
+        },
+        {
+          "minute": "00:00",
+          "action": "withdrawal",
+          "occurrences": 1
+        },
+        {
+          "minute": "00:01",
+          "action": "announcement",
+          "occurrences": 1
+        },
+        {
+          "minute": "00:01",
+          "action": "withdrawal",
+          "occurrences": 3
+        }
+      ],
+      "cumulative": [
+        4,
+        8
+      ],
+      "statistics": {
+        "mean": 4,
+        "stddev": 0
+      },
+      "native_occurrences": 8,
+      "fingerprints": 5,
+      "seconds": 2.092945458018221
+    },
+    "udf": {
+      "python": [
+        {
+          "id": "dns-0",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-1",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-2",
+          "canonical": "other.li"
+        },
+        {
+          "id": "dns-3",
+          "canonical": null
+        },
+        {
+          "id": "dns-4",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-5",
+          "canonical": null
+        }
+      ],
+      "native": [
+        {
+          "id": "dns-0",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-1",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-2",
+          "canonical": "other.li"
+        },
+        {
+          "id": "dns-3",
+          "canonical": null
+        },
+        {
+          "id": "dns-4",
+          "canonical": "example.li"
+        },
+        {
+          "id": "dns-5",
+          "canonical": null
+        }
+      ],
+      "custom_aggregate": [
+        {
+          "worker": "worker-a",
+          "fraction": 0.5
+        },
+        {
+          "worker": "worker-b",
+          "fraction": 0
+        }
+      ],
+      "custom_aggregate_group_memory": "All members of a group; bounded owned fixture only"
+    },
+    "joins": {
+      "merge": [
+        {
+          "id": "owned-0",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-1",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-2",
+          "asn": 64501,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-3",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-4",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-5",
+          "asn": 64500,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-6",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-7",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        }
+      ],
+      "broadcast": [
+        {
+          "id": "owned-0",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-1",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-2",
+          "asn": 64501,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-3",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-4",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-5",
+          "asn": 64500,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-6",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        },
+        {
+          "id": "owned-7",
+          "asn": 64501,
+          "label": "observed withdrawal"
+        }
+      ],
+      "filtered_baseline": [
+        {
+          "id": "owned-0",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-1",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-2",
+          "asn": 64501,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-4",
+          "asn": 64500,
+          "label": "observed announcement"
+        }
+      ],
+      "filtered_candidate": [
+        {
+          "id": "owned-0",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-1",
+          "asn": 64500,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-2",
+          "asn": 64501,
+          "label": "observed announcement"
+        },
+        {
+          "id": "owned-4",
+          "asn": 64500,
+          "label": "observed announcement"
+        }
+      ],
+      "input_rows": 8,
+      "small_dimension_rows": 2,
+      "aqe": false,
+      "auto_broadcast_threshold": -1
+    },
+    "join_trials": {
+      "seed": 42,
+      "timing_boundary": "Action including plan evaluation and bounded collect; startup excluded; warm process/uncontrolled OS cache",
+      "trials": [
+        {
+          "mode": "broadcast",
+          "seconds": 0.15076779201626778,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        },
+        {
+          "mode": "broadcast",
+          "seconds": 0.16015262494329363,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        },
+        {
+          "mode": "merge",
+          "seconds": 0.1626429579919204,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        },
+        {
+          "mode": "merge",
+          "seconds": 0.15263612498529255,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        },
+        {
+          "mode": "merge",
+          "seconds": 0.1455073329852894,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        },
+        {
+          "mode": "broadcast",
+          "seconds": 0.15059770795051008,
+          "rows": [
+            {
+              "id": "owned-0",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-1",
+              "asn": 64500,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-2",
+              "asn": 64501,
+              "label": "observed announcement"
+            },
+            {
+              "id": "owned-4",
+              "asn": 64500,
+              "label": "observed announcement"
+            }
+          ]
+        }
+      ],
+      "medians_seconds": {
+        "merge": 0.15263612498529255,
+        "broadcast": 0.15076779201626778
+      },
+      "claim": "Educational physical-strategy comparison; no production speedup or scalability inference"
+    },
+    "pruning": {
+      "all_ids": [
+        "owned-0",
+        "owned-1",
+        "owned-2",
+        "owned-3",
+        "owned-4",
+        "owned-5",
+        "owned-6",
+        "owned-7"
+      ],
+      "selected_ids": [
+        "owned-0",
+        "owned-1",
+        "owned-2",
+        "owned-3"
+      ],
+      "all_scan_metrics": [
+        {
+          "operator": "Scan parquet ",
+          "metrics": {
+            "numFiles": 2,
+            "scanTime": 6,
+            "pruningTime": 0,
+            "metadataTime": 0,
+            "filesSize": 4970,
+            "numOutputRows": 8,
+            "numPartitions": 2
+          }
+        }
+      ],
+      "selected_scan_metrics": [
+        {
+          "operator": "Scan parquet ",
+          "metrics": {
+            "numFiles": 1,
+            "scanTime": 2,
+            "pruningTime": 0,
+            "metadataTime": 0,
+            "filesSize": 2486,
+            "numOutputRows": 4,
+            "numPartitions": 1
+          }
+        }
+      ],
+      "physical_io_bytes": "NOT_MEASURED"
+    },
+    "persistence": {
+      "materialized_rows": 8,
+      "cached": true,
+      "counts": [
+        {
+          "action": "announcement",
+          "count": 4
+        },
+        {
+          "action": "withdrawal",
+          "count": 4
+        }
+      ],
+      "released": true
+    },
+    "bucketing": {
+      "rows": [
+        {
+          "id": "owned-0",
+          "asn": 64500
+        },
+        {
+          "id": "owned-1",
+          "asn": 64500
+        },
+        {
+          "id": "owned-2",
+          "asn": 64501
+        },
+        {
+          "id": "owned-3",
+          "asn": 64501
+        },
+        {
+          "id": "owned-4",
+          "asn": 64500
+        },
+        {
+          "id": "owned-5",
+          "asn": 64500
+        },
+        {
+          "id": "owned-6",
+          "asn": 64501
+        },
+        {
+          "id": "owned-7",
+          "asn": 64501
+        }
+      ],
+      "catalog": "in-memory",
+      "buckets": 2,
+      "production_used": false
+    },
+    "partitions": {
+      "sizes": [
+        4,
+        4
+      ],
+      "input_rows": 8
+    }
+  },
+  "output_modes": {
+    "update": {
+      "batches": [
+        {
+          "batch": 0,
+          "rows": [
+            {
+              "action": "announcement",
+              "count": 4
+            },
+            {
+              "action": "withdrawal",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "batch": 1,
+          "rows": [
+            {
+              "action": "announcement",
+              "count": 5
+            }
+          ]
+        }
+      ],
+      "progress_input_rows": [
+        8,
+        1
+      ],
+      "state_key_bound": 2,
+      "production_applied": false
+    },
+    "complete": {
+      "batches": [
+        {
+          "batch": 0,
+          "rows": [
+            {
+              "action": "announcement",
+              "count": 4
+            },
+            {
+              "action": "withdrawal",
+              "count": 4
+            }
+          ]
+        },
+        {
+          "batch": 1,
+          "rows": [
+            {
+              "action": "announcement",
+              "count": 5
+            },
+            {
+              "action": "withdrawal",
+              "count": 4
+            }
+          ]
+        }
+      ],
+      "progress_input_rows": [
+        8,
+        1
+      ],
+      "state_key_bound": 2,
+      "production_applied": false
+    }
+  },
+  "elapsed_including_startup_seconds": 13.140556792030111,
+  "resource_samples": [
+    {
+      "seconds": 0.019263458088971674,
+      "process_tree_rss_bytes": 379437056,
+      "free_disk_bytes": 619794059264,
+      "experiment_bytes": 0
+    },
+    {
+      "seconds": 2.038213458028622,
+      "process_tree_rss_bytes": 753680384,
+      "free_disk_bytes": 619793764352,
+      "experiment_bytes": 174482
+    },
+    {
+      "seconds": 4.062721541034989,
+      "process_tree_rss_bytes": 1324761088,
+      "free_disk_bytes": 619793567744,
+      "experiment_bytes": 174780
+    },
+    {
+      "seconds": 6.097308541066013,
+      "process_tree_rss_bytes": 1461338112,
+      "free_disk_bytes": 619792928768,
+      "experiment_bytes": 182333
+    },
+    {
+      "seconds": 8.146776166046038,
+      "process_tree_rss_bytes": 1698119680,
+      "free_disk_bytes": 619784024064,
+      "experiment_bytes": 9506727
+    },
+    {
+      "seconds": 10.175002708099782,
+      "process_tree_rss_bytes": 1695694848,
+      "free_disk_bytes": 619783708672,
+      "experiment_bytes": 9607356
+    }
+  ],
+  "resource_failure": null,
+  "peak_sampled_process_tree_rss_bytes": 1698119680,
+  "completed_at": "2026-10-14T14:58:04.595819+00:00",
+  "initial_failed_attempt": {
+    "evidence": "FAIL_OWNED_TEST_COLLECTION",
+    "reason": "String pandas_udf return type required an active Spark session during module import; replaced with DoubleType object before execution",
+    "test_log_retained_private": true,
+    "production_data_affected": false
+  },
+  "test_results": {
+    "new_spark_tests_passed": 7,
+    "new_spark_tests_skipped": 0,
+    "seconds": 14.68
+  },
+  "qualification": "Educational owned projections only. Physical plan support and exact fixture results do not establish full-source optimization, replicated storage or universal exactly-once.",
+  "supported_techniques": [
+    "window",
+    "pivot",
+    "unpivot",
+    "scalar Spark UDF",
+    "grouped pandas custom aggregate",
+    "broadcast joins",
+    "sort-merge joins",
+    "multi-join filter/projection",
+    "partition pruning with executed file metrics",
+    "materialized MEMORY_AND_DISK persistence",
+    "catalog bucketed joins",
+    "update/complete Structured Streaming modes"
+  ],
+  "omissions": {
+    "MLlib": "NOT_IMPLEMENTED: no validated predictive target or meaningful training/evaluation problem",
+    "GraphFrames": "NOT_IMPLEMENTED: no registered graph question, library not introduced",
+    "production_bucketing": "NOT_IMPLEMENTED: existing object-lake contracts unchanged",
+    "distributed_speedup": "NOT_RUN: local[2] educational test, not horizontal scaling"
+  },
+  "publication_note": "Three local file path prefixes in physical plans were replaced by file:/workspace/."
+}

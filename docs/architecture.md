@@ -16,13 +16,14 @@ DNS paths preserve domain-specific temporal contracts; they are not configuratio
 file edits or universal search endpoints. See [Kubernetes acceptance](phase20-k8s-acceptance.md)
 and [dashboard acceptance](phase20v-acceptance.md).
 
-The latest source adds manifest-v2 physical integrity and source-identity binding
-before per-asset state. Its local tests passed, but the corrected-image Kubernetes
-recovery trial stopped before commit under the resource guard. Previously accepted
-deployment evidence does not validate that image. See the
-[pipeline integrity amendment](pipeline-integrity-amendment.md) for exact guarantees,
-checkpoint compatibility and rollout status. Historical phase descriptions below
-explain the original design rather than superseding this current status.
+The [integrity amendment](pipeline-integrity-amendment.md) introduced manifest-v2
+physical checks and source-identity binding before per-asset state. The original
+image trial stopped under the resource guard. The [milestone demo](milestone-demo.md)
+then verified recovery on K3s with an isolated source bundle mounted on the pinned
+runtime. Its [receipts](../workloads/results/milestone/) identify the code and
+settings for the 300- and 3,000-delivery trials. A new standalone image remains
+untested. Airflow, GraphFrames, MLlib and Trino run in a separate local analysis
+of the selected TerraDS metadata.
 
 ## Phase 10 planes
 

@@ -1,0 +1,90 @@
+\chapter{Lessons Learned}
+\lesson{Data Ingestion}
+{A collector can resend a file after a timeout. Two genuine routing events may also match byte for byte. Arrival time alone cannot distinguish them.}
+{We compared source ordinals with fingerprints. Global hash filtering would erase 59 returns to earlier Terraform content. Arrival counts would include retries.}
+{We order source versions within each file and retain original coordinates for RIS and DNS. We kept 118,172 legitimate routing repeats. Replaying 256 DNS rows added zero logical observations.}
+{Define equality per source. Keep transport coordinates separate so an operator can distinguish an upstream repeat from a consumer retry.}
+
+\lesson{Data Processing with Spark}
+{After 151 commits, a task could not allocate 33,554,416 bytes for aggregation. Broker lag alone could not establish that Spark had reconciled the output.}
+{The original run used two shuffle partitions. A reconstructed plan showed four hash aggregates. We repartitioned tagged expected and observed rows by identity, trading more shuffle work for a smaller sorted comparison per key.}
+{The bounded comparison in \pathref{spark/ris.py} uses 64 partitions by default. The ordered checksum required a further disk-persistence fix. The full validation then passed on the original 2 GiB heap. A separate 100,000-key probe used 16 partitions and had at most 12,762 tagged rows in one partition.}
+{Inspect plans and group sizes before tuning. We did not measure a cost-based optimizer gain. An optimizer study would need fresh column statistics and matched inputs.}
+
+\clearpage
+\lesson{Stream Processing}
+{With interleaved versions, a file can have two possible neighbors when a delayed record arrives. A restart can also revisit a previously published pair. Retaining every version indefinitely would grow state with history length.}
+{We exercised append mode on the history path and update and complete modes on bounded aggregate examples. Update emitted one changed group. Complete emitted two groups. Replacing an entire aggregate view would obscure the separate occurrences needed for audit.}
+{We keep adjacent pairs in append output, track emitted links in per-asset state and use event-time timers plus a 32-version cap. The two replay sizes both yielded a single $1\rightarrow2$ pair. An isolated checkpoint contract prevents changing a source topic underneath live state.}
+{Describe exactly which effect is idempotent. The observed lake publication survives a retry within this checkpoint. The result does not guarantee permanent deduplication after state expires or exactly-once alerts across systems.}
+
+\lesson{Data Storage}
+{Daily RPKI sets share most members. Keeping complete snapshots is convenient for reads but repeats data. An extra reference per DNS measurement might instead cost more than the value it replaces.}
+{We compared full daily sets, a baseline with transitions and a day-eight checkpoint. All three used Snappy Parquet, the same row-group target and the same transition sidecars. The checkpoint shortens reconstruction chains at the cost of additional files.}
+{One baseline and 13 boundaries reconstructed all 14 daily sets. The analytical footprint fell from 47,756,423 to 3,555,516 bytes. On DNS the reuse design increased storage by 2,207,468 bytes. We therefore retain source-specific formats and keep hot search metadata separate from the historical lake.}
+{Measure the complete representation including shared references. A compact analytical copy can coexist with expensive raw archives. Hot and cold roles here are logical. Automated lifecycle migration was outside the experiment.}
+
+\clearpage
+\lesson{System Integration}
+{The first native Spark submission failed to resolve a project module. Another failure was subtler. The launcher Job finished while its driver had failed. Relying on launcher status could have reported success without a valid batch.}
+{We inspected the driver separately and changed how Python code reached the executor. In the SQL path, reuse of a fixed port also blocked a rapid rerun after Trino stopped. A deployment that succeeds once may still fail on the next demonstration.}
+{We distribute a source archive with \texttt{--py-files}, mount the same entry point on the pods and match the driver with its executor using the application selector. Internal Services resolve Kafka and MinIO. The local SQL runner selects a fresh loopback port. Two successive DAG tests completed in 11.315 and 12.056 seconds.}
+{Check a component's output in addition to its process exit. We use bounded waits and readiness checks. The single-replica deployment leaves circuit-breaker policy and load distribution across multiple backends untested.}
+
+\lesson{Performance Optimization}
+{After bounding the routing comparison, the recovery still failed after 271.528 seconds. It passed the source comparisons and exhausted heap while materializing ordered rows for the final digest.}
+{The first correction reduced aggregation pressure. A memory-backed ordered cache introduced a separate allocation failure. Disk persistence incurred extra reads and writes but released heap for execution. A five-minute check and a fifteen-minute check bounded the cost of another attempt.}
+{The \texttt{DISK\_ONLY} path preserved the fifteen-minute checksum in 97.974 seconds. Full verification then finished in 337.038 seconds without republishing data. The 604 retained Parquet objects occupied 894,628,418 bytes.}
+{Record the failing operator each time. A failed attempt's elapsed time is the time to failure. It cannot serve as the denominator for a claimed speedup. Disk capacity and recovery time belong in the same decision as heap pressure.}
+
+\clearpage
+\lesson{Monitoring \& Debugging}
+{An early run was interrupted during ingestion. A later run reached the final aggregation and exhausted memory. Both ended with errors, but only one had all the source archives available for a recovery attempt.}
+{We aligned broker acknowledgements, commit manifests and driver logs. The interrupted attempt had 41 commits. The memory failure had 151. Stage 4841 identified a hash aggregation. The subsequent cache failure appeared in the serialized block allocator at stage 1526.}
+{For the K3s exercise the runner collects per-stage logs, resource samples, driver states, query IDs and before/after digests. Each 3,000-delivery run yielded 35 samples and no guard failure. The Operations card flags a mismatched digest and shows its last update in UTC.}
+{Correlate evidence by run and batch. A sampled minimum cannot exclude a short pressure spike. The local guard stops unsafe work. Central log aggregation and remote alert delivery would require separate deployment tests.}
+
+\lesson{Scaling}
+{On one 6 GiB guest, search, the streaming driver, an executor and the platform services compete for memory. An earlier attempt stopped under a resource guard before the new commit path could be verified.}
+{Raising VM memory would change the budget. We instead sequenced the workloads. This keeps capacity fixed but introduces a period in which fresh search queries are unavailable. The SQL branch also runs its two JVMs sequentially.}
+{The runner checks volume retention, scales the single Elasticsearch replica down and restores it on exit. With one executor, both 300 and 3,000 deliveries passed. After restoration, the dashboard returned HTTP 200 and the retained index exposed its two snapshots and one diff.}
+{Count unique state keys alongside input volume. A tenfold increase in repeated records exercises transport and replay. To evaluate horizontal scaling, vary distinct assets, partition counts and executor replicas under a fixed resource budget. No autoscaling or cloud-cost outcome is inferred.}
+
+\clearpage
+\lesson{Data Quality \& Testing}
+{A count of two versions can conceal a wrong version, a conflicting payload or an inverted edge. A successful DNS lookup in one sample and an absent lookup in the next cannot establish authoritative deletion.}
+{We combined unit tests with service fixtures and independent comparisons. Counts locate discrepancies quickly. Bidirectional multiset checks, distinct source coordinates, hashes and adjacency checks identify what changed. A synthetic reused graph vertex tests the case of an edge crossing file histories.}
+{The Terraform comparison matched all 3,683 edges. The graph found zero cross-asset triples. RPKI reconstruction matched all 14 daily sets and 13 boundaries. DNS retained 144,883 common groups but zero met strict matched-vantage criteria. We label those comparisons as descriptive.}
+{Test false positives explicitly. A deliberately changed manifest must never receive a verified badge, even when the number of rows still matches. Keep test inputs and source-derived measurements separately labeled.}
+
+\lesson{Security \& Governance}
+{Configuration text may contain secrets. The raw archive can contain material that a normalized view hides. Publicly accessible datasets also have distinct reuse conditions, and a service able to read the lake needs more access than a browser.}
+{We compared the data needed for support queries with the fields needed for reconstruction. The UI only needs metadata. For Terraform, source and license checks reduced the 500 selected repositories to 375 usable histories. Excluding uncertain cases limits the population we can describe.}
+{The application uses a read-only API, a separate metadata projection, scoped service accounts and Kubernetes Secrets. Normalization masks recognized single-line settings and rejects unsupported multiline secret syntax. The report publishes aggregate results and identifiers for the owned test. Private source payloads stay outside the report.}
+{Redaction cannot protect the original input. Restrict the raw store separately. Run records support auditing, but they do not establish immutable access logs, encryption at rest, end-to-end TLS or regulatory compliance. Those controls require explicit verification before external deployment.}
+
+\clearpage
+\lesson{Fault Tolerance}
+{A driver may fail after external files become readable but before Spark durably acknowledges the batch. Rewriting those files on the next attempt can duplicate data. Skipping the batch without checking its contents can leave a corrupt result undiscovered.}
+{We first verified that an isolated prefix and checkpoint could be used for a fresh run. We then injected the failure between publication and acknowledgement. A separate historical exercise recovered routing data from retained files, avoiding the cost of sending twelve source archives again.}
+{For each K3s run we required the same query ID, batch 0 and manifest SHA-256, an acknowledgement transition from false to true and exact output values. A native Spark batch reader verified both the delivery and logical layers. The larger run retained 3,000 offsets, two snapshots and one change.}
+{A persistent volume permits the tested pod restart. Kafka replication factor one and local-path storage still expose the node as a single point of failure. An independent backup, restoration on a new node and measured recovery-time and data-loss bounds would be necessary for a disaster-recovery claim.}
+
+\lead{Storage cost of a recoverable representation}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+RPKI layout & Files & Analytical bytes & All days (s)\\
+\midrule
+All daily sets & 40 & 47,756,423 & 6.7331\\
+Day 1 and transitions & 27 & 3,555,516 & 6.8803\\
+Two checkpoints plus transitions & 28 & 6,954,890 & 6.7645\\
+\bottomrule
+\end{tabularx}
+\caption{Warm reconstruction times are medians of three build-level medians, each based on three query cycles. OS cache was uncontrolled.}
+\end{table}
+
+All three layouts reconstructed the same answers under independent SQLite checks. For the smallest design the warm median increased by 0.1472 seconds. Shared archives, coordinate maps, metadata, telemetry and retained scratch reduced the local saving to about 17.5\%. This accounting excludes deployed broker and checkpoint costs.
+
+\lead{Decision}
+For these workloads we would preserve raw evidence, publish a verified history and rebuild cheaper views from it. The strongest evidence for that choice is the routing recovery. Even after two different memory failures, the original 151 commits still supported complete verification under the same heap limit.

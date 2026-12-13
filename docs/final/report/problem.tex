@@ -1,0 +1,25 @@
+\chapter{Problem Definition}
+\section{Which change actually happened?}
+Suppose a router's timeout changes from 10 to 20. The collector delivers version 1, version 2 and a retry of version 1. A consumer that compares each arrival with the last would report a rollback. The operator needs one forward change, evidence of all three deliveries and a way to repeat the computation after a crash.
+
+Our primary question is whether a pipeline can preserve that distinction from ingestion to a queryable history. We also ask how much memory reconciliation needs and when a compact representation saves enough space to justify reconstruction. These questions connect the course requirements for messaging, processing, distributed storage, NoSQL and deployment \cite{course}.
+
+\section{Workload scale and variety}
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l r Y@{}}
+\toprule
+Source & Accepted volume & Unit and scope of the measurement\\
+\midrule
+TerraDS \cite{terrads} & 10,188 & Git versions across 6,505 file histories in 375 selected repositories.\\
+RPKI \cite{rpki} & 5,062,923 & Rows over 14 daily observations of \texttt{ripencc.tal} on 1--14 September 2026.\\
+RIPE RIS \cite{ris} & 4,725,156 & Native routing occurrences from 12 archives at collector \texttt{rrc00} in one hour.\\
+OpenINTEL \cite{dns} & 2,234,863 & Measurement rows in two selected \texttt{.li} objects, including unsuccessful observations.\\
+\bottomrule
+\end{tabularx}
+\caption{Each workload has its own counting unit and acceptance test.}
+\end{table}
+
+The TerraDS archive contained 1,513,378 static Terraform files. We sampled 500 repositories by source size with seed 42. Of 482 reachable repositories, 397 passed license checks and 375 yielded eligible history. In that sample, 5,040 files had one version. The sample supports a study of sparse history. The routing workload supplies the higher cardinality that actually exhausted memory during verification.
+
+\section{Scope and success criteria}
+Success requires matching the expected adjacent pairs, preserving legitimate repeats and projecting the same results after recovery. We compare values and identities as well as counts. Git timestamps describe commits, RPKI differences bound observed changes between days, and DNS comparisons lack a verified common vantage point. None of these sources alone identifies an operator's intent. We evaluate single-node recovery and leave sustained arrival rates and node failure for further study.

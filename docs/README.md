@@ -1,5 +1,8 @@
 # ConfigStream documentation
 
+For IT4043E see the [demo and code walkthrough](milestone-demo.md),
+[report](final/ConfigStream.pdf) and [recorded runs](../workloads/results/milestone/).
+
 Start with the [project overview](../README.md) or the
 [processing demo](../README.md#quick-start). This index groups guides by task;
 chronological decisions and acceptance records are in [project history](project-history.md).
@@ -67,8 +70,7 @@ an older acceptance record as evidence for a new deployment.
 
 [Checkpoint 1 — 26 October 2026](presentations/checkpoint-2026-10-26/README.md):
 English slides, Vietnamese presenter notes, editable diagrams and reproducible
-result charts. The supplied [SimplePlus template](presentations/SimplePlus_Blank_Template/)
-is preserved alongside the presentation.
+result charts.
 
 
 ### Contributed reference materials

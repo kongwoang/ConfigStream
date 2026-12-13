@@ -10,6 +10,15 @@ Built for the **Big Data Storage & Processing** course, ConfigStream combines Ka
 Spark and a Parquet data lake with a read-only API and research dashboard,
 with a demonstrated single-node Kubernetes deployment.
 
+**IT4043E Group 4** · [Demo and code walkthrough (Tiếng Việt)](docs/milestone-demo.md) ·
+[SoICT report](docs/final/ConfigStream.pdf) · [LaTeX source](docs/final/report/)
+
+Run `make help` for the main commands. On the prepared teaching Mac, run `make demo-live`, open
+[Operations](http://127.0.0.1:13000/operations/) and run
+`make k8s-demo DEMO_COPIES=1000` in another terminal. Search pauses during
+this controlled failure and resumes on exit. For the separate local analysis,
+`make airflow-demo` runs Spark MLlib and GraphFrames, then Trino reads Spark's Parquet export.
+
 [Architecture](#architecture) · [Kubernetes](#kubernetes-deployment) · [Quick start](#quick-start) · [Datasets](#datasets) ·
 [Recorded results](#selected-results) · [Dashboard](#dashboard) · [Documentation](docs/README.md) ·
 [Checkpoint slides](docs/presentations/checkpoint-2026-10-26/main.pdf)
@@ -30,6 +39,8 @@ for historical analytics.
 | Processing | Spark Structured Streaming | Snapshot identity checks, per-asset version state, normalization, diffs and rules |
 | Historical storage | MinIO, Snappy Parquet | Raw deliveries, typed outputs and verified commit manifests |
 | Batch analytics | Spark DataFrames / SQL | Change frequency, alert trends and prior-window anomaly flags |
+| Local TerraDS analysis | GraphFrames, Spark MLlib | Validate two-hop revision paths and cluster repository profiles |
+| Local orchestration and SQL | Airflow, Trino Hive connector | Run Spark before Trino and reconcile exported Parquet aggregates |
 | Configuration serving | Elasticsearch, FastAPI | Derived metadata indexes, asset/time filters and a read-only API |
 | Presentation | Next.js, React | Configuration history and accepted cross-domain research results |
 | Deployment | Kubernetes / K3s | Separate Spark driver/executor pods, services and persistent volumes |
@@ -118,9 +129,11 @@ and a Kubernetes fixture/demo campaign. Each result below links to its executed 
 
 The RPKI figures cover 14 daily states and repeated warm queries, excluding deployed
 Kafka/checkpoint costs. [Comparison charts](docs/presentations/checkpoint-2026-10-26/figs/rpki-storage-query.png).
-These are completed runs at their recorded revisions, not a claim that the current
-stack is online or all project goals are finished. **The latest integrity image
-still needs a completed Kubernetes recovery rerun**; scalability and HA remain open.
+The [milestone runs](workloads/results/milestone/) exercised the v2 manifest
+and identity checks with a source bundle mounted on the pinned K3s runtime.
+300 and 3,000 duplicate-heavy deliveries each recovered two versions and one diff.
+This evidence covers the mounted code. A new standalone image, multi-node
+durability and sustained throughput would require separate tests.
 [Current status](docs/architecture.md#scope-and-status).
 
 ## What it does
@@ -221,6 +234,18 @@ health or live-ingestion claim.
 [Checkpoint slides with Vietnamese presenter notes](docs/presentations/checkpoint-2026-10-26/README.md)
 
 ## Development
+
+Start with the pipeline you want to follow. Each link opens the implementation.
+
+| Path | Code in execution order |
+| --- | --- |
+| K3s recovery | [Run stages](infra/k8s/scripts/demo.py) → [Submit](infra/k8s/scripts/submit.py) → [Application](infra/k8s/application.py) |
+| Streaming | [Kafka](spark/streaming/kafka_source.py) → [Identity](spark/streaming/identity.py) → [State](processing/state.py) → [Diff](processing/diff.py) → [Commit](spark/streaming/sinks/lake.py) |
+| Serving | [Index](search/sink.py) → [API](api/service.py) → [Dashboard](frontend/components/dashboard/dashboard.tsx) |
+| Local analytics | [Airflow](infra/airflow/dags/terrads.py) → [GraphFrames and MLlib](analytics/terrads.py) → [SQL](infra/trino/profiles.sql) → [Verify](infra/trino/check.py) |
+
+The [Makefile](Makefile) contains setup and tests. Additional commands are grouped by
+[demo](infra/make/demo.mk), [services](infra/make/services.mk) and [workloads](infra/make/workloads.mk).
 
 ```sh
 make check           # Ruff lint, formatting checks and unit tests

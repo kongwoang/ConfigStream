@@ -1,9 +1,13 @@
 # ConfigStream Kubernetes
 
-**PASS: real single-node owned-fixture application deployment.** Native Spark
-driver/executor, Kafka→MinIO exact history, batch, ES/API and recovery passed.
-[Acceptance](../../docs/phase20-k8s-acceptance.md) limits claims to tested scope;
-dashboard, HA/multinode and instructor/course acceptance remain separate.
+The [demo walkthrough](../../docs/milestone-demo.md) covers the prepared
+single-node deployment. Start with `make demo-live`, then run `make k8s-demo`
+in a second terminal. See the [recovery runs](../../workloads/results/milestone/)
+and [original deployment results](../../docs/phase20-k8s-acceptance.md).
+
+- [demo.py](scripts/demo.py) runs the producer, interruption, restart and batch checks.
+- [demo_cluster.py](scripts/demo_cluster.py) prepares isolated inputs and restores search.
+- [submit.py](scripts/submit.py) launches each [application](application.py) on K3s.
 
 - `platform/lima.yaml`: original approved3CPU/6GiB/48GiB, no source mounts.
 - `platform/lima-closure.yaml`: accepted3CPU/7GiB/48GiB demonstration profile.
