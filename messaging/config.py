@@ -1,7 +1,15 @@
 import math
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+
+SNAPSHOTS_TOPIC = "config.snapshots"
+
+
+def validate_snapshot_topic(topic: str) -> None:
+    if not re.fullmatch(r"config\.snapshots(?:\.demo-[a-z0-9]{1,24})?", topic):
+        raise ValueError("Expected config.snapshots or an isolated config.snapshots.demo-<id>")
 
 
 @dataclass(frozen=True, slots=True)
@@ -11,8 +19,10 @@ class KafkaConfig:
     delivery_timeout_ms: int = 10_000
     flush_timeout_seconds: float = 15.0
     enqueue_timeout_seconds: float = 5.0
+    snapshots_topic: str = SNAPSHOTS_TOPIC
 
     def __post_init__(self) -> None:
+        validate_snapshot_topic(self.snapshots_topic)
         if not self.bootstrap_servers.strip() or not self.client_id.strip():
             raise ValueError("Kafka bootstrap servers and client ID must not be empty")
         if type(self.delivery_timeout_ms) is not int or self.delivery_timeout_ms < 1:
@@ -27,6 +37,7 @@ class KafkaConfig:
         return cls(
             bootstrap_servers=values.get("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092"),
             client_id=values.get("KAFKA_CLIENT_ID", "configstream-generator"),
+            snapshots_topic=values.get("KAFKA_SNAPSHOTS_TOPIC", SNAPSHOTS_TOPIC),
             delivery_timeout_ms=int(values.get("KAFKA_DELIVERY_TIMEOUT_MS", "10000")),
             flush_timeout_seconds=float(values.get("KAFKA_FLUSH_TIMEOUT_SECONDS", "15")),
             enqueue_timeout_seconds=float(values.get("KAFKA_ENQUEUE_TIMEOUT_SECONDS", "5")),

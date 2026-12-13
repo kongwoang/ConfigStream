@@ -24,7 +24,9 @@ def write_alerts(batch: DataFrame, config: SparkConfig) -> None:
     )
 
 
-def publish_batch(batch: DataFrame, batch_id: int, config: SparkConfig) -> None:
+def publish_batch(
+    batch: DataFrame, batch_id: int, config: SparkConfig, *, after_commit=None
+) -> None:
     batch.persist(StorageLevel.MEMORY_AND_DISK)
     try:
         counts = {
@@ -34,6 +36,8 @@ def publish_batch(batch: DataFrame, batch_id: int, config: SparkConfig) -> None:
             from spark.streaming.sinks.lake import write_lake_batch
 
             write_lake_batch(batch, batch_id, config, counts)
+            if counts and after_commit is not None:
+                after_commit(config, batch_id)
         if config.search is not None:
             from search.sink import index_batch
 

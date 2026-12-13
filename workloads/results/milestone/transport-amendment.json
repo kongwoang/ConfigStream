@@ -1,0 +1,9 @@
+{
+  "decision": "Isolate each K3s replay by topic. Default config.snapshots, keys and serialized envelopes are unchanged.",
+  "changed_files": {
+    "messaging/kafka_producer.py": {
+      "previous_sha256": "fb933591fdccf1132e941671bdee8992074b7ed94639c677aeef8a99837ecab5",
+      "current_sha256": "dfaf8ce308ecef0144456ca28a8becd49648942e870058609414d8e410a947b9"
+    }
+  }
+}

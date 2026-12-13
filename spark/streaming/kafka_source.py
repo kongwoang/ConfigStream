@@ -1,13 +1,13 @@
 from pyspark.sql import DataFrame, SparkSession
 
-from spark.common.config import SNAPSHOTS_TOPIC, SparkConfig
+from spark.common.config import SparkConfig
 
 
 def read_snapshots(session: SparkSession, config: SparkConfig) -> DataFrame:
     return (
         session.readStream.format("kafka")
         .option("kafka.bootstrap.servers", config.bootstrap_servers)
-        .option("subscribe", SNAPSHOTS_TOPIC)
+        .option("subscribe", config.snapshots_topic)
         .option("startingOffsets", config.starting_offsets)
         .option("kafka.allow.auto.create.topics", "false")
         .option("failOnDataLoss", "true")

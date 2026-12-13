@@ -79,7 +79,13 @@ def sample():
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--campaign")
+    parser.add_argument("--demo-run", type=str)
     args = parser.parse_args()
+    selector = "configstream-owned=phase20k"
+    if args.demo_run is not None:
+        if not re.fullmatch(r"[a-z0-9]{1,24}", args.demo_run):
+            raise ValueError("Invalid demo run")
+        selector += f",demo-run={args.demo_run}"
     if shutil.which("limactl") is None or not (TOOLS / "kubectl").is_file():
         raise RuntimeError("Pinned Lima/kubectl tools required before starting a campaign")
     policy = json.loads(POLICY.read_text())
@@ -124,7 +130,9 @@ def main():
                 raise RuntimeError("Sustained new host swap activity")
         except Exception as error:
             record["failure"] = str(error)
-        (directory / "resources.json").write_text(json.dumps(record))
+        temporary = directory / "resources.tmp"
+        temporary.write_text(json.dumps(record))
+        temporary.replace(directory / "resources.json")
         if record["failure"]:
             environment = {**os.environ, "KUBECONFIG": str(PRIVATE / "kubeconfig")}
             for resource in ("jobs", "pods"):
@@ -136,7 +144,7 @@ def main():
                         "-n",
                         "cs-processing",
                         "-l",
-                        "configstream-owned=phase20k",
+                        selector,
                         "-o",
                         "json",
                     ],
@@ -162,6 +170,8 @@ def main():
                             timeout=30,
                             check=False,
                         )
+            if args.demo_run is not None:
+                raise RuntimeError(record["failure"])
             subprocess.run(
                 ["limactl", "shell", VM, "--", "sudo", "pkill", "-TERM", "-x", "buildkitd"],
                 timeout=30,

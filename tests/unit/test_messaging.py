@@ -108,6 +108,15 @@ def test_routing_envelope_utf8_key_and_callbacks(
     assert "partition" not in call.kwargs
 
 
+def test_isolated_topic_routes_only_snapshot_records(records: tuple, client: Mock) -> None:
+    topic = "config.snapshots.demo-replay"
+    producer = KafkaProducer(KafkaConfig(snapshots_topic=topic), client=client)
+    for record in records[:3]:
+        producer.publish(record)
+    calls = client.produce.call_args_list
+    assert [call.args[0] for call in calls] == ["config.assets", "config.events", topic]
+
+
 def test_serialization_stays_byte_compatible_with_jsonl(records: tuple) -> None:
     for record in records[1:]:
         assert serialize_record(record) == serialize_jsonl(record)

@@ -1,0 +1,84 @@
+{
+  "run_id": "370f40b7c5",
+  "runtime": "configstream-k8s:d24e7c460905d0d01f3edd8c119d0440a681ff8c",
+  "stages": [
+    {
+      "acknowledged": 3000,
+      "distinct_versions": 2,
+      "stage": "kafka",
+      "topic": "config.snapshots.demo-370f40b7c5",
+      "launcher": "Complete",
+      "seconds": 8.33
+    },
+    {
+      "batch_id": 0,
+      "checkpoint_ack": false,
+      "counts": {
+        "accepted": 2,
+        "config_diff": 1,
+        "normalized_snapshot": 2,
+        "raw_snapshot": 3000
+      },
+      "manifest_sha256": "571ccd75da95b8e4c4cb51399180bda7dafe799bf76dbeac80fc19c6b744eb4e",
+      "query_id": "9e05f256-eace-4204-ba7e-b90969e4af62",
+      "stage": "after_commit",
+      "launcher": "Complete",
+      "driver_phase": "Failed",
+      "driver": "cs-fail-stream-370f40b7c5-db572da26b7bc517-driver",
+      "executors": [
+        "configstreamstreaming-00eebca26b7bd9f7-exec-1"
+      ],
+      "seconds": 44.78
+    },
+    {
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "query_id": "9e05f256-eace-4204-ba7e-b90969e4af62",
+      "stage": "stream",
+      "launcher": "Complete",
+      "driver_phase": "Succeeded",
+      "driver": "cs-stream-370f40b7c5-53e9a2a26b7c7478-driver",
+      "executors": [
+        "configstreamstreaming-7a4d72a26b7c8997-exec-1"
+      ],
+      "seconds": 48.88
+    },
+    {
+      "adjacent_diffs": 1,
+      "changed": 1,
+      "commit": {
+        "batch_id": 0,
+        "checkpoint_ack": true,
+        "counts": {
+          "accepted": 2,
+          "config_diff": 1,
+          "normalized_snapshot": 2,
+          "raw_snapshot": 3000
+        },
+        "manifest_sha256": "571ccd75da95b8e4c4cb51399180bda7dafe799bf76dbeac80fc19c6b744eb4e",
+        "query_id": "9e05f256-eace-4204-ba7e-b90969e4af62"
+      },
+      "exact_projection": "PASS",
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "mode": "native-kubernetes-batch",
+      "offsets": 3000,
+      "query_id": "9e05f256-eace-4204-ba7e-b90969e4af62",
+      "raw_rows": 3000,
+      "snapshots": 2,
+      "stage": "verified",
+      "launcher": "Complete",
+      "driver_phase": "Succeeded",
+      "driver": "cs-batch-370f40b7c5-f0aa73a26b7d3303-driver",
+      "executors": [
+        "configstreamstreaming-a2e29da26b7d4b7d-exec-1"
+      ],
+      "seconds": 28.62
+    }
+  ],
+  "status": "verified",
+  "updated_at": "2026-12-12T18:22:43.054335+00:00",
+  "source_sha256": {
+    "source.zip": "03e064d97c861a741777bfc913cb42ba32f1ee635e96b5926b72541f446bd873",
+    "application.py": "fdc50fa0357e8a297b2e050227597e02b81adeada736aa26fc6b37b9ac0033b9",
+    "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+  }
+}

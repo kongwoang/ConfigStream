@@ -9,7 +9,7 @@ from pydantic import ValidationError
 from pyspark.sql.streaming import StatefulProcessor
 
 from schemas import ConfigSnapshot
-from spark.common.config import SNAPSHOTS_TOPIC, duration_ms
+from spark.common.config import duration_ms
 from spark.common.schemas import SNAPSHOT_COLUMNS
 
 
@@ -28,7 +28,7 @@ def checkpoint_contract(config, partitions, rules):
             "bootstrap_servers": sorted(
                 server.strip() for server in config.bootstrap_servers.split(",")
             ),
-            "source_topic": SNAPSHOTS_TOPIC,
+            "source_topic": config.snapshots_topic,
             "alerts_topic": "config.alerts",
         },
         "lake": None

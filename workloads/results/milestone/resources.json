@@ -1,0 +1,60 @@
+{
+  "serving_after_restore": {
+    "checked_at": "2026-12-12T18:23:09.572848+00:00",
+    "dashboard": 200,
+    "ready": "ok",
+    "snapshots": 2,
+    "diffs": 1,
+    "scope": "Retained index for k8s-owned-router, separate from the two isolated recovery runs"
+  },
+  "vm": {
+    "vcpu": 3,
+    "ram_gib": 6,
+    "nodes": 1
+  },
+  "runs": {
+    "1cdd3261f3": {
+      "start": "2026-12-12T18:15:23.835578+00:00",
+      "samples": 34,
+      "minimum_available_guest_bytes": 1888378880,
+      "minimum_host_free_percent": 40,
+      "guard_failure": null
+    },
+    "370f40b7c5": {
+      "start": "2026-12-12T18:19:48.064219+00:00",
+      "samples": 35,
+      "minimum_available_guest_bytes": 1852030976,
+      "minimum_host_free_percent": 34,
+      "guard_failure": null
+    },
+    "9c157e5a8e": {
+      "start": "2026-12-12T18:46:33.912078+00:00",
+      "samples": 33,
+      "minimum_available_guest_bytes": 1931878400,
+      "minimum_host_free_percent": 47,
+      "guard_failure": null
+    },
+    "44ebc6ac7c": {
+      "start": "2026-12-12T18:43:21.696317+00:00",
+      "samples": 35,
+      "minimum_available_guest_bytes": 1953427456,
+      "minimum_host_free_percent": 34,
+      "guard_failure": null
+    }
+  },
+  "browser_rehearsal": {
+    "run_id": "44ebc6ac7c",
+    "scope": "Playwright against the live local dashboard and retained Elasticsearch API over kubectl port-forward, no request interception",
+    "observations": [
+      "Real history ready.",
+      "2026-12-12T18:43:37.750Z fail-stream",
+      "2026-12-12T18:44:22.794Z stream",
+      "2026-12-12T18:45:12.374Z batch",
+      "2026-12-12T18:45:42.856Z restoring",
+      "2026-12-12T18:46:22.952Z verified",
+      "Fresh API after recovery.",
+      "Retained index ready."
+    ]
+  },
+  "excluded_pilot": "1cdd3261f3 used an earlier bundle and is excluded from the three matched trials."
+}

@@ -46,6 +46,7 @@ def test_policy_changes_cannot_resume_checkpoint(bound, field, value):
     "change",
     [
         {"bootstrap_servers": "other-cluster:9092"},
+        {"snapshots_topic": "config.snapshots.demo-replay"},
         {"lake": None, "search": None},
         {"lake": LakeConfig("user", "password", endpoint="http://other-lake:9000")},
         {"lake": LakeConfig("user", "password", bucket="other-bucket")},

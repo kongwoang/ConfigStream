@@ -6,7 +6,7 @@ from types import FrameType
 from typing import TYPE_CHECKING
 
 from processing.rules import Rule, load_rules
-from spark.common.config import SNAPSHOTS_TOPIC, SparkConfig
+from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 
 if TYPE_CHECKING:
@@ -23,6 +23,7 @@ def start_stateful(
     *,
     available_now: bool = False,
     raw_records: "DataFrame | None" = None,
+    after_commit=None,
 ) -> "StreamingQuery":
     from spark.streaming.outputs import publish_batch
     from spark.streaming.stateful import stateful_records
@@ -30,7 +31,9 @@ def start_stateful(
     output = stateful_records(classified, config, rules, raw_records)
     writer = (
         output.writeStream.foreachBatch(
-            lambda batch, batch_id: publish_batch(batch, batch_id, config)
+            lambda batch, batch_id: publish_batch(
+                batch, batch_id, config, after_commit=after_commit
+            )
         )
         .outputMode("append")
         .queryName("config_snapshots_stateful")
@@ -134,7 +137,7 @@ def main(argv: list[str] | None = None) -> int:
 
         LOGGER.info(
             "Subscribing to %s; startingOffsets=%s; checkpoint=%s; console limit=%s rows/batch",
-            SNAPSHOTS_TOPIC,
+            config.snapshots_topic,
             config.starting_offsets,
             config.checkpoint_dir.resolve(),
             config.console_rows,

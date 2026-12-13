@@ -6,13 +6,12 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from lake.config import LakeConfig, lake_enabled
-from messaging.config import KafkaConfig
+from messaging.config import SNAPSHOTS_TOPIC, KafkaConfig, validate_snapshot_topic
 from search.config import SearchConfig, boolean
 
 SPARK_VERSION = "4.0.2"
 SCALA_BINARY_VERSION = "2.13"
 KAFKA_CONNECTOR = f"org.apache.spark:spark-sql-kafka-0-10_{SCALA_BINARY_VERSION}:{SPARK_VERSION}"
-SNAPSHOTS_TOPIC = "config.snapshots"
 
 
 def duration_ms(value: str) -> int:
@@ -25,14 +24,14 @@ def duration_ms(value: str) -> int:
     return int(match[1]) * units[match[2].removesuffix("s")]
 
 
-def validate_offsets(value: str) -> None:
+def validate_offsets(value: str, topic: str = SNAPSHOTS_TOPIC) -> None:
     if value in {"earliest", "latest"}:
         return
     try:
         offsets = json.loads(value)
-        if not isinstance(offsets, dict) or set(offsets) != {SNAPSHOTS_TOPIC}:
+        if not isinstance(offsets, dict) or set(offsets) != {topic}:
             raise ValueError
-        partitions = offsets[SNAPSHOTS_TOPIC]
+        partitions = offsets[topic]
         if not isinstance(partitions, dict) or not partitions:
             raise ValueError
         for partition, offset in partitions.items():
@@ -41,7 +40,7 @@ def validate_offsets(value: str) -> None:
     except (ValueError, TypeError) as error:
         raise ValueError(
             "SPARK_STARTING_OFFSETS must be earliest, latest, or explicit nonnegative "
-            "config.snapshots partition offsets"
+            f"{topic} partition offsets"
         ) from error
 
 
@@ -65,6 +64,7 @@ class SparkConfig:
     driver_memory: str = "1g"
     shuffle_partitions: int = 2
     batch_shuffle_partitions: int = 8
+    snapshots_topic: str = SNAPSHOTS_TOPIC
 
     def __post_init__(self) -> None:
         for value in (self.shuffle_partitions, self.batch_shuffle_partitions):
@@ -84,7 +84,8 @@ class SparkConfig:
                 raise ValueError(
                     "Spark trigger seconds, offset limit, and console rows must be positive"
                 )
-        validate_offsets(self.starting_offsets)
+        validate_snapshot_topic(self.snapshots_topic)
+        validate_offsets(self.starting_offsets, self.snapshots_topic)
         duration_ms(self.watermark_delay)
         duration_ms(self.state_timeout)
         if type(self.max_versions_per_asset) is not int or self.max_versions_per_asset < 2:
@@ -111,6 +112,7 @@ class SparkConfig:
             ),
             runtime_dir=Path(values.get("SPARK_RUNTIME_DIR", ".cache/spark")),
             starting_offsets=values.get("SPARK_STARTING_OFFSETS", "latest"),
+            snapshots_topic=values.get("KAFKA_SNAPSHOTS_TOPIC", SNAPSHOTS_TOPIC),
             trigger_seconds=int(values.get("SPARK_TRIGGER_SECONDS", "2")),
             max_offsets_per_trigger=int(values.get("SPARK_MAX_OFFSETS_PER_TRIGGER", "10000")),
             console_rows=int(values.get("SPARK_CONSOLE_ROWS", "20")),

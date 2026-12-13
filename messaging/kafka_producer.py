@@ -3,7 +3,7 @@ from time import monotonic
 from types import TracebackType
 from typing import Any, Self
 
-from messaging.config import KafkaConfig
+from messaging.config import SNAPSHOTS_TOPIC, KafkaConfig
 from messaging.serialization import Record, serialize_record
 from messaging.topics import topic_for
 
@@ -43,6 +43,8 @@ class KafkaProducer:
 
     def publish(self, record: Record) -> None:
         topic = topic_for(record)
+        if topic == SNAPSHOTS_TOPIC:
+            topic = self.config.snapshots_topic
         value = serialize_record(record).encode("utf-8")
         key = record.asset_id.encode("utf-8")
         deadline = monotonic() + self.config.enqueue_timeout_seconds

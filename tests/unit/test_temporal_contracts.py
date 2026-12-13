@@ -1009,15 +1009,13 @@ def test_independent_vector_artifact_and_original_file_hashes():
         Path("workloads/results/pipeline-closure/checkpoint-policy-amendment.json").read_text()
     )
     assert set(policy_amendment["changed_files"]) == {"spark/streaming/stateful.py"}
+    transport = json.loads(Path("workloads/results/milestone/transport-amendment.json").read_text())
+    assert set(transport["changed_files"]) == {"messaging/kafka_producer.py"}
     for path, expected in compatibility["old_file_sha256"].items():
-        if path in amendment["changed_files"]:
-            change = amendment["changed_files"][path]
-            assert change["previous_sha256"] == expected
-            expected = change["current_sha256"]
-        if path in policy_amendment["changed_files"]:
-            change = policy_amendment["changed_files"][path]
-            assert change["previous_sha256"] == expected
-            expected = change["current_sha256"]
+        for revision in (amendment, policy_amendment, transport):
+            if change := revision["changed_files"].get(path):
+                assert change["previous_sha256"] == expected
+                expected = change["current_sha256"]
         assert sha256(Path(path).read_bytes()).hexdigest() == expected
 
 
