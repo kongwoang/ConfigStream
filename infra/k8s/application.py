@@ -63,16 +63,23 @@ def run(mode):
         session.stop()
 
 
+def fixture_id(config):
+    # Keep the initial fixture intact. Each replay has its own device and document IDs.
+    _, demo, suffix = config.snapshots_topic.partition(".demo-")
+    return f"demo-{suffix}" if demo else "k8s-owned"
+
+
 def seed(config):
     from messaging.config import KafkaConfig
     from messaging.kafka_producer import KafkaProducer
     from schemas import ConfigSnapshot
 
+    key = fixture_id(config)
     timestamp = datetime(2026, 1, 1, tzinfo=UTC)
     snapshots = [
         ConfigSnapshot(
-            snapshot_id=f"k8s-owned-v{version}",
-            asset_id="k8s-owned-router",
+            snapshot_id=f"{key}-v{version}",
+            asset_id=f"{key}-router",
             version=version,
             event_time=timestamp,
             ingest_time=timestamp,
@@ -151,10 +158,11 @@ def batch(session, config, mode):
     ]
     rows = frame.select("snapshot_id", *fields).take(3)
     actual = {row.snapshot_id: tuple(row)[1:] for row in rows}
+    key = fixture_id(config)
     timestamp = datetime(2026, 1, 1)
     expected = {
-        f"k8s-owned-v{version}": (
-            "k8s-owned-router",
+        f"{key}-v{version}": (
+            f"{key}-router",
             version,
             timestamp,
             timestamp,
@@ -169,7 +177,7 @@ def batch(session, config, mode):
         raise RuntimeError("Independent owned fixture projection disagrees")
     diffs = read_committed(session, config.lake, "processed/diffs", query_id=query_id)
     pairs = diffs.select("old_snapshot_id", "new_snapshot_id", "asset_id", "changed").take(2)
-    if pairs != [("k8s-owned-v1", "k8s-owned-v2", "k8s-owned-router", 1)]:
+    if pairs != [(f"{key}-v1", f"{key}-v2", f"{key}-router", 1)]:
         raise RuntimeError("Expected exactly one adjacent change from v1 to v2")
     result = {
         "mode": "native-kubernetes-batch",
@@ -196,8 +204,11 @@ def batch(session, config, mode):
 
 
 def check_delivery(raw, config, result):
+    from time import perf_counter
+
     from pyspark.sql import functions as F
 
+    started = perf_counter()
     delivery = raw.agg(
         F.count("*").alias("rows"),
         F.countDistinct("kafka_partition", "kafka_offset").alias("offsets"),
@@ -214,7 +225,12 @@ def check_delivery(raw, config, result):
         [config.snapshots_topic],
     ):
         raise RuntimeError("Unexpected demo delivery history")
-    result.update(raw_rows=delivery.rows, offsets=delivery.offsets)
+    result.update(
+        raw_rows=delivery.rows,
+        offsets=delivery.offsets,
+        asset_id=f"{fixture_id(config)}-router",
+        spark_seconds=round(perf_counter() - started, 4),
+    )
     proof = committed_batch(config, 0)
     if not proof["checkpoint_ack"] or proof["query_id"] != result["query_id"]:
         raise RuntimeError("Missing checkpoint acknowledgement for demo")

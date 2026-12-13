@@ -18,7 +18,12 @@ help:
 	  '  make processing-demo      Normalize two snapshots and compute their diff' \
 	  '  make demo-live            Start the prepared K3s VM, API tunnel and dashboard' \
 	  '  make k8s-demo             Replay 3 x DEMO_COPIES deliveries and verify recovery' \
-	  '  make airflow-demo         Run Spark then Trino after make airflow-setup' \
+	  '  make lakehouse-setup      Prepare Airflow, Trino, Iceberg, DuckDB and dbt' \
+	  '  make lakehouse-demo       Run Kafka to dashboard after make demo-live' \
+	  '  make lakehouse-drill      Inject a bad pair in an isolated Iceberg table' \
+	  '  make monitor              Start local Prometheus and Grafana' \
+	  '  make airflow-ui           Open the local Airflow scheduler and UI' \
+	  '  make airflow-demo         Run the separate TerraDS analysis' \
 	  '  make check                Check formatting, lint and run unit tests' \
 	  '  make api-test             Run API tests after make api-setup' \
 	  '  make spark-test           Run Spark tests after make spark-setup' \

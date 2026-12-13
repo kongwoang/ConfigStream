@@ -6,7 +6,7 @@ Use the \href{https://github.com/kongwoang/ConfigStream/tree/final}{\texttt{fina
 make setup-full
 make check && make api-test && make spark-test
 make terrads-analytics-test
-make airflow-setup && make airflow-demo
+make lakehouse-setup && make airflow-demo
 \end{lstlisting}
 
 The Kubernetes exercise uses the prepared Lima VM with the pinned runtime, credentials and persistent volumes. Install dashboard dependencies with \texttt{npm ci} inside \pathref{frontend/}. Follow \href{https://github.com/kongwoang/ConfigStream/blob/final/docs/milestone-demo.md}{the demo guide} for startup and shutdown. Wait for the dashboard before using a second terminal.
@@ -15,7 +15,7 @@ The Kubernetes exercise uses the prepared Lima VM with the pinned runtime, crede
 # Terminal 1
 make demo-live
 # Terminal 2
-make k8s-demo DEMO_COPIES=1000
+make lakehouse-demo DEMO_COPIES=1000
 \end{lstlisting}
 
 \lead{Where to read the implementation}
@@ -28,6 +28,7 @@ Read Kafka and check IDs & \pathref{src/spark/streaming/kafka_source.py} and \pa
 Order and compare & \pathref{src/processing/state.py}, \pathref{src/processing/diff.py} and \pathref{rules/default.yaml}\\
 Publish and verify & \pathref{src/spark/streaming/sinks/lake.py} and \pathref{src/spark/ris.py}\\
 Submit and interrupt & \pathref{infra/k8s/scripts/submit.py} and \pathref{infra/k8s/application.py}\\
+Coordinate and test & \pathref{infra/airflow/dags/configstream.py} and \pathref{infra/lakehouse/dbt/}\\
 Index and query & \pathref{src/search/sink.py} and \pathref{src/api/service.py}\\
 Analyze and reconcile & \pathref{src/analytics/terrads.py}, \pathref{infra/airflow/dags/terrads.py} and \pathref{infra/trino/profiles.sql}\\
 \bottomrule
@@ -76,6 +77,6 @@ for previous, current in zip(snapshots, snapshots[1:], strict=False):
 
 \lead{Checking the evidence}
 \newcommand{\resultlink}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/#1}{#2}}
-The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, resource samples, Spark plans, repository profiles and SQL checks. Table~\ref{tab:guard} uses \href{https://github.com/kongwoang/ConfigStream/blob/dev/workloads/results/milestone/host-pressure.json}{separate host monitor samples} from two later runs.
+The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, Spark plans and SQL checks. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{integrated run} records all five tasks. Table~\ref{tab:guard} uses \href{https://github.com/kongwoang/ConfigStream/blob/dev/workloads/results/milestone/host-pressure.json}{separate host monitor samples} from two later runs.
 
 For source-level checks, see the \resultlink{terrads/replay-validation.json}{Terraform replay}, \resultlink{phase17-closure/acceptance.json}{RPKI reconstruction}, \resultlink{phase20/rpki-representations.json}{storage comparison}, \resultlink{phase18-finalization/root-cause-analysis.json}{routing failure analysis}, \resultlink{phase18-finalization/full-hour-validation.json}{full-hour recovery} and \resultlink{phase19/acceptance.json}{DNS validation}. Each link opens the measured result for that experiment.

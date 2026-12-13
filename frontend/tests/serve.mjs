@@ -21,12 +21,45 @@ createServer(async (request, response) => {
       return;
     }
     const url = new URL(request.url, "http://127.0.0.1");
-    if (url.pathname === "/demo-run.json") {
+    if (["/demo-run.json", "/metrics"].includes(url.pathname)) {
       const path = new URL(
         "../../.cache/phase20-k8s-closure/demo-run.json",
         import.meta.url,
       );
       const data = await readFile(path).catch(() => "null");
+      if (url.pathname === "/metrics") {
+        const run = JSON.parse(data);
+        const [kafka, fault, replay, batch] = run?.stages ?? [];
+        const gauges = {
+          deliveries: kafka?.acknowledged,
+          distinct_offsets: batch?.offsets,
+          versions: batch?.snapshots,
+          changes: batch?.adjacent_diffs,
+          dbt_tests_passed: run?.quality?.tests_passed,
+          recovery_seconds: replay?.seconds,
+          fault_seconds: fault?.seconds,
+          verified: Number(
+            run?.status === "verified" && !!run?.published_asset,
+          ),
+          failed: Number(run?.status === "failed"),
+          updated_seconds: Date.parse(run?.updated_at) / 1000,
+        };
+        const body = Object.entries(gauges)
+          .filter(([, value]) => Number.isFinite(value))
+          .map(
+            ([key, value]) => `# TYPE configstream_${key} gauge
+configstream_${key} ${value}
+`,
+          )
+          .join("");
+        response
+          .writeHead(200, {
+            "Content-Type": "text/plain; version=0.0.4",
+            "Cache-Control": "no-store",
+          })
+          .end(body);
+        return;
+      }
       response
         .writeHead(200, {
           "Content-Type": "application/json",

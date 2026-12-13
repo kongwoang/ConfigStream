@@ -2,7 +2,7 @@
 
 **Scalable Configuration Change Storage and Streaming Analytics**
 
-[![CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml)
+[![CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml/badge.svg?branch=dev)](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 
 Store configuration history, identify changes, and explore infrastructure data over time.
@@ -15,7 +15,9 @@ with a demonstrated single-node Kubernetes deployment.
 
 Run `make help` for the main commands. On the prepared teaching Mac, run `make demo-live`, open
 [Operations](http://127.0.0.1:13000/operations/) and run
-`make k8s-demo DEMO_COPIES=1000` in another terminal. Search pauses during
+`make lakehouse-demo DEMO_COPIES=1000` in another terminal after `make lakehouse-setup`.
+[Airflow](infra/airflow/dags/configstream.py) runs the recovery exercise, checks Iceberg on MinIO with DuckDB, Trino and dbt, and verifies the new device in the dashboard. Use **Replay flow** to walk through the [recorded run](frontend/public/research/lakehouse.json).
+Run `make lakehouse-drill` for the deliberately invalid pair and `make monitor` for Prometheus and Grafana. Search pauses during
 this controlled failure and resumes on exit. For the separate local analysis,
 `make airflow-demo` runs Spark MLlib and GraphFrames, then Trino reads Spark's Parquet export.
 

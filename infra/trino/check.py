@@ -51,19 +51,35 @@ def check(output, endpoint):
     }
 
 
-def run(output, root):
+def run(output, root, *, lake=None, validate=check):
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
     endpoint = f"http://127.0.0.1:{port}"
-    shutil.copytree(output / "profiles", root / "lake/profiles")
     shutil.copytree("infra/trino", root / "etc")
     with (root / "etc/config.properties").open("a") as config:
         config.write(f"http-server.http.port={port}\ndiscovery.uri={endpoint}\n")
-    with (root / "etc/catalog/hive.properties").open("a") as catalog:
-        catalog.write(f"local.location={root}/lake\n")
+    hive = root / "etc/catalog/hive.properties"
+    if lake is None:
+        shutil.copytree(output / "profiles", root / "lake/profiles")
+        with hive.open("a") as catalog:
+            catalog.write(f"local.location={root}/lake\n")
+        plugin = "hive"
+    else:
+        plugin = "iceberg"
+        (root / "lake").mkdir()
+        hive.unlink()
+        (root / "etc/catalog/iceberg.properties").write_text(
+            "connector.name=iceberg\niceberg.catalog.type=testing_file_metastore\n"
+            "hive.metastore.catalog.dir=local:///metastore\n"
+            f"fs.local.enabled=true\nlocal.location={root}/lake\n"
+            "iceberg.register-table-procedure.enabled=true\n"
+            "fs.s3.enabled=true\ns3.path-style-access=true\n"
+            f"s3.endpoint={lake.endpoint}\ns3.region={lake.region}\n"
+            f"s3.aws-access-key={lake.access_key}\ns3.aws-secret-key={lake.secret_key}\n"
+        )
     (root / "plugin").mkdir()
-    (root / "plugin/hive").symlink_to(TRINO / "plugin/hive")
+    (root / "plugin" / plugin).symlink_to(TRINO / "plugin" / plugin)
     command = [
         str(JAVA),
         "-Xmx768m",
@@ -81,16 +97,17 @@ def run(output, root):
         subprocess.Popen(command, cwd=root, stdout=stream, stderr=subprocess.STDOUT) as node,
     ):
         try:
-            for _ in range(120):
+            deadline = monotonic() + 90
+            while monotonic() < deadline:
                 if node.poll() is not None:
                     break
                 try:
                     with urlopen(endpoint + "/v1/info", timeout=2) as response:
                         info = json.load(response)
-                except URLError:
+                except (URLError, TimeoutError, ConnectionError):
                     info = None
                 if info and not info["starting"] and info["nodeVersion"]["version"] == "483":
-                    return {"trino": "483", **check(output, endpoint)}
+                    return {"trino": "483", **validate(output, endpoint)}
                 sleep(0.5)
             raise RuntimeError(f"Trino did not start, see {log}")
         finally:

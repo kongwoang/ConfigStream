@@ -26,10 +26,10 @@ k8s-demo:
 airflow-setup:
 	bash infra/airflow/setup.sh
 
-airflow-demo: export AIRFLOW_HOME := $(CURDIR)/.cache/airflow
-airflow-demo: export AIRFLOW__CORE__DAGS_FOLDER := $(CURDIR)/infra/airflow/dags
-airflow-demo: export AIRFLOW__CORE__LOAD_EXAMPLES := False
-airflow-demo: export AIRFLOW__CORE__LOAD_DEFAULT_CONNECTIONS := False
+airflow-demo lakehouse-demo airflow-ui: export AIRFLOW_HOME := $(CURDIR)/.cache/airflow
+airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__DAGS_FOLDER := $(CURDIR)/infra/airflow/dags
+airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__LOAD_EXAMPLES := False
+airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__LOAD_DEFAULT_CONNECTIONS := False
 airflow-demo:
 	.tools/airflow/bin/airflow db migrate
 	.tools/airflow/bin/airflow dags test terrads_history
@@ -41,3 +41,26 @@ terrads-analytics terrads-analytics-test:
 
 trino-check:
 	$(PY) -m infra.trino.check
+
+.PHONY: lakehouse-setup lakehouse-demo
+lakehouse-setup: airflow-setup
+	test -x .tools/lakehouse/bin/python || "$(UV)" venv --python $(PY) .tools/lakehouse
+	"$(UV)" pip install --python .tools/lakehouse/bin/python -r infra/lakehouse/requirements.txt
+
+lakehouse-demo:
+	@curl -fsS --max-time 10 http://127.0.0.1:13000/readyz || { echo 'Start make demo-live first'; exit 1; }
+	.tools/airflow/bin/airflow db migrate
+	.tools/airflow/bin/airflow dags test configstream --conf '{"copies":$(DEMO_COPIES)}'
+
+.PHONY: lakehouse-drill monitor
+lakehouse-drill:
+	PYTHONPATH=infra/k8s/scripts:src .tools/lakehouse/bin/python -m infra.lakehouse.drill
+
+monitor:
+	bash infra/monitor/monitor.sh
+
+.PHONY: airflow-ui
+airflow-ui:
+	PATH="$(CURDIR)/.tools/airflow/bin:$$PATH" AIRFLOW__WEBSERVER__WORKERS=1 \
+	AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1 AIRFLOW__WEBSERVER__WEB_SERVER_PORT=18080 \
+	.tools/airflow/bin/airflow standalone

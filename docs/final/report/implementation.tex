@@ -54,9 +54,27 @@ Deliveries & Producer & Failed stream & Restart & Batch read & Versions / diffs\
 \lead{Reading the evidence}
 The launcher reported completion while the driver reported failure. At that moment the manifest existed and the checkpoint acknowledgement was absent. After restart, the query ID and the manifest fingerprint stayed the same. The acknowledgement changed to true. In each larger run the batch reader verified 3,000 distinct offsets, two normalized snapshots and the one changed line in the correct direction.
 
-The Operations card reads the run log. The History tab queries the index retained from an earlier run. We checked that the API served both versions again after restoration. The isolated test wrote to its own lake path and left that index unchanged.
+These three early trials kept the search index unchanged. A later experiment, described next, checked whether a reader could find a newly published device after recovery.
 
 Multiplying deliveries by ten still exercises only two distinct snapshots. The similar stage times include the cost of starting pods. The reader verified the same history in all three trials. Estimating capacity would require a paced stream with many more distinct assets.
+
+\clearpage
+\section{Following one change to the dashboard}
+A reader who sees two versions after a restart may be looking at an old search result. We assigned a new device ID to each run and carried it from the producer to the browser. In run \texttt{982af2e972}, all five Airflow tasks finished in 196 seconds, including the deliberate interruption and service restoration \cite{airflow}.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.94\linewidth]{lakehouse.png}
+\caption{Read across the top row and back along the bottom. The amber box marks the deliberate failure. The link opens the device created by this run.}
+\end{figure}
+
+\lead{From files to tables}
+The raw layer kept all 3,000 Kafka positions. After Spark verified the committed files, PyIceberg wrote the delivery positions, two versions and one difference into three analytical tables on MinIO. The tables contain metadata only. DuckDB counted the positions in memory. Trino read the Iceberg tables directly from MinIO and found the same 3,000 distinct positions \cite{trino}.
+
+\lead{Two meanings of version}
+A router version describes a device. An Iceberg snapshot records a state of a table. We wrote the two device versions separately, added a normalization column and combined the two data files into one. The current table still held both rows. Trino queried the first table snapshot and retrieved only the first device version.
+
+\lead{What reaches the reader?}
+A dbt model summarized each device. Nine tests checked keys, required fields and the relationship between versions. Only then did the publisher index the metadata. The final task compared the snapshot and change IDs from the dashboard API with the IDs returned by Trino. The demo uses a temporary catalog and a bounded input. Larger runs would require a shared catalog and partitioned table writes.
 
 \clearpage
 \section{Checking Spark results with Trino}

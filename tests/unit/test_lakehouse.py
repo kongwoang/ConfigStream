@@ -1,0 +1,69 @@
+"""Small contracts for the live, recorded and failed presentation paths."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def pipeline(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
+    from infra.lakehouse import pipeline
+
+    return pipeline
+
+
+def test_saved_walkthrough_links_one_run_to_all_five_tasks(pipeline):
+    run = json.loads((ROOT / "frontend/public/research/lakehouse.json").read_text())
+    pipeline.verify(run["stages"], 1000)
+    assert run["dag"]["state"] == "success"
+    assert len(run["dag"]["tasks"]) == 5 and set(run["dag"]["tasks"].values()) == {"success"}
+    topic = "config.snapshots.demo-" + run["run_id"]
+    assert run["iceberg"]["offset_check"] == [3000, 3000, 0, 2999, topic, topic]
+    assert run["iceberg"]["history"]["files"] == [2, 1]
+    assert run["iceberg"]["history"]["first_versions"] == [1]
+    asset = run["stages"][-1]["asset_id"]
+    assert run["quality"]["summary"] == [asset, 2, 2, 1, 1]
+    assert run["quality"]["tests_passed"] == 9
+    assert asset == run["published_asset"] == f"demo-{run['run_id']}-router"
+
+
+def test_failed_stage_is_visible_without_internal_rows(pipeline, tmp_path):
+    directory = tmp_path / "demo"
+    directory.mkdir()
+    private = dict(metadata="private paths", history={"files": [2, 1]})
+    quality = dict(asset_id="asset", query_id="query", tests_passed=9, snapshots=["private"])
+    run = dict(status="index", iceberg=private, quality=quality)
+    pipeline.publish(directory, run, "failed")
+    display = (tmp_path / "demo-run.json").read_text()
+    assert json.loads(display)["failed_at"] == "index"
+    assert "private" not in display
+    assert json.loads((directory / "run.json").read_text())["quality"] == quality
+
+
+def test_block_invalid_pairs_and_unrelated_assets_before_publication(pipeline):
+    key = "demo-1234567890"
+    asset = key + "-router"
+    snapshots = [
+        dict(asset_id=asset, snapshot_id=f"{key}-v{version}", version=version) for version in [1, 2]
+    ]
+    diff = dict(asset_id=asset, old_snapshot_id=key + "-v1", new_snapshot_id=key + "-v2", changed=1)
+    data = dict(
+        snapshots=snapshots,
+        diffs=[diff],
+        asset_id=asset,
+        summary=[asset, 2, 2, 1, 1],
+        tests_passed=9,
+    )
+    run = {"run_id": "1234567890", "quality": data}
+    assert pipeline.verified_rows(run) == data
+    for field, value in (("new_snapshot_id", key + "-v1"), ("asset_id", "other")):
+        data["diffs"] = [{**diff, field: value}]
+        with pytest.raises(ValueError, match="publication"):
+            pipeline.verified_rows(run)
+    data.update(diffs=[diff], tests_passed=8)
+    with pytest.raises(ValueError, match="publication"):
+        pipeline.verified_rows(run)

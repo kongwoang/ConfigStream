@@ -132,11 +132,23 @@ def verify(results, copies):
 
 def publish(directory, run, status):
     """Expose only the current rehearsal's counters and identities to the local UI."""
+    if status == "failed":
+        run["failed_at"] = run.get("status", "preparing")
+    else:
+        run.pop("failed_at", None)
     run.update(status=status, updated_at=datetime.now(UTC).isoformat())
     data = json.dumps(run, indent=2)
     (directory / "run.json").write_text(data)
     temporary = directory / "display.tmp"
-    temporary.write_text(data)
+    # Serve only stage evidence. Keep MinIO paths and row payloads off the local UI.
+    display = run.copy()
+    for name, fields in (
+        ("iceberg", ("history",)),
+        ("quality", ("tests_passed", "asset_id", "query_id")),
+    ):
+        if name in run:
+            display[name] = {key: run[name][key] for key in fields}
+    temporary.write_text(json.dumps(display))
     temporary.replace(directory.parent / "demo-run.json")
 
 
@@ -148,6 +160,7 @@ def main():
         action="store_true",
         help="Temporarily scale local Elasticsearch down and restore it on exit",
     )
+    parser.add_argument("--airflow", action="store_true", help="Return run ID via XCom")
     args = parser.parse_args()
     os.environ["KUBECONFIG"] = str(PRIVATE / "kubeconfig")
     os.environ["PATH"] = str(ROOT / ".tools/lima/bin") + os.pathsep + os.environ["PATH"]
@@ -158,7 +171,7 @@ def main():
     run_id = uuid4().hex[:10]
     versions = json.loads((ROOT / "infra/k8s/versions.json").read_text())
     image = "configstream-k8s:" + versions["accepted_application_source_sha"]
-    run = dict(run_id=run_id, runtime=image, stages=[])
+    run = dict(run_id=run_id, runtime=image, stages=[], airflow=args.airflow)
     with monitor(run_id) as directory:
         publish(directory, run, "preparing")
         try:
@@ -173,8 +186,11 @@ def main():
         except BaseException:
             publish(directory, run, "failed")
             raise
-        publish(directory, run, "verified")
+        publish(directory, run, "iceberg" if args.airflow else "verified")
         print(f"PASS  {3 * args.copies} deliveries → 2 versions → 1 diff. Recovery verified.")
+
+        if args.airflow:
+            print(run_id)
 
 
 if __name__ == "__main__":

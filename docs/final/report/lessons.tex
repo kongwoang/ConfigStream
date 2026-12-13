@@ -66,7 +66,7 @@ Run & \multicolumn{3}{c}{Last three samples (MiB/s)} & Outcome\\
 \clearpage
 \lesson{Data Quality \& Testing}
 {Two correct-looking counts can conceal an error. A pair of versions can be reversed, a missing event can be replaced by a duplicate, or two DNS measurements may have been taken from different locations.}
-{We compared identifiers and values as well as totals. We tested a graph that reused a vertex across files and an altered manifest fingerprint. For DNS we asked whether two measurements shared a sufficiently well established observation point.}
+{We compared identifiers and values as well as totals. In a separate Iceberg copy we changed the pair from $v_1 \to v_2$ to $v_1 \to v_1$. The counts stayed identical. The adjacency test failed and dbt skipped the summary table. For DNS we asked whether two measurements shared a sufficiently well established observation point.}
 {The Terraform comparison matched all 3,683 pairs. The graph found zero paths joining different files. DNS had 144,883 groups in common across the selected days, but none met our strict requirement for a matched observation point. We describe the differences without claiming that a DNS operator deleted a record.}
 {Build a test that could disprove the interpretation. For example, the dashboard must withhold a verified result when a fingerprint changes even if every displayed count remains identical.}
 

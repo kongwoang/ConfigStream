@@ -201,6 +201,17 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
     }));
     body = (
       <>
+        <a
+          href="/operations/"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-slate-950 px-5 py-4 text-sm text-white"
+        >
+          <span className="font-semibold">
+            Kafka → Spark → MinIO → Iceberg → Trino → API
+          </span>
+          <span className="font-medium text-teal-200">
+            Explore the pipeline →
+          </span>
+        </a>
         <ChartAreaInteractive minutes={catalog.ris_minutes} />
         {table(
           catalog.domains.map((domain) =>
@@ -719,7 +730,6 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
     ];
     body = (
       <>
-        <RecoveryRun />
         <Card>
           <CardHeader>
             <CardTitle>Serving health</CardTitle>
@@ -803,6 +813,11 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
   }
   return (
     <>
+      {screen === "operations" && (
+        <div className="space-y-5 px-4 lg:px-6">
+          <RecoveryRun />
+        </div>
+      )}
       {cards.length > 0 && <SectionCards cards={cards} />}
       <div className="space-y-6 px-4 lg:px-6">
         {body}

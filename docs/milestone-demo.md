@@ -4,7 +4,37 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
-## 1. Demo trực tiếp trên máy đã chuẩn bị
+## Demo từ Kafka đến màn hình History
+
+Trên máy đã chuẩn bị K3s, chạy `make lakehouse-setup` một lần sau khi cài môi trường Python. Dùng hai terminal từ thư mục gốc. Máy đã cài đủ phụ thuộc có thể chạy ngay hai lệnh sau.
+
+```sh
+# Terminal 1
+make demo-live
+
+# Terminal 2, sau khi thấy Static dashboard ready
+make lakehouse-demo DEMO_COPIES=1000
+```
+
+Mở [Operations](http://127.0.0.1:13000/operations/). Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Saved run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
+
+| Bước trong [DAG Airflow](../infra/airflow/dags/configstream.py) | Khi demo, mở phần này |
+| --- | --- |
+| `kafka_spark_recovery` | [Runner](../infra/k8s/scripts/demo.py) giữ toàn bộ thử lỗi trong một task để bảo đảm khôi phục Elasticsearch khi Spark dừng. Mỗi lần chạy có topic, checkpoint và mã thiết bị riêng. |
+| `iceberg_and_duckdb` | [PyIceberg](../infra/lakehouse/tables.py) kiểm tra SHA-256 của manifest và file, chỉ lấy metadata. DuckDB đối chiếu offset. Bảng snapshot thêm cột `normalization_version` và gộp 2 file thành 1. |
+| `trino_dbt_build` | [Trino](../infra/lakehouse/quality.py) truy vấn trực tiếp Iceberg trên MinIO, đọc lại snapshot đầu tiên và so sánh offset với DuckDB. [dbt](../infra/lakehouse/dbt/) kiểm tra khóa, quan hệ liền kề và tạo bảng Gold `asset_summary`. |
+| `publish_elasticsearch` | [Publisher](../infra/lakehouse/pipeline.py) chỉ ghi metadata đã qua kiểm tra, dùng ID cố định để retry không tạo thêm bản ghi. |
+| `verify_dashboard` | Khi thấy **Pipeline verified**, bấm **Open live history**. Đối chiếu ID thiết bị với mã lần chạy. Chuyển từ **Versions** sang **Adjacent diffs** để xem cặp v1 → v2. |
+
+**Airflow UI.** Để trigger từ giao diện, khởi động `make demo-live`, sau đó chạy `make airflow-ui` trong terminal thứ hai. Mở [Airflow](http://127.0.0.1:18080/), đăng nhập với tài khoản local do Airflow tạo, bật DAG `configstream` và chọn Trigger DAG. Tham số `copies` nhận giá trị từ 1 đến 1.000. Chạy tuần tự trên một node, tránh kích hoạt đồng thời bằng dòng lệnh và giao diện.
+
+**Thử sai dữ liệu.** Sau khi DAG hoàn tất, chạy `make lakehouse-drill`. Trong một bản sao riêng, tác vụ đổi v1 → v2 thành v1 → v1. Số dòng giữ nguyên. Chỉ chấp nhận kết quả khi [kiểm tra liền kề](../infra/lakehouse/dbt/tests/adjacent_versions.sql) thất bại và dbt bỏ qua bảng tổng hợp. Bản đã xuất lên dashboard vẫn được giữ.
+
+**Quan sát.** Có thể chạy thêm `make monitor` trên macOS ARM64, mở [Grafana](http://127.0.0.1:13001/d/configstream) và [Prometheus](http://127.0.0.1:19090/). Cài lần đầu tải khoảng 415 MiB. Các đồ thị lấy kết quả gần nhất từ `/metrics` mỗi 5 giây. Khi một bước chưa kết thúc, metric của bước đó có thể chưa xuất hiện. Dừng bằng Ctrl+C.
+
+**Phạm vi.** Airflow chạy `dags test` cục bộ với năm task thật. XCom chỉ truyền mã lần chạy. K3s chạy Kafka, Spark, MinIO, Elasticsearch và API. PyIceberg, DuckDB, dbt, Trino và dashboard chạy trên máy chủ. Bảng Iceberg dùng catalog tạm, metadata và dữ liệu nằm trên MinIO. Thí nghiệm chỉ nạp tối đa 3.000 bản tin tổng hợp vào bộ nhớ cho bước phân tích. Thời gian DuckDB đo trên Arrow đã nạp, Trino đọc S3, Spark đọc Parquet trên cụm. Không dùng các số này để xếp hạng tốc độ.
+
+## 1. Chạy riêng phần phục hồi trên K3s
 
 Chạy từ thư mục gốc Git. Terminal thứ nhất giữ kết nối tới API của K3s.
 
@@ -21,7 +51,7 @@ make k8s-demo DEMO_COPIES=1000
 # Mức nhỏ hơn dùng make k8s-demo DEMO_COPIES=100
 ```
 
-1. **Kafka** tạo topic riêng, gửi 3.000 bản tin của hai phiên bản. Dashboard cập nhật mỗi 5 giây.
+1. **Kafka** tạo topic riêng, gửi 3.000 bản tin của hai phiên bản. Dashboard kiểm tra tiến trình khoảng hai giây một lần.
 2. **Spark driver** dừng có chủ đích sau khi ghi manifest. Trong kết quả `after_commit`, chỉ vào `driver_phase=Failed` và `checkpoint_ack=false`. Launcher có thể vẫn báo `Complete`.
 3. **Restart** đọc lại checkpoint. So sánh `query_id` trước và sau, mở **Compare commit evidence** để xem SHA-256.
 4. **Spark batch** đọc lại Parquet. Điều kiện đạt gồm 3.000 offset riêng, đúng hai phiên bản, một diff v1 → v2, một dòng đổi và `checkpoint_ack=true`. Chờ `Recovery verified`, kiểm tra API lần nữa.
