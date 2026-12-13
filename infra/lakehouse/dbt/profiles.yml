@@ -1,0 +1,12 @@
+configstream:
+  target: demo
+  outputs:
+    demo:
+      type: trino
+      method: none
+      user: configstream
+      host: 127.0.0.1
+      port: "{{ env_var('TRINO_PORT') | int }}"
+      database: iceberg
+      schema: lab
+      threads: 1

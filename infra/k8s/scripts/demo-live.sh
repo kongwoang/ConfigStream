@@ -39,6 +39,6 @@ done
 curl -fsS --retry 8 --retry-all-errors --retry-delay 2 --max-time 4 http://127.0.0.1:18800/readyz
 kill -0 "$forward"
 echo
-echo "Open http://127.0.0.1:13000/operations/ and run make k8s-demo in a second terminal."
+echo "Open http://127.0.0.1:13000/operations/ and run make lakehouse-demo in a second terminal."
 cd frontend
 node tests/serve.mjs

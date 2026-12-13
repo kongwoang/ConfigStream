@@ -1,0 +1,22 @@
+version: 2
+sources:
+  - name: silver
+    schema: lab
+    tables:
+      - name: snapshots
+        columns:
+          - name: snapshot_id
+            data_tests: [unique, not_null]
+          - name: asset_id
+            data_tests: [not_null]
+          - name: normalization_version
+            data_tests: [not_null]
+      - name: diffs
+        columns:
+          - name: diff_id
+            data_tests: [unique, not_null]
+models:
+  - name: asset_summary
+    columns:
+      - name: asset_id
+        data_tests: [unique, not_null]

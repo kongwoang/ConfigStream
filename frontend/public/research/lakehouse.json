@@ -1,0 +1,136 @@
+{
+  "run_id": "982af2e972",
+  "runtime": "configstream-k8s:d24e7c460905d0d01f3edd8c119d0440a681ff8c",
+  "stages": [
+    {
+      "acknowledged": 3000,
+      "distinct_versions": 2,
+      "stage": "kafka",
+      "topic": "config.snapshots.demo-982af2e972",
+      "launcher": "Complete",
+      "seconds": 8.31
+    },
+    {
+      "batch_id": 0,
+      "checkpoint_ack": false,
+      "counts": {
+        "accepted": 2,
+        "config_diff": 1,
+        "normalized_snapshot": 2,
+        "raw_snapshot": 3000
+      },
+      "manifest_sha256": "12a1461b3bd075ed5b4e8a16358b54733421a5cc9245fad1a6218227a775f9ad",
+      "query_id": "afa3f8a2-f650-49dd-a153-3872864b80a7",
+      "stage": "after_commit",
+      "launcher": "Complete",
+      "driver_phase": "Failed",
+      "driver": "cs-fail-stream-982af2e972-91559ba26d6c515d-driver",
+      "executors": [
+        "configstreamstreaming-8f8a27a26d6c6750-exec-1"
+      ],
+      "seconds": 48.88
+    },
+    {
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "query_id": "afa3f8a2-f650-49dd-a153-3872864b80a7",
+      "stage": "stream",
+      "launcher": "Complete",
+      "driver_phase": "Succeeded",
+      "driver": "cs-stream-982af2e972-55c53ea26d6d1051-driver",
+      "executors": [
+        "configstreamstreaming-d1777da26d6d26f5-exec-1"
+      ],
+      "seconds": 52.94
+    },
+    {
+      "adjacent_diffs": 1,
+      "asset_id": "demo-982af2e972-router",
+      "changed": 1,
+      "commit": {
+        "batch_id": 0,
+        "checkpoint_ack": true,
+        "counts": {
+          "accepted": 2,
+          "config_diff": 1,
+          "normalized_snapshot": 2,
+          "raw_snapshot": 3000
+        },
+        "manifest_sha256": "12a1461b3bd075ed5b4e8a16358b54733421a5cc9245fad1a6218227a775f9ad",
+        "query_id": "afa3f8a2-f650-49dd-a153-3872864b80a7"
+      },
+      "exact_projection": "PASS",
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "mode": "native-kubernetes-batch",
+      "offsets": 3000,
+      "query_id": "afa3f8a2-f650-49dd-a153-3872864b80a7",
+      "raw_rows": 3000,
+      "snapshots": 2,
+      "spark_seconds": 1.0832,
+      "stage": "verified",
+      "launcher": "Complete",
+      "driver_phase": "Succeeded",
+      "driver": "cs-batch-982af2e972-7049e2a26d6ddf9c-driver",
+      "executors": [
+        "configstreamstreaming-484838a26d6df5b7-exec-1"
+      ],
+      "seconds": 28.7
+    }
+  ],
+  "status": "verified",
+  "updated_at": "2026-12-13T03:25:25.662093+00:00",
+  "source_sha256": {
+    "source.zip": "03e064d97c861a741777bfc913cb42ba32f1ee635e96b5926b72541f446bd873",
+    "application.py": "7fe9f19625323b03ec218b9d2dfa52ba01c2828221bd1a65159c4562ffc2692d",
+    "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+  },
+  "iceberg": {
+    "history": {
+      "first_snapshot": "678422457665100439",
+      "first_versions": [
+        1
+      ],
+      "files": [
+        2,
+        1
+      ],
+      "added_column": "normalization_version"
+    },
+    "offset_check": [
+      3000,
+      3000,
+      0,
+      2999,
+      "config.snapshots.demo-982af2e972",
+      "config.snapshots.demo-982af2e972"
+    ],
+    "duckdb_seconds": 0.0119
+  },
+  "quality": {
+    "trino": "483",
+    "asset_id": "demo-982af2e972-router",
+    "tests_passed": 9,
+    "summary": [
+      "demo-982af2e972-router",
+      2,
+      2,
+      1,
+      1
+    ],
+    "query_id": "20261213_032524_00018_tsy2t",
+    "trino_seconds": 0.2916
+  },
+  "published_asset": "demo-982af2e972-router",
+  "dag": {
+    "id": "manual__2026-12-13T03:22:09.364884+00:00",
+    "state": "success",
+    "start_utc": "2026-12-13 03:22:09.364884",
+    "end_utc": "2026-12-13 03:25:25.681200",
+    "tasks": {
+      "iceberg_and_duckdb": "success",
+      "kafka_spark_recovery": "success",
+      "publish_elasticsearch": "success",
+      "trino_dbt_build": "success",
+      "verify_dashboard": "success"
+    }
+  }
+}

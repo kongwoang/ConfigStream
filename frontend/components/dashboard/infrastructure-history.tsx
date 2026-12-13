@@ -23,6 +23,13 @@ export function InfrastructureHistory({ commit }: { commit: string }) {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("asset");
+    if (id && /^demo-[a-f0-9]{10}-router$/.test(id)) {
+      setAsset(id);
+      setSubmitted(id);
+    }
+  }, []);
+  useEffect(() => {
     let active = true;
     const controller = new AbortController();
     setLoading(true);

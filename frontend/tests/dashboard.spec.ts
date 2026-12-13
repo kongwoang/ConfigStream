@@ -394,3 +394,34 @@ test("replay shows a verified readback and detects a changed manifest", async ({
   ).toBeVisible();
   await expect(page.getByText(/Manifest SHA-256 matched/)).toHaveCount(0);
 });
+
+test("flow can pause, inspect recovery and open the correct run", async ({
+  page,
+}) => {
+  const { readFile } = await import("node:fs/promises");
+  const run = JSON.parse(
+    await readFile("public/research/lakehouse.json", "utf8"),
+  );
+  await page.route("**/demo-run.json", (route) => route.fulfill({ json: run }));
+  await page.goto("/operations/");
+  await expect(
+    page.getByRole("link", { name: "Open live history" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Replay flow" }).click();
+  await page.getByRole("button", { name: "Pause" }).click();
+  await page.getByRole("button", { name: /Spark Streaming/ }).click();
+  await expect(
+    page.getByText("Injected failure", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Spark recovery/ }).click();
+  await expect(page.getByText("ACK recorded", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Exit", exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  ).toBe(true);
+  await page.getByRole("link", { name: "Open live history" }).click();
+  await expect(page.locator("#asset")).toHaveValue(run.published_asset);
+});

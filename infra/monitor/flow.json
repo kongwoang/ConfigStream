@@ -1,0 +1,24 @@
+{
+  "uid": "configstream",
+  "title": "ConfigStream · Latest replay",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {"title":"Kafka delivery and readback","id":1,"type":"timeseries","gridPos":{"x":0,"y":0,"w":14,"h":9},
+     "datasource":{"type":"prometheus","uid":"cs-prom"},
+     "targets":[{"refId":"A","expr":"configstream_deliveries","legendFormat":"Delivered"},
+                {"refId":"B","expr":"configstream_distinct_offsets","legendFormat":"Distinct offsets"}]},
+    {"title":"Spark job duration (s)","id":2,"type":"timeseries","gridPos":{"x":14,"y":0,"w":10,"h":9},
+     "datasource":{"type":"prometheus","uid":"cs-prom"},
+     "targets":[{"refId":"A","expr":"configstream_fault_seconds","legendFormat":"Interrupted"},
+                {"refId":"B","expr":"configstream_recovery_seconds","legendFormat":"Restarted"}]},
+    {"title":"From history to dashboard","id":3,"type":"stat","gridPos":{"x":0,"y":9,"w":24,"h":6},
+     "datasource":{"type":"prometheus","uid":"cs-prom"},
+     "targets":[{"refId":"A","expr":"configstream_versions","instant":true,"legendFormat":"Versions"},
+                {"refId":"B","expr":"configstream_changes","instant":true,"legendFormat":"Changes"},
+                {"refId":"C","expr":"configstream_dbt_tests_passed","instant":true,"legendFormat":"dbt checks"},
+                {"refId":"D","expr":"configstream_verified","instant":true,"legendFormat":"Verified"},
+                {"refId":"E","expr":"configstream_failed","instant":true,"legendFormat":"Failed"}]}
+  ]
+}

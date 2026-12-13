@@ -32,10 +32,15 @@ Ví dụ trên chạy cục bộ, chuẩn hoá hai cấu hình, che mật khẩu
 | 5. Truy vấn | [Elasticsearch](src/search/sink.py) lưu chỉ mục metadata để [FastAPI](src/api/service.py) trả lịch sử cho [dashboard](frontend/). |
 | 6. Phân tích riêng | [Airflow](infra/airflow/dags/terrads.py) chạy [Spark MLlib và GraphFrames](src/analytics/terrads.py), sau đó [Trino](infra/trino/profiles.sql) đọc Parquet và đối chiếu kết quả. |
 
-Trên [máy đã chuẩn bị K3s](infra/k8s/), chạy `make demo-live` rồi mở [Operations](http://127.0.0.1:13000/operations/). Trong terminal thứ hai chạy `make k8s-demo DEMO_COPIES=1000`. Elasticsearch tạm dừng để nhường RAM cho Spark rồi khởi động lại. Mỗi lần chạy có topic và checkpoint riêng. Trang History dùng chỉ mục đã có.
+**Xem luồng trên [Operations](http://127.0.0.1:13000/operations/).** Nhấn **Replay flow** để phát lại tám bước từ Kafka đến API, chọn một khối để xem dữ liệu và mở code. Khi chạy trực tiếp, **Open live history** dẫn đến đúng thiết bị của lần chạy.
+
+![Luồng xử lý và khôi phục trên Operations](docs/lakehouse.png)
+
+Trên [máy đã chuẩn bị K3s](infra/k8s/), chạy `make lakehouse-setup` một lần. Chạy `make demo-live` rồi mở [Operations](http://127.0.0.1:13000/operations/). Trong terminal thứ hai chạy `make lakehouse-demo DEMO_COPIES=1000`. Elasticsearch tạm dừng để nhường RAM cho Spark rồi khởi động lại. Mỗi lần chạy có topic và checkpoint riêng. [DAG Airflow](infra/airflow/dags/configstream.py) kiểm tra bảng Iceberg trên MinIO bằng DuckDB, Trino và dbt rồi xuất metadata sang Elasticsearch. Chạy `make lakehouse-drill` để kiểm tra một cặp phiên bản sai hoặc `make monitor` để xem Prometheus và Grafana.
 
 | Thí nghiệm đã chạy | Kết quả |
 | --- | --- |
+| [DAG từ Kafka tới dashboard](frontend/public/research/lakehouse.json) | 5 tác vụ thành công trong 196 giây, 9 kiểm tra dbt đạt, gộp 2 file thành 1 và truy vấn lại phiên bản bảng cũ. |
 | [Phục hồi trên một node K3s](workloads/results/milestone/recovery-3000.json) | 3.000 bản tin, 2 phiên bản, 1 thay đổi. Thử nghiệm này tăng số lần gửi trùng và kiểm tra lỗi ở driver. |
 | [TerraDS](workloads/results/terrads/replay-validation.json) | 10.188 phiên bản, 3.683 thay đổi liền kề. [Trino](workloads/results/milestone/airflow-trino.json) kiểm tra 375 kho và 6.505 tệp. |
 | [Lỗi thiếu bộ nhớ khi xử lý RIS](workloads/results/phase18-finalization/root-cause-analysis.json) | [Đọc lại lịch sử đã ghi](workloads/results/phase18-finalization/full-hour-validation.json) để khôi phục 4.725.156 sự kiện với heap 2 GiB. |
