@@ -1,25 +1,58 @@
 \chapter{Problem Definition}
-\section{Which change actually happened?}
-Suppose a router's timeout changes from 10 to 20. The collector delivers version 1, version 2 and a retry of version 1. A consumer that compares each arrival with the last would report a rollback. The operator needs one forward change, evidence of all three deliveries and a way to repeat the computation after a crash.
+\section{Did the router really change back?}
+Suppose a support engineer is investigating a connection problem. The router currently shows \texttt{timeout=20}. A collector has also delivered a message containing \texttt{timeout=10}. A rollback would send the engineer looking for a second edit. An old message arriving again would send them looking at the collector. How can the engineer tell the difference?
 
-Our primary question is whether a pipeline can preserve that distinction from ingestion to a queryable history. We also ask how much memory reconciliation needs and when a compact representation saves enough space to justify reconstruction. These questions connect the course requirements for messaging, processing, distributed storage, NoSQL and deployment \cite{course}.
+An asset is the item we track, such as a router or a configuration file. A \textbf{snapshot} records its settings at one source version. A \textbf{delivery} happens when that snapshot reaches the pipeline. A \textbf{change} is the difference between two consecutive versions of the same asset. One snapshot can arrive more than once.
 
-\section{Workload scale and variety}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}l r Y@{}}
+\begin{tabularx}{\linewidth}{@{}l l l Y@{}}
 \toprule
-Source & Accepted volume & Unit and scope of the measurement\\
+Arrival & Source version & Setting & What the engineer can conclude\\
 \midrule
-TerraDS \cite{terrads} & 10,188 & Git versions across 6,505 file histories in 375 selected repositories.\\
-RPKI \cite{rpki} & 5,062,923 & Rows over 14 daily observations of \texttt{ripencc.tal} on 1--14 September 2026.\\
-RIPE RIS \cite{ris} & 4,725,156 & Native routing occurrences from 12 archives at collector \texttt{rrc00} in one hour.\\
-OpenINTEL \cite{dns} & 2,234,863 & Measurement rows in two selected \texttt{.li} objects, including unsuccessful observations.\\
+First & $v_1$ & \texttt{timeout=10} & This is the starting configuration.\\
+Second & $v_2$ & \texttt{timeout=20} & The timeout changed once, from 10 to 20.\\
+Third & $v_1$ again & \texttt{timeout=10} & The original snapshot was delivered again. The latest version is still $v_2$.\\
 \bottomrule
 \end{tabularx}
-\caption{Each workload has its own counting unit and acceptance test.}
+\caption{One router, three deliveries, two versions and one change.}
+\label{tab:router}
 \end{table}
 
-The TerraDS archive contained 1,513,378 static Terraform files. We sampled 500 repositories by source size with seed 42. Of 482 reachable repositories, 397 passed license checks and 375 yielded eligible history. In that sample, 5,040 files had one version. The sample supports a study of sparse history. The routing workload supplies the higher cardinality that actually exhausted memory during verification.
+Now suppose the third message carries a new snapshot, $v_3$, with its own identifier and the value 10. This time the operator really did restore the old setting. Discarding every repeated value would erase that rollback. Counting every arrival would invent one in Table~\ref{tab:router}. ConfigStream therefore keeps two records. The delivery log shows exactly what arrived, and the version history shows what changed.
 
-\section{Scope and success criteria}
-Success requires matching the expected adjacent pairs, preserving legitimate repeats and projecting the same results after recovery. We compare values and identities as well as counts. Git timestamps describe commits, RPKI differences bound observed changes between days, and DNS comparisons lack a verified common vantage point. None of these sources alone identifies an operator's intent. We evaluate single-node recovery and leave sustained arrival rates and node failure for further study.
+\section{What must a history service answer?}
+\lead{For an operator}
+Which version is current, what changed since its predecessor, and can I trust that answer after the service restarts? The interface should let the operator find an asset and inspect its history without opening raw configuration files.
+
+\lead{For an analyst}
+How often did an asset change, which files have long histories, and how much storage is needed to reproduce the answer? A result is useful only if the analyst can trace it back to the observations that produced it.
+
+\clearpage
+\section{Four sources, four kinds of evidence}
+A small script can compare two files. Across thousands of files, versions arrive at different times and most histories are short. Across millions of network observations, even checking whether every expected record survived can exhaust memory. To study these demands in the course project \cite{course}, we selected four real workloads.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}p{.24\linewidth} Y Y@{}}
+\toprule
+Source & What we observed & Question for the system\\
+\midrule
+TerraDS \cite{terrads} & 10,188 Terraform file versions in 375 Git repositories. & Can we recover the exact order of edits, including returns to earlier content?\\
+\addlinespace
+RPKI \cite{rpki} & 5,062,923 rows across 14 daily sets of route authorizations. & Can we store only differences between days and reconstruct every set?\\
+\addlinespace
+RIPE RIS \cite{ris} & 4,725,156 routing events in one hour at collector \texttt{rrc00}. & Can we verify every occurrence, including identical messages sent twice?\\
+\addlinespace
+OpenINTEL \cite{dns} & 2,234,863 DNS measurements in two selected \texttt{.li} source objects. & When a response disappears, what can we infer about the underlying record?\\
+\bottomrule
+\end{tabularx}
+\caption{The four sources answer different questions. Adding their row counts would mix versions, set memberships, events and measurements.}
+\label{tab:sources}
+\end{table}
+
+\lead{How we chose the file histories}
+Terraform describes infrastructure in text files. A repository tracks the revisions of a collection of files. A Git revision provides an order for edits, although a commit alone cannot establish when a change reached a live system. From an archive of 1,513,378 static files we sampled 500 repositories by source size using seed 42. We could reach 482, verified licenses for 397 and obtained eligible histories from 375. Of 6,505 files, 5,040 had only one version. A system reporting a change for any of those files would already be wrong.
+
+\lead{Where the evidence stops}
+The routing authorizations cover \texttt{ripencc.tal} from 1 to 14 September 2026. The RIS hour begins at 00:00 UTC on 1 September. The two DNS objects cover 1 and 2 September. Daily observations can miss changes between samples. A missing DNS answer may reflect the measurement location or a failed query. We report what each source recorded and preserve those limits throughout the analysis.
+
+We use the small router case to trigger a failure at a known point on Kubernetes. The four source studies provide separate tests of correctness and cost. Their measurements come from distinct runs.

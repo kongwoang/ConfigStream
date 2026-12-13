@@ -1,0 +1,35 @@
+% Placement on the single-node teaching VM. Pod lifetimes differ by stage.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small,
+  group/.style={anchor=west,font=\small\bfseries,text=ink},
+  pod/.style={draw=ink!65,rounded corners=2pt,fill=white,text=ink,
+     minimum height=1.18cm,minimum width=3.48cm,align=center},
+  process/.style={pod,draw=ink,fill=ink,text=white},
+  io/.style={pod,fill=sea!7,draw=sea,text=sea!65!black},
+  arrow/.style={-{Stealth[length=2mm]},draw=ink,line width=.9pt}]
+\fill[ink,rounded corners=2pt] (0,0)rectangle(16.13,.93);
+\node[anchor=west,text=white] at (.14,.45){\bfseries One K3s node};
+\node[anchor=east,text=white] at (15.98,.45){Lima VM \quad 3 vCPUs \quad 6 GiB RAM};
+\foreach \top/\bot in {-.12/-2.98,-3.10/-4.72,-4.84/-6.46}{
+ \fill[ink!5,rounded corners=2pt] (0,\top)rectangle(16.13,\bot);}
+\node[group] at (.12,-.98){cs-processing};
+\node[pod] (submit) at (5.24,-.98){\textbf{Launcher Job}\\\texttt{spark-submit}};
+\node[process] (driver) at (9.66,-.98){\textbf{Driver pod}\\plan the work};
+\node[process] (exec) at (14.08,-.98){\textbf{Executor pod}\\run tasks};
+\draw[arrow](submit)--(driver);\draw[arrow](driver)--(exec);
+\node[io,minimum width=12.32cm,minimum height=.70cm] (pvc) at (9.66,-2.38)
+  {\textbf{Persistent volume}\quad Checkpoints and run evidence survive pod restarts};
+\draw[ink!65,dashed](driver.south)--(9.66,-2.02);
+\draw[ink!65,dashed](exec.south)--(14.08,-2.02);
+\node[group] at (.12,-3.91){cs-infra};
+\node[io,minimum width=5.96cm] at (6.48,-3.91){\textbf{Kafka via Strimzi}\\retain messages for replay};
+\node[io,minimum width=5.96cm] at (12.84,-3.91){\textbf{MinIO}\\store Parquet and manifests};
+\node[group] at (.12,-5.65){cs-app};
+\node[pod] (index) at (5.24,-5.65){\textbf{Elasticsearch}\\search index};
+\node[pod] (api) at (9.66,-5.65){\textbf{FastAPI}\\read-only API};
+\node[pod] (ui) at (14.08,-5.65){\textbf{Dashboard}\\history view};
+\draw[arrow](index)--(api);\draw[arrow](api)--(ui);
+\end{tikzpicture}
+\caption{Placement on the teaching machine. The three rows are Kubernetes namespaces. Dashed lines show a shared volume. The serving row shows the system with search running.}
+\label{fig:cluster}
+\end{figure}

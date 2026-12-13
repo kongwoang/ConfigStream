@@ -1,33 +1,81 @@
-\chapter{Reproduction and Evidence}
-\lead{Code walkthrough}
-Run commands at the project root. Use Python 3.12 with locked dependencies and Java 21 for Spark. The K3s path requires the prepared Lima VM, pinned runtime, credentials and persistent stores. The local analytical path needs the checked-in metadata only. See \pathref{docs/milestone-demo.md} for startup and resource controls.
+\chapter{Reproduction and Evidence}\label{app:run}
+\lead{Running the examples}
+Use the \href{https://github.com/kongwoang/ConfigStream/tree/final}{\texttt{final} branch} and run commands from the repository root. The project pins Python 3.12. Spark requires Java 21 and the dashboard uses Node.js 24. For a local example comparing two files, run \texttt{make setup} followed by \texttt{make processing-demo}. The full tests and the optional local analytical workflow use the following targets.
 
 \begin{lstlisting}
+make setup-full
 make check && make api-test && make spark-test
 make terrads-analytics-test
 make airflow-setup && make airflow-demo
-# Terminal 1 on the prepared K3s host
+\end{lstlisting}
+
+The Kubernetes exercise uses the prepared Lima VM with the pinned runtime, credentials and persistent volumes. Install dashboard dependencies with \texttt{npm ci} inside \pathref{frontend/}. Follow \href{https://github.com/kongwoang/ConfigStream/blob/final/docs/milestone-demo.md}{the demo guide} for startup and shutdown. Wait for the dashboard before using a second terminal.
+
+\begin{lstlisting}
+# Terminal 1
 make demo-live
 # Terminal 2
 make k8s-demo DEMO_COPIES=1000
 \end{lstlisting}
 
+\lead{Where to read the implementation}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{.29\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}p{.31\linewidth}Y@{}}
 \toprule
-Question & Start reading here, relative to the repository root\\
+Operation & Entry points on the \texttt{final} branch\\
 \midrule
-Where is the stream? & \pathref{spark/streaming/main.py}, \pathref{identity.py} and \pathref{stateful.py} in the same directory\\
-Who computes changes? & \pathref{processing/state.py}, \pathref{processing/diff.py}, \pathref{rules/default.yaml}\\
-How is history verified? & \pathref{spark/streaming/sinks/lake.py}, \pathref{spark/ris.py}\\
-What is searchable? & \pathref{search/mappings.py}, \pathref{api/service.py}\\
-What runs on K3s? & \pathref{infra/k8s/scripts/submit.py}, \pathref{infra/k8s/application.py}\\
-What does Trino read? & \pathref{analytics/terrads.py}, \pathref{infra/airflow/dags/terrads.py}, \pathref{infra/trino/profiles.sql}\\
+Read Kafka and check IDs & \pathref{src/spark/streaming/kafka_source.py} and \pathref{src/spark/streaming/identity.py}\\
+Order and compare & \pathref{src/processing/state.py}, \pathref{src/processing/diff.py} and \pathref{rules/default.yaml}\\
+Publish and verify & \pathref{src/spark/streaming/sinks/lake.py} and \pathref{src/spark/ris.py}\\
+Submit and interrupt & \pathref{infra/k8s/scripts/submit.py} and \pathref{infra/k8s/application.py}\\
+Index and query & \pathref{src/search/sink.py} and \pathref{src/api/service.py}\\
+Analyze and reconcile & \pathref{src/analytics/terrads.py}, \pathref{infra/airflow/dags/terrads.py} and \pathref{infra/trino/profiles.sql}\\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\lead{Evidence files under \pathref{workloads/results/}}
-\textbf{New runs.} The \pathref{milestone/} directory contains \pathref{recovery-300.json} (run \texttt{9c157e5a8e}), \pathref{recovery-3000.json} (run \texttt{370f40b7c5}), \pathref{recovery-3000-repeat.json} (run \texttt{44ebc6ac7c}), \pathref{resources.json}, \pathref{terrads-analytics.json} and \pathref{airflow-trino.json}. The SQL receipt records four Trino query IDs per run. The corresponding data files are excluded from the report.
+The \href{https://github.com/kongwoang/ConfigStream/tree/dev}{\texttt{dev} branch} keeps the research scripts, original measurement records and editable report. Its Python packages sit at the repository root.
 
-\textbf{Earlier experiments.} The source results come from \pathref{terrads/replay-validation.json}, \pathref{phase17-closure/acceptance.json}, \pathref{phase18-finalization/full-hour-validation.json}, \pathref{phase19/acceptance.json} and \pathref{phase20/rpki-representations.json}. Failures appear alongside the routing result in \pathref{root-cause-analysis.json}. Small example plans reside in \pathref{milestone/spark-competency.json}. These experiments retain their original execution settings.
+\clearpage
+\lead{Cluster submission}
+The driver and executor use the same mounted source bundle on runtime image \texttt{d24e7c4}. This excerpt omits generated flags. The experiment covers that bundle on the pinned image.
+
+\begin{lstlisting}
+/opt/spark/bin/spark-submit \
+  --master k8s://https://kubernetes.default.svc:443 \
+  --deploy-mode cluster \
+  --py-files local:///demo/source.zip \
+  local:///demo/application.py fail-stream
+\end{lstlisting}
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\toprule
+Setting & K3s recovery exercise & Local analytical check\\
+\midrule
+Spark & Cluster mode, one executor, one shuffle partition & Spark \texttt{local[2]}, Java 21, Scala 2.13\\
+Memory & 512 MiB heap per driver and executor, RocksDB limit 96 MiB & Separate Trino JVM, Java 25, 768 MiB heap after Spark exits\\
+Inputs & One topic per run, earliest offsets, 48 h watermark delay, 87,600 h state timeout & Two repository CSV ledgers, SHA-256 recorded, isolated Parquet output\\
+Lifecycle & AvailableNow trigger, persistent checkpoint, no automatic Job retry & Manual Airflow DAG test, temporary Hive catalog and loopback endpoint\\
+\bottomrule
+\end{tabularx}
+\caption{Test settings separate the cluster path from the local SQL path.}
+\end{table}
+
+The project defaults are a ten-minute watermark delay and a thirty-minute timeout. For TerraDS we transformed the features with $\log(1+x)$, centered and scaled them, then fit K-means with seed 42 and at most 30 iterations. The squared-Euclidean silhouette was 0.434268 for our chosen three groups.
+
+\lead{How Spark selects pairs}
+The loop in \pathref{src/processing/state.py} skips gaps and previously emitted pairs.
+\begin{lstlisting}[language=Python]
+for previous, current in zip(snapshots, snapshots[1:], strict=False):
+    if (current.version == previous.version + 1
+            and previous.version not in emitted):
+        pairs.append((previous, current))
+        emitted.add(previous.version)
+\end{lstlisting}
+
+\lead{Checking the evidence}
+\newcommand{\resultlink}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/#1}{#2}}
+The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, resource samples, Spark plans, repository profiles and SQL checks. Table~\ref{tab:guard} uses \href{https://github.com/kongwoang/ConfigStream/blob/dev/workloads/results/milestone/host-pressure.json}{separate host monitor samples} from two later runs.
+
+For source-level checks, see the \resultlink{terrads/replay-validation.json}{Terraform replay}, \resultlink{phase17-closure/acceptance.json}{RPKI reconstruction}, \resultlink{phase20/rpki-representations.json}{storage comparison}, \resultlink{phase18-finalization/root-cause-analysis.json}{routing failure analysis}, \resultlink{phase18-finalization/full-hour-validation.json}{full-hour recovery} and \resultlink{phase19/acceptance.json}{DNS validation}. Each link opens the measured result for that experiment.

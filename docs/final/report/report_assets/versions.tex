@@ -1,0 +1,34 @@
+% Same asset, two possible third deliveries. Arrows connect consecutive versions.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small,
+  head/.style={text=ink,font=\small\bfseries},
+  v/.style={circle,draw=ink,fill=white,text=ink,minimum size=.78cm,inner sep=0pt},
+  link/.style={-{Stealth[length=1.8mm]},draw=ink,line width=.9pt},
+  note/.style={font=\footnotesize,text=ink}]
+\fill[ink!5,rounded corners=2pt](0,-.22)rectangle(16.15,-1.55);
+\fill[sea!7,rounded corners=2pt](0,-1.68)rectangle(16.15,-3.01);
+\node[head] at (3.2,.15){After two arrivals};
+\node[head] at (8,.15){Third arrival};
+\node[head] at (12.91,.15){History after the check};
+\foreach \y in {-.88,-2.34}{
+  \draw[ink!28] (5.99,\y-.46)--(5.99,\y+.46);
+  \draw[ink!28] (10.04,\y-.46)--(10.04,\y+.46);}
+\node[v] (a) at (2.1,-.88) {$v_1$};
+\node[v] (b) at (4.3,-.88) {$v_2$};
+\draw[link](a)--(b);
+\node[note] at (8,-.88){$v_1$ arrives again};
+\node[v] (c) at (11.9,-.88){$v_1$};
+\node[v] (d) at (14.1,-.88){$v_2$};
+\draw[link](c)--(d);
+\node[v] (e) at (1.42,-2.34){$v_1$};
+\node[v,draw=ink!55,dashed] at (3.2,-2.34){?};
+\node[v] (f) at (4.98,-2.34){$v_3$};
+\node[note] at (8,-2.34){$v_2$ fills the gap};
+\node[v] (g) at (11.25,-2.34){$v_1$};
+\node[v,fill=sea,draw=sea,text=white] (h) at (13,-2.34){$v_2$};
+\node[v] (i) at (14.75,-2.34){$v_3$};
+\draw[link](g)--(h);\draw[link](h)--(i);
+\end{tikzpicture}
+\caption{Each arrow represents one comparison. A retry adds none. A late version can complete two pairs if Spark still holds both neighbours.}
+\label{fig:versions}
+\end{figure}

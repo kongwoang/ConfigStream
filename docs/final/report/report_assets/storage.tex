@@ -1,0 +1,30 @@
+% Bar lengths use decimal MB. File and byte counts retain the measured precision.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\small, x=1cm,y=1cm,
+ title/.style={text=ink,font=\footnotesize\bfseries},
+ name/.style={anchor=west,inner sep=1pt},
+ num/.style={anchor=east,inner sep=1pt}]
+\node[title,name] at (0,.25){RPKI layout};
+\node[title] at (5.19,.25){Files};
+\node[title] at (8.41,.25){Analytical size};
+\node[title,num] at (13.45,.25){Bytes};
+\node[title,num] at (16.17,.25){Read all days};
+\draw[ink!60] (0,-.1)--(16.17,-.1);
+\foreach \y/\rowname/\n/\bytes/\seconds/\col/\vol in {
+ -.66/{All daily sets}/40/{47,756,423}/6.7331/ink/47.756423,
+ -1.71/{Day 1 and changes}/27/{3,555,516}/6.8803/sea/3.555516,
+ -2.76/{Days 1, 8 and changes}/28/{6,954,890}/6.7645/ink!68/6.95489}{
+ \node[name] at (0,\y){\rowname};
+ \node at (5.19,\y){\n};
+ \fill[ink!6](5.96,\y-.20) rectangle(10.96,\y+.20);
+ \fill[\col](5.96,\y-.20) rectangle({5.96+\vol/10},\y+.20);
+ \node[num] at (13.45,\y){\bytes};
+ \node[num] at (16.17,\y){\seconds\,s};}
+\draw[ink!55] (5.96,-3.18)--(10.96,-3.18);
+\foreach \x/\v in {5.96/0,8.46/25,10.96/50}{
+ \draw[ink!55](\x,-3.18)--(\x,-3.28);
+ \node[below,font=\footnotesize,text=ink] at (\x,-3.23){\v\,MB};}
+\end{tikzpicture}
+\caption{Storing one starting set and its changes cuts analytical storage by 92.55\%. Reading all fourteen days takes an extra 0.1472 seconds in the warm runs.}
+\label{fig:storage}
+\end{figure}

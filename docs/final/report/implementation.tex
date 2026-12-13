@@ -1,62 +1,37 @@
 \chapter{Implementation Details}
-\section{From a Kafka row to a change}
-The producer builds a UTF-8 envelope and uses the asset identifier as its Kafka key. The streaming source keeps the topic, partition, offset and raw payload. The parser checks structure and the validator classifies records. Archiving raw deliveries separately preserves the ability to explain rejected or repeated input.
+\section{How Spark turns messages into changes}
+The program sending messages to Kafka is the producer. It attaches an asset ID, a snapshot ID, a version and a fingerprint calculated from the configuration text. Spark keeps the raw message with its Kafka position and checks that the fields are usable. A malformed record can then be investigated without treating it as a valid version.
 
-\lead{First key \enspace Snapshot identity}
-The \texttt{IdentityProcessor} validates each snapshot and compares its stable source fields with the binding already stored under its identifier. Ingest time can differ on retry. The content hash participates in identity. A matching retry creates no second version. A conflicting reuse follows the diagnostic path. The binding has a finite lifetime.
+\lead{First, decide whether this snapshot is new}
+Spark groups records by snapshot ID. A later delivery time is harmless if the source fields still match. A repeated identifier with a different fingerprint signals a conflict. Spark records the conflict for inspection and keeps it out of the version history.
 
-\lead{Second key \enspace Asset and version}
-The \texttt{VersionProcessor} groups surviving records by asset. It normalizes line endings and whitespace, removes selected volatile comments and masks recognized secret settings. It then inserts the version into an ordered buffer. In \pathref{processing/state.py}, the loop below emits each eligible link once while it remains in state.
+\lead{Then, decide which versions are neighbours}
+Spark groups valid snapshots by asset and remembers recent versions in order. This remembered information is called \textbf{state}. Before comparing two files, the processor standardizes line endings and whitespace, removes selected volatile comments and masks recognized secret settings.
 
-\begin{lstlisting}[language=Python]
-for previous, current in zip(snapshots, snapshots[1:], strict=False):
-    if (current.version == previous.version + 1
-            and previous.version not in emitted):
-        pairs.append((previous, current))
-        emitted.add(previous.version)
-\end{lstlisting}
+\input{report_assets/versions}
 
-For input $1,3,2$, the first two versions leave a gap. If version 2 arrives while both neighbors are still retained, it enables $1\rightarrow2$ and $2\rightarrow3$. The algorithm never infers $1\rightarrow3$. The diff function compares ordered lines and derives a stable identifier from the pair. Rules evaluate the resulting change. In the Terraform sample 159 adjacent pairs normalized to the same text. Adjacency is meaningful even when the changed-line count is zero.
+Consider the lower example in Figure~\ref{fig:versions}. Comparing $v_1$ directly with $v_3$ would merge two edits into one. If the timeout changed from 10 to 20 and then back to 10, that comparison would hide both edits. The processor waits for $v_2$ and records which pairs it has already emitted. Rules can then inspect each change, for example to flag disabled logging.
 
-\lead{Late data and bounded state}
-The default settings allow ten minutes of watermark delay, a thirty-minute event-time timeout and 32 buffered versions per asset. The demonstration overrides the first two for historical replay. Timers depend on watermark progress. The cap can evict a version before its neighbor arrives. Gap and eviction diagnostics expose lost comparison opportunities. A new checkpoint starts a separate history.
+\lead{How long can a version wait?}
+Keeping every version in memory would make the stream grow with the archive. Spark tracks progress in the timestamps carried by the records. This time boundary, called a \textbf{watermark}, helps determine when old state can expire. We also cap each asset at 32 versions. If a neighbour disappears before the gap closes, the system records a diagnostic. The stored files remain available for a separate historical check.
 
 \clearpage
-\section{Cluster submission and monitoring}
-One ARM64 K3s server runs in a Lima VM with three virtual CPUs and 6 GiB RAM. The infrastructure namespace hosts Kafka 4.1.1 under Strimzi and MinIO. The processing namespace holds the job launcher, Spark 4.0.2 driver and executor pods. The application namespace contains Elasticsearch, FastAPI and the static dashboard. Kubernetes Services resolve backend names inside the cluster.
+\section{Where the work runs on Kubernetes}
+Kubernetes schedules applications in units called \textbf{pods}. We use K3s, a lightweight Kubernetes distribution, to run these units on one ARM64 machine. Separating the processes lets us stop a Spark driver and observe what survives. The pods still share one machine's memory and disk.
 
-\lead{What actually submits the transformation}
-The host runner creates an isolated topic, prefix, evidence directory and immutable configuration for each run. \pathref{infra/k8s/scripts/submit.py} creates a Kubernetes Job whose container invokes the following command. The excerpt omits the generated configuration flags \cite{k8s}.
+\input{report_assets/cluster}
 
-\begin{lstlisting}
-/opt/spark/bin/spark-submit \
-  --master k8s://https://kubernetes.default.svc:443 \
-  --deploy-mode cluster \
-  --py-files local:///demo/source.zip \
-  local:///demo/application.py fail-stream
-\end{lstlisting}
+\lead{From a command to a running transformation}
+The host creates a Kafka topic, a storage path and a checkpoint for the run. Each run has its own locations so earlier tests cannot supply the answer. The host packages the Python modules and mounts them with the entry point and rules. The launcher invokes \texttt{spark-submit} in cluster mode \cite{k8s}. Kubernetes starts a driver pod, which requests an executor pod. The driver plans the computation and the executor processes the records. The same source archive reaches both.
 
-The local URI denotes files mounted inside the pod. We used a pinned runtime image starting with \texttt{d24e7c4} and mounted the working-tree source bundle. Its digest and the application and rules digests accompany each run. This tests the bundled code on that runtime. Rebuilding a new single-image distribution would require its own test.
+The distinction matters in a failure test. A successful launcher confirms that submission finished. We look at the driver log, the matching executor and the resulting files to establish what Spark actually did.
 
-\begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
-\toprule
-Setting & K3s recovery exercise & Local analytical check\\
-\midrule
-Spark & Cluster mode, one executor, one shuffle partition & Spark \texttt{local[2]}, Java 21, Scala 2.13\\
-Memory & 512 MiB heap per driver and executor, RocksDB limit 96 MiB & Separate Trino JVM, Java 25, 768 MiB heap after Spark exits\\
-Inputs & One topic per run, earliest offsets, 48 h watermark delay, 87,600 h state timeout & Two repository CSV ledgers, SHA-256 recorded, isolated Parquet output\\
-Lifecycle & AvailableNow trigger, persistent checkpoint, no automatic Job retry & Manual Airflow DAG test, temporary Hive catalog and loopback endpoint\\
-\bottomrule
-\end{tabularx}
-\caption{Test settings separate the cluster path from the local SQL path.}
-\end{table}
-
-The resource monitor samples host swap, memory and disk alongside guest availability. The runner checks for a fresh sample before submissions and watches the actual driver and matching executor. The smallest sampled guest availability in the first 3,000-delivery run was 1,852,030,976 bytes. The API readiness probe checks serving separately.
+\lead{Sharing 6 GiB of memory}
+The runner checks that Elasticsearch will keep its volume, then pauses it during the isolated replay. This frees memory at the cost of temporarily losing live search. A monitor samples host memory, swap activity and free disk space as well as available memory in the VM. The runner restores search and tests API readiness before reporting success. Appendix~\ref{app:run} gives the submission command and memory settings.
 
 \clearpage
-\section{Recovery under duplicate load}
-We submitted the producer, a deliberately interrupted streaming application, its restart and an independent batch application in that order. Each producer cycle sent the same $v_1,v_2,v_1$ sequence for one asset. \pathref{infra/k8s/application.py} injects the exception in \texttt{interrupt\_once} after the lake writer returns. It records the manifest and checks that no Spark commit file exists for the batch.
+\section{Recovery after the driver stops}
+We repeated the three messages from Table~\ref{tab:router} either 100 or 1,000 times. For each trial, we stopped the driver at the point shown in Figure~\ref{fig:restart}, restarted it from the same checkpoint and asked a separate Spark job to read the lake. A correct result must retain every Kafka position and show one change from 10 to 20.
 
 \begin{table}[H]\centering\small
 \begin{tabular}{@{}rrrrrr@{}}
@@ -76,18 +51,28 @@ Deliveries & Producer & Failed stream & Restart & Batch read & Versions / diffs\
 \caption{The Operations view displays the first 3,000-delivery run. Expanding the evidence reveals the unchanged query ID and matching digest.}
 \end{figure}
 
-The launcher reported completion even though the first driver failed. We required the intended exception in its log, an absent checkpoint acknowledgement and a durable manifest. On restart the same query recovered batch 0. The final application checked 3,000 distinct partition-offset pairs, both normalized snapshots including their hashes, the ordered pair and its single changed line. The manifest digest remained stable while the acknowledgement changed from false to true.
+\lead{Reading the evidence}
+The launcher reported completion while the driver reported failure. At that moment the manifest existed and the checkpoint acknowledgement was absent. After restart, the query ID and the manifest fingerprint stayed the same. The acknowledgement changed to true. In each larger run the batch reader verified 3,000 distinct offsets, two normalized snapshots and the one changed line in the correct direction.
 
-\lead{What the demonstration isolates}
-We temporarily scaled Elasticsearch to zero while retaining its volume. The operations card reads the current run's local status file. Once the service returned, the API again exposed the earlier two-version index. The isolated load did not update that index. A browser observed the repeated run through failure, restart and batch verification, then retrieved the retained versions via the API. The experiment increases duplicate deliveries tenfold with two distinct identifiers throughout. These trials cannot establish throughput, a scaling curve or node-level availability.
+The Operations card reads the run log. The History tab queries the index retained from an earlier run. We checked that the API served both versions again after restoration. The isolated test wrote to its own lake path and left that index unchanged.
+
+Multiplying deliveries by ten still exercises only two distinct snapshots. The similar stage times include the cost of starting pods. The reader verified the same history in all three trials. Estimating capacity would require a paced stream with many more distinct assets.
 
 \clearpage
-\section{Analytical checks across two engines}
-\textbf{Lineage.} We turn each known adjacent pair into a directed GraphFrames edge. The motif \texttt{(a)-[x]->(b); (b)-[y]->(c)} joins consecutive edges at their shared revision \cite{graph}. Of 6,505 histories, 5,040 are singletons and therefore absent from this edge-derived graph. The remaining 5,148 vertices and 3,683 edges produce 2,218 triples in 703 histories. No matched pair of edges crosses an asset boundary.
+\section{Checking Spark results with Trino}
+We used TerraDS to identify good repositories for testing long histories. Airflow runs two local tasks in order \cite{airflow}. Spark builds the results and exits before Trino starts. This keeps the two engines from competing for memory on the teaching machine.
 
-For a file containing $n_i$ versions, the expected edge and triple counts are $\max(n_i-1,0)$ and $\max(n_i-2,0)$. Across the selected sample this gives $10{,}188-6{,}505=3{,}683$ edges and $3{,}683-1{,}465=2{,}218$ triples. This independent arithmetic check also explains why a graph of connected revisions omits so many files.
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{terrads.png}
+\caption{The first task traces file histories and groups repositories. The second checks the paths and uses Trino to recompute totals from Spark's Parquet export.}
+\label{fig:terrads}
+\end{figure}
 
-\textbf{Repository profiles.} Spark MLlib transforms file count, versions per file and bytes per version using $\log(1+x)$, centers and scales the columns, then fits K-means with $k=3$, seed 42 and at most 30 iterations \cite{ml}. We chose three groups for an interpretable comparison. The squared-Euclidean silhouette was 0.434268. Group numbers are arbitrary, so we present the groups in order of mean file count.
+\lead{Do the paths stay within one file?}
+Treat each version as a point and each consecutive pair as an arrow. GraphFrames finds chains such as $v_1\rightarrow v_2\rightarrow v_3$ \cite{graph}. Every file contributes one starting version, leaving $10{,}188-6{,}505=3{,}683$ arrows. Only 1,465 files have an arrow. Setting aside the first arrow of each leaves $3{,}683-1{,}465=2{,}218$ two-step paths. The graph returned exactly that count, all within individual files.
+
+\lead{Which repositories exercise longer histories?}
+Spark MLlib grouped repositories by file count, versions per file and bytes per version \cite{ml}. We scaled the three measurements so that a large byte count would have less influence simply because of its units. We chose three groups for an interpretable comparison.
 
 \begin{table}[H]\centering\small
 \begin{tabular}{@{}lrrrr@{}}
@@ -102,31 +87,47 @@ More files & 145 & 36.19 & 1.37 & 1,680.15\\
 \caption{Unweighted means across repositories within each descriptive cluster.}
 \end{table}
 
-The 62 repositories in the middle group offer a useful sample for adjacency tests. The largest-file-count group instead exercises breadth. The clusters describe this sample without estimating future failures or selecting an optimal $k$.
+The 62 repositories in the middle group average 4.43 versions per file. They offer more opportunities to test adjacent changes than repositories with many files but few edits per file.
 
-\lead{Independent SQL aggregation}
-Airflow runs \texttt{spark\_profiles} before \texttt{trino\_check} \cite{airflow}. Spark writes one Parquet profile per repository. Trino 483 reads a private copy through its Hive connector \cite{trino}. SQL groups by prediction, compares the rounded means and counts, and checks 375 rows, 375 distinct repository IDs and 6,505 files. The local DAG tests took 11.315 and 12.056 seconds. This check verifies export and aggregation. The fitted labels come from Spark in both cases.
+Trino reads a copy of the profile files through its Hive connector \cite{trino}. Its SQL recomputes the group means and verifies 375 rows, 375 distinct repository IDs and 6,505 files. This checks the export and arithmetic. Spark alone assigns the group labels.
 
 \clearpage
-\section{Batch statistics and physical plans}
-The historical batch path produced eight outputs. \pathref{analytics/jobs.py} groups snapshots, diffs and alerts by asset and time window, full-joins the counts and fills missing counts with zero. Fleet activity, diff magnitude, alert and diagnostic trends, asset summaries and two anomaly views share the history. The accepted replay yielded 6,505 asset summaries and final measured Kafka lag zero.
+\section{What can an analyst learn from the history?}
+An engineer investigating an unusual burst of edits needs a baseline. For each time window we count versions, differences and alerts. A file with no changes during an interval still contributes a zero. Dropping those quiet intervals would make the normal level of activity look higher.
 
-For a count $x_t$, the baseline uses previous windows only. Missing intervals between the first and last observation are filled with zero. For positive prior population deviation $\sigma_t$, the score is $z_t=(x_t-\mu_t)/\sigma_t$. A constant history uses an explicit increase check. Both paths require sufficient history and a minimum count. This prevents the current burst from raising its own baseline.
+The comparison uses earlier windows only. Suppose a file normally changes once each day and changes eight times today. Including today in the baseline would make the burst appear less unusual. We compare the count with the previous mean and variation. When all previous counts are identical, we check for an increase directly. Both rules require enough history and a minimum count. A flag is a reason to investigate, never proof of an incident.
+
+\lead{Checking the batch results}
+The Terraform replay matched 10,188 versions and 3,683 adjacent pairs without missing, duplicate or unexpected identities. Of those pairs, 159 had identical text after normalization. An edit in version control can therefore count as a revision while contributing zero changed lines. The eight batch outputs include 6,505 file summaries, one per history. The operator can start with a fleet-wide increase, narrow it down to an asset and inspect its version history.
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{.24\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.26\linewidth}Y@{}}
 \toprule
-Spark area & Executed transformation and evidence\\
+Spark technique & What we checked and why\\
 \midrule
-Complex aggregation & A cumulative window produced 4 then 8 occurrences. A pivot and unpivot preserved action counts. A grouped Pandas aggregate computed the unknown fraction.\\
-Advanced transforms & Chained native expressions and a registered scalar Python UDF produced the same six canonical identity/value pairs. The Python plan includes \texttt{BatchEvalPython}.\\
-Join operations & A small dimension used \texttt{BroadcastHashJoin}. A forced sort-merge plan returned matching rows. Filtering before multiple joins preserved four announcement IDs.\\
-Optimization & A partition filter reduced files scanned from two to one. Two catalog scans used bucketing. A materialized cache yielded \texttt{InMemoryTableScan} and was released.\\
-Streaming & The main path uses append mode and event-time state. A separate update-mode query emitted the changed count of five. Complete mode also returned the unchanged count of four.\\
-Advanced analytics & Prior-window statistics, MLlib clustering and a two-hop GraphFrames query answer separate frequency, workload and lineage questions.\\
+Complex aggregation & A running count increased from four to eight. Pivoting action counts into columns and back preserved the totals. A custom aggregate measured the fraction of unknown observations.\\
+Advanced transformations & A Python user-defined function (UDF) and built-in expressions produced the same six cleaned values. The execution plan showed where Spark called Python.\\
+Join operations & Sending a small lookup table to workers and sorting both inputs produced the same joined rows. Filtering before multiple joins retained four expected announcements.\\
+Performance optimization & A partition filter reduced files read from two to one. The plan confirmed bucketing, which groups records into files by key, and reuse of a cached result.\\
+Stream processing & The main stream appends new pairs. In a small aggregate example, update mode emitted one changed group and complete mode returned both groups.\\
+Advanced analytics & Prior-window statistics flag unusual activity. GraphFrames checks ancestry and MLlib describes workload differences.\\
 \bottomrule
 \end{tabularx}
-\caption{Spark techniques and observable outcomes. Formatted plans for the small examples accompany the code.}
+\caption{Six Spark techniques and their checks. The small transformation and execution-plan tests use controlled examples. Their timings do not establish performance on the full routing workload.}
 \end{table}
 
-The plan and output-mode comparisons use controlled examples in \pathref{spark/competency/examples.py}. The examples contain eight occurrence records and six measurements. They demonstrate which operators actually ran. Their timings cannot justify a preferred join for millions of routing rows. The graph and clustering results above use the selected TerraDS metadata.
+\clearpage
+\section{Memory and storage at larger scale}
+\lead{The files were safe, but verification ran out of memory}
+The RIS collector recorded 4,725,156 routing events in one hour. An event can repeat because the network really announced the same information again. A successful check must preserve those occurrences. Matching only the number of rows could hide a missing event and a duplicate elsewhere.
+
+Spark had saved 151 batches when a task could no longer allocate about 32 MiB for an aggregation. The committed files gave us a choice. We could send twelve archives through the pipeline again, or we could repair verification and read the files we already had.
+
+We chose the second option. We grouped the expected and saved rows by event identity so that Spark could sort and compare smaller pieces. The comparisons passed, but a later step ran out of memory while caching the ordered rows for a final fingerprint. Keeping those rows on disk allowed verification to finish in 337.038 seconds on the same 2 GiB heap. The independent check found zero missing and zero unexpected identities. We kept the original checkpoint and replayed no source archives.
+
+\lead{When is a smaller copy worth the extra work?}
+An RPKI observation lists which networks are authorized to announce which address ranges. Adjacent days share many entries. We tested storing every day in full, storing day 1 and each day's additions and removals, and adding a second full copy on day 8. The last option shortens the sequence of changes needed to reconstruct later days.
+
+\input{report_assets/storage}
+
+All three layouts reproduced all fourteen sets in independent SQLite checks. We used the median of three build medians, each with three warm reads after building each layout. The operating-system cache was uncontrolled. The smallest layout saves about 17.5\% once we count shared archives, metadata and retained working files. This excludes deployed Kafka and checkpoint costs. We would use it for historical analysis and measure fresh reads separately before choosing it for a latency-sensitive service.

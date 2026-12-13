@@ -1,0 +1,102 @@
+{
+  "scope": "Two later 3000-delivery K3s rehearsals, separate from the three timing trials. Rates are deltas of host swap-out bytes divided by elapsed sample seconds.",
+  "threshold_mib_per_second": 16,
+  "consecutive_samples": 3,
+  "runs": [
+    {
+      "run_id": "e9274bddc7",
+      "revision": "8afc4fb2c6866972311c545a868f094c07a586bd",
+      "source_sha256": {
+        "source.zip": "00333f1f49959021e214fd0a97f9832b82c06721d71b29ce8bc74a0cc75393e9",
+        "application.py": "fdc50fa0357e8a297b2e050227597e02b81adeada736aa26fc6b37b9ac0033b9",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "acknowledged": 3000,
+      "completed_stages": [
+        "kafka",
+        "after_commit"
+      ],
+      "status": "failed",
+      "guard_failure": "Sustained new host swap activity",
+      "samples": 15,
+      "swapout_mib_per_second": [
+        null,
+        0.0,
+        14.6757,
+        0.0,
+        0.0,
+        0.0,
+        32.6988,
+        19.0843,
+        7.8631,
+        5.7027,
+        1.1349,
+        0.5517,
+        25.3072,
+        74.0882,
+        107.9021
+      ]
+    },
+    {
+      "run_id": "34370dbb93",
+      "revision": "8afc4fb2c6866972311c545a868f094c07a586bd",
+      "source_sha256": {
+        "source.zip": "00333f1f49959021e214fd0a97f9832b82c06721d71b29ce8bc74a0cc75393e9",
+        "application.py": "fdc50fa0357e8a297b2e050227597e02b81adeada736aa26fc6b37b9ac0033b9",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "acknowledged": 3000,
+      "completed_stages": [
+        "kafka",
+        "after_commit",
+        "stream",
+        "verified"
+      ],
+      "status": "verified",
+      "guard_failure": null,
+      "samples": 33,
+      "swapout_mib_per_second": [
+        null,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "readback": {
+        "offsets": 3000,
+        "snapshots": 2,
+        "adjacent_diffs": 1,
+        "exact_projection": "PASS"
+      },
+      "same_manifest": true
+    }
+  ]
+}
