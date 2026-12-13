@@ -21,6 +21,20 @@ createServer(async (request, response) => {
       return;
     }
     const url = new URL(request.url, "http://127.0.0.1");
+    if (url.pathname === "/demo-run.json") {
+      const path = new URL(
+        "../../.cache/phase20-k8s-closure/demo-run.json",
+        import.meta.url,
+      );
+      const data = await readFile(path).catch(() => "null");
+      response
+        .writeHead(200, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        })
+        .end(request.method === "HEAD" ? undefined : data);
+      return;
+    }
     if (
       /^\/api\/v1\/(snapshots|diffs|alerts|assets)(\/|$)/.test(url.pathname) ||
       ["/healthz", "/readyz"].includes(url.pathname)
@@ -68,5 +82,5 @@ createServer(async (request, response) => {
       );
   }
 }).listen(13000, "127.0.0.1", () =>
-  console.log("Static dashboard ready on127.0.0.1:13000"),
+  console.log("Static dashboard ready on 127.0.0.1:13000"),
 );

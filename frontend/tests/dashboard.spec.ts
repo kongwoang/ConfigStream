@@ -369,3 +369,28 @@ test("health becomes stale at the declared freshness boundary", async ({
   await page.clock.fastForward(61000);
   await expect(page.getByRole("status")).toContainText("STALE previous probe");
 });
+
+test("replay shows a verified readback and detects a changed manifest", async ({
+  page,
+}) => {
+  const { readFile } = await import("node:fs/promises");
+  const data = JSON.parse(
+    await readFile("../workloads/results/milestone/recovery-3000.json", "utf8"),
+  );
+  await page.route("**/demo-run.json", (route) =>
+    route.fulfill({ json: data }),
+  );
+  await page.goto("/operations/");
+  await expect(page.getByText("K3s replay · Recovery verified")).toBeVisible();
+  await expect(page.getByText("3,000 deliveries")).toBeVisible();
+  await page.getByText("Compare commit evidence").click();
+  await expect(
+    page.getByText("Before · " + data.stages[1].manifest_sha256),
+  ).toBeVisible();
+  data.stages[3].commit.manifest_sha256 = "0".repeat(64);
+  await page.reload();
+  await expect(
+    page.getByText("K3s replay · Inconsistent result"),
+  ).toBeVisible();
+  await expect(page.getByText(/Manifest SHA-256 matched/)).toHaveCount(0);
+});

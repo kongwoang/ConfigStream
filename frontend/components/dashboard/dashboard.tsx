@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadCatalog, probeHealth } from "@/lib/api/client";
+import { RecoveryRun } from "@/components/dashboard/recovery-run";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { SiteHeader } from "@/components/dashboard/site-header";
 import {
@@ -718,6 +719,7 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
     ];
     body = (
       <>
+        <RecoveryRun />
         <Card>
           <CardHeader>
             <CardTitle>Serving health</CardTitle>
