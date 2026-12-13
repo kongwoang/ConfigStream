@@ -1,4 +1,0 @@
-source,assets,revisions,history_days,content_bytes,median_file_bytes,median_versions,median_change_interval_hours,median_changed_lines,p95_changed_lines,max_correlated_files
-observed,1906,2525,2219.8278819444445,1133998,298.0,1.0,3023.667361111111,0.0,4.0,136
-calibrated,76240,100518,2219.8278819444445,45002724,296.0,1.0,2998.3783333333336,0.0,3.0,5410
-controlled-reference,100,10000,99.99,12542677,632.0,100.0,24.0,0.0,0.0,5

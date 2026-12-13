@@ -1,20 +1,8 @@
-# ConfigStream research dashboard
+# Dashboard ConfigStream
 
-Actual shadcn/ui dashboard-01 foundation, static Next.js App Router, read-only
-approved aggregate evidence and same-origin configuration metadata. See
-`../docs/phase20v-design-reference.md` and `THIRD_PARTY_NOTICES.md`.
+Từ thư mục `frontend/` với Node.js 24, chạy `npm ci`, `npm run build` và `node tests/serve.mjs`. Mở [dashboard](http://127.0.0.1:13000/).
 
-```sh
-npm ci
-npm run typecheck
-npm test
-npm run build
-npm run e2e
-```
+- Các trang nghiên cứu đọc [dữ liệu tổng hợp](public/research/v1/catalog.json). [Công cụ tạo dữ liệu](https://github.com/kongwoang/ConfigStream/tree/dev/dashboard) nằm trên nhánh `dev`.
+- History và kiểm tra API cần FastAPI ở `127.0.0.1:18800`. Operations hiển thị trạng thái lần chạy từ máy demo. Xem [quy trình K3s](../docs/milestone-demo.md).
 
-E2E uses owned API fixtures; `tests/review.mjs` captures a real backend demo.
-Local build: `node tests/serve.mjs`, with the existing API forwarded to127.0.0.1:18800.
-Kubernetes deployment and localhost13080 access are in the phase20v runbook.
-The catalog is regenerated with `.venv/bin/python -m dashboard.export` from the
-repository root; all pinned source hashes must match. Never copy private data
-into `public/`. Build and snapshot SHA must move together or read fails closed.
+Kiểm tra bằng `npm run typecheck`, `npm test` và `npm run e2e`. Playwright cần Chromium, bản build tĩnh và cổng 13000 trống. Xem [thông tin thư viện](THIRD_PARTY_NOTICES.md).

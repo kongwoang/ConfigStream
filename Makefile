@@ -8,13 +8,14 @@ export UV_PYTHON_INSTALL_DIR := $(CURDIR)/.tools/python
 export TMPDIR := $(CURDIR)/.cache/tmp
 
 .DEFAULT_GOAL := help
-.PHONY: help setup spark-setup lake-setup search-setup api-setup
+.PHONY: help setup setup-full spark-setup lake-setup search-setup api-setup
 .PHONY: check lint format test api-test spark-test clean
 
 help:
 	@printf '%s\n' \
 	  'ConfigStream | IT4043E' \
 	  '  make setup                Install the base Python environment' \
+	  '  make setup-full           Install all Python extras for Spark and the API' \
 	  '  make processing-demo      Normalize two snapshots and compute their diff' \
 	  '  make demo-live            Start the prepared K3s VM, API tunnel and dashboard' \
 	  '  make k8s-demo             Replay 3 x DEMO_COPIES deliveries and verify recovery' \
@@ -24,21 +25,27 @@ help:
 	  '  make spark-test           Run Spark tests after make spark-setup' \
 	  'See docs/milestone-demo.md for the walkthrough.'
 
-setup:
+bootstrap:
 	mkdir -p .cache/tmp .tools
 	test -x "$(UV)" || ($(PYTHON) -m venv .tools/uv && .tools/uv/bin/python -m pip install --no-cache-dir 'uv==0.12.21')
+
+.PHONY: bootstrap
+setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra ris --extra dns
 
-spark-setup: setup
+setup-full: bootstrap
+	"$(UV)" sync --locked --all-extras
+
+spark-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra ris --extra spark --extra lake
 
-lake-setup: setup
+lake-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake
 
-search-setup: setup
+search-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake --extra search
 
-api-setup: setup
+api-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake --extra search --extra api
 
 check: lint test
@@ -65,4 +72,13 @@ clean:
 
 include infra/make/demo.mk
 include infra/make/services.mk
-include infra/make/workloads.mk
+
+.PHONY: analytics-run analytics-inspect benchmark-smoke
+analytics-run:
+	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main $(ANALYTICS_ARGS)
+
+analytics-inspect:
+	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main --inspect $(ANALYTICS_ARGS)
+
+benchmark-smoke:
+	$(PY) -m benchmarks.main --benchmark-id smoke --assets 500 --versions-per-asset 20 $(BENCHMARK_ARGS)

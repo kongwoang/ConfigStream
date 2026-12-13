@@ -1,5 +1,5 @@
 # Small examples, dashboard and isolated K3s replay.
-.PHONY: generator processing-demo phase6-demo demo-ui demo-live k8s-demo
+.PHONY: generator processing-demo kafka-stateful-demo demo-ui demo-live k8s-demo
 DEMO_COPIES ?= 100
 
 generator:
@@ -8,7 +8,7 @@ generator:
 processing-demo:
 	@$(PY) -m processing.demo
 
-phase6-demo:
+kafka-stateful-demo:
 	$(PY) -m scripts.kafka_stateful_demo $(PHASE6_ARGS)
 
 demo-ui:

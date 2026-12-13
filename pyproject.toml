@@ -23,7 +23,11 @@ api = ["fastapi==0.143.0", "uvicorn==0.54.0", "httpx==0.28.1"]
 dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["schemas", "generator", "messaging", "spark", "processing", "lake", "search", "api", "workloads", "analytics", "benchmarks"]
+packages = [
+    "src/analytics", "src/api", "src/benchmarks", "src/generator", "src/lake",
+    "src/messaging", "src/processing", "src/schemas", "src/scripts", "src/search",
+    "src/spark", "src/workloads",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -34,9 +38,6 @@ markers = [
     "lake_integration: requires local Spark, Kafka, MinIO, and the S3A connector",
     "search_integration: requires local Elasticsearch; full pipeline also needs Kafka and MinIO",
     "api_integration: requires local Elasticsearch; end-to-end also needs Kafka and MinIO",
-    "phase10_integration: requires local Kafka, MinIO, Spark and the pinned fixture baseline",
-    "phase11_integration: requires local Kafka, MinIO and Spark; Git fixture is offline",
-    "phase12_integration: requires local Kafka, MinIO and Spark; Terraform Git fixture is offline",
 ]
 
 [tool.ruff]
@@ -46,14 +47,3 @@ extend-exclude = [".tools", ".cache"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
-
-# These small visualization/report helpers deliberately contain long SVG,
-# LaTeX, and regular-expression literals. Keep ordinary Python lint active
-# while excluding only the physical line-length rule for those literals.
-[tool.ruff.lint.per-file-ignores]
-"doc/report/figures/*.py" = ["E501"]
-"docs/figures/*.py" = ["E501"]
-"docs/slides/check_deck.py" = ["E501"]
-"docs/slides/figs/restyle_figs.py" = ["E501"]
-"docs/slides/shoot.py" = ["E501"]
-"docs/slides/tools/extract_numbers.py" = ["E501"]

@@ -1,4 +1,6 @@
+import io
 import json
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -108,3 +110,17 @@ def test_isolated_job_submits_the_bundled_code(monkeypatch, mode):
         "local:///demo/application.py",
         mode,
     ]
+
+
+def test_k3s_bundle_preserves_python_imports(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
+    from demo_cluster import source_bundle
+
+    files = source_bundle()
+    with zipfile.ZipFile(io.BytesIO(files["source.zip"])) as bundle:
+        for path in ("spark/streaming/main.py", "processing/diff.py", "lake/client.py"):
+            assert bundle.read(path) == (ROOT / "src" / path).read_bytes()
+        assert "analytics/terrads.py" not in bundle.namelist()
+        assert all(
+            name.endswith(".py") and not name.startswith("src/") for name in bundle.namelist()
+        )

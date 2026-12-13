@@ -1,27 +1,17 @@
-# ConfigStream Kubernetes
+# K3s trên máy demo
 
-The [demo walkthrough](../../docs/milestone-demo.md) covers the prepared
-single-node deployment. Start with `make demo-live`, then run `make k8s-demo`
-in a second terminal. See the [recovery runs](../../workloads/results/milestone/)
-and [original deployment results](../../docs/phase20-k8s-acceptance.md).
+[Hướng dẫn chạy](../../docs/milestone-demo.md) · [Kết quả phục hồi](../../workloads/results/milestone/) · [Quy trình dựng cụm](https://github.com/kongwoang/ConfigStream/blob/dev/docs/kubernetes-deployment.md) · [Triển khai dashboard](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase20v-kubernetes-deployment.md)
 
-- [demo.py](scripts/demo.py) runs the producer, interruption, restart and batch checks.
-- [demo_cluster.py](scripts/demo_cluster.py) prepares isolated inputs and restores search.
-- [submit.py](scripts/submit.py) launches each [application](application.py) on K3s.
+Cụm dùng VM Lima ARM64 `configstream-k8s`, 3 CPU, 6 GiB RAM. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Để dựng lại môi trường từ đầu, xem quy trình của nhánh `dev` và dùng đúng phiên bản image đã ghi nhận.
 
-- `platform/lima.yaml`: original approved3CPU/6GiB/48GiB, no source mounts.
-- `platform/lima-closure.yaml`: accepted3CPU/7GiB/48GiB demonstration profile.
-- `base/`: namespaces/RBAC, MinIO and owned evidence PVC.
-- `overlays/local/`: RF1 Strimzi KRaft and topic.
-- `overlays/closure/`: isolated owned pipeline configuration.
-- `overlays/demo/`: persistent ES and read-only FastAPI.
-- `overlays/multinode/`: gated requirements, not deployed HA.
-- `scripts/`: bootstrap/build, exclusive safety guard, native submit, fixture
-  environments, serving secrets, pod metrics and persistence inventory.
-- `Dockerfile`/`versions.json`: locked application and pinned ARM64 software.
+| Namespace | Thành phần |
+| --- | --- |
+| `cs-infra` | [Kafka qua Strimzi](overlays/local/kafka.yaml) và [MinIO](base/minio.yaml) |
+| `cs-processing` | [Quyền của Spark và PVC](base/processing.yaml), [cấu hình stream](overlays/closure/configuration.yaml) |
+| `cs-app` | [Elasticsearch và FastAPI](overlays/demo/), [dashboard](overlays/frontend/) |
 
-No private source/archive/checkpoint/credential is included in images or Git.
-Old growth failure stays recorded; the owner authorized new20K.1 campaigns.
-See [deployment](../../docs/kubernetes-deployment.md),
-[operations](../../docs/kubernetes-operations.md) and
-[recovery](../../docs/kubernetes-recovery.md). Never reset old receipts/PVCs.
+1. [demo_cluster.py](scripts/demo_cluster.py) đóng gói các module được Git theo dõi dưới `src/` vào `source.zip`. Tên trong ZIP bắt đầu bằng tên package để executor import được. ConfigMap gắn mã này vào image đã chuẩn bị.
+2. [submit.py](scripts/submit.py) chạy [application.py](application.py) lần lượt ở các chế độ `seed`, `fail-stream`, `stream`, `batch`.
+3. [demo.py](scripts/demo.py) kiểm tra số offset, số phiên bản, mã truy vấn, SHA-256 của manifest và trạng thái checkpoint trước và sau lỗi. [safety.py](scripts/safety.py) theo dõi ngân sách tài nguyên của lần chạy.
+
+Khi bị ngắt, giữ nguyên PVC và checkpoint. Xem [hướng dẫn phục hồi](https://github.com/kongwoang/ConfigStream/blob/dev/docs/kubernetes-recovery.md). Phạm vi đã kiểm tra là khởi động lại tiến trình và pod trên một node. Mất node và chuyển đổi sang broker dự phòng chưa được kiểm thử.

@@ -55,13 +55,13 @@ service-account*.json
 /tmp_big_data.txt
 /tmp_xlsx_builder/
 
-# Local submission copies contain student IDs. GitHub uses the public report.
-/docs/final/ConfigStream-Group4.pdf
-/docs/final/ConfigStream-Group4-Overleaf.zip
-/docs/final/report/members.local.tex
-/docs/final/report/main.aux
-/docs/final/report/main.out
-/docs/final/report/main.pdf
-/docs/final/report/main.toc
-/docs/final/report/main.fdb_latexmk
-/docs/final/report/main.fls
+# Keep local drafts and private submission copies out of the demo branch.
+/docs/final/
+/docs/presentations/
+/workloads/results/final-course/
+/scripts/final_course_*.py
+/scripts/final-course-requirements.txt
+/infra/k8s/jobs/course-readonly-inspector.yaml
+**/members.local.tex
+**/ConfigStream-Group4*.pdf
+**/ConfigStream-Group4*.zip

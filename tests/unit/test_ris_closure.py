@@ -128,7 +128,7 @@ def test_accounting_rejects_invalid_completion(tmp_path, field, value):
 def test_independent_reference_has_no_production_imports():
     import ast
 
-    tree = ast.parse(Path("workloads/ris_reference.py").read_text())
+    tree = ast.parse(Path("src/workloads/ris_reference.py").read_text())
     modules = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
     assert all(not name.startswith(("processing", "schemas", "mrtparse")) for name in modules)
 

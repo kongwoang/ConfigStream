@@ -2,17 +2,7 @@
 !pyproject.toml
 !uv.lock
 !README.md
-!schemas/**
-!generator/**
-!messaging/**
-!spark/**
-!processing/**
-!lake/**
-!search/**
-!api/**
-!workloads/**
-!analytics/**
-!benchmarks/**
+!src/**
 !rules/**
 !infra/k8s/**
 !tests/unit/**
@@ -21,5 +11,4 @@
 !tests/fixtures/phase17/**
 !tests/fixtures/phase12/**
 **/__pycache__
-workloads/results
 infra/k8s/private

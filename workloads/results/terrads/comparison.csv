@@ -1,8 +1,0 @@
-dataset,kind,assets,snapshots,adjacent_pairs,logical_bytes,unique_contents,unique_ratio
-terraform,observed,6505,10188,3683,12278085,8409,0.8253828032979976
-frr-nginx,observed,1906,2525,619,1133998,2220,0.8792079207920792
-frr,observed,1900,2516,616,1109458,2211,0.8787758346581876
-nginx,observed,6,9,3,24540,9,1.0
-controlled-reference,controlled,100,10000,9900,12542677,7700,0.77
-phase11-calibrated,calibrated,76240,100518,24278,45002724,2220,0.022085596609562465
-phase10-1m,stress/semi-synthetic,10000,1000000,990000,1144675896,26800,0.0268

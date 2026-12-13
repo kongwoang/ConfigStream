@@ -5,17 +5,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy UV_NO_CACHE=1
 WORKDIR /opt/configstream
 COPY pyproject.toml uv.lock README.md ./
-COPY schemas schemas
-COPY generator generator
-COPY messaging messaging
-COPY spark spark
-COPY processing processing
-COPY lake lake
-COPY search search
-COPY api api
-COPY workloads workloads
-COPY analytics analytics
-COPY benchmarks benchmarks
+COPY src src
 COPY rules rules
 RUN uv python install 3.12.13 && uv sync --locked --extra kafka --extra spark --extra lake --extra search --extra api --extra ris --extra dns \
     && rm -rf .venv/lib/python3.12/site-packages/pyspark/jars \
@@ -28,7 +18,7 @@ RUN /opt/spark/bin/spark-submit --master 'local[1]' \
     && cp /tmp/ivy/jars/*.jar /opt/spark/jars/ && rm -rf /tmp/ivy
 ENV PATH=/opt/configstream/.venv/bin:/opt/spark/bin:$PATH \
     PYSPARK_PYTHON=/opt/configstream/.venv/bin/python \
-    PYTHONPATH=/opt/configstream
+    PYTHONPATH=/opt/configstream/src:/opt/configstream
 RUN mkdir /runtime && chmod 1777 /runtime
 RUN apt-get update && apt-get install -y --no-install-recommends git=1:2.34.1-1ubuntu1.17 \
     && rm -rf /var/lib/apt/lists/*

@@ -27,6 +27,7 @@ PACKAGES = (
     "search",
     "analytics",
     ":(exclude)analytics/terrads.py",
+    ":(exclude)spark/competency",
 )
 
 
@@ -52,16 +53,19 @@ def create(resource):
 def source_bundle():
     # Use tracked Python paths only. Bytes come from the working tree so a rehearsal
     # can exercise an edit before committing. Never upload the host project directory.
+    src = ROOT / "src"
     paths = (
-        subprocess.check_output(["git", "ls-files", "-z", "--", *PACKAGES], cwd=ROOT)
+        subprocess.check_output(["git", "ls-files", "-z", "--", *PACKAGES], cwd=src)
         .decode()
         .split("\0")
     )
+    if "spark/streaming/main.py" not in paths:
+        raise RuntimeError("Missing tracked Spark sources under src/")
     buffer = io.BytesIO()
     with zipfile.ZipFile(buffer, "w") as archive:
         for path in sorted(p for p in paths if p.endswith(".py")):
-            source = ROOT / path
-            if not source.resolve().is_relative_to(ROOT) or source.is_symlink():
+            source = src / path
+            if not source.resolve().is_relative_to(src) or source.is_symlink():
                 raise ValueError("Only project source files may enter the demo bundle")
             archive.writestr(zipfile.ZipInfo(path), source.read_bytes(), zipfile.ZIP_DEFLATED)
     return {
