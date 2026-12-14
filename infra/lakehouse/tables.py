@@ -57,7 +57,7 @@ def read_inputs(lake, batch):
     return frames
 
 
-def write_tables(lake, frames):
+def create_catalog(lake):
     # Each attempt has a private warehouse. Only a completed set of metadata files is published.
     warehouse = f"s3://{lake.bucket}/{lake.prefix}/warehouse/{uuid4().hex}"
     catalog = SqlCatalog(
@@ -73,6 +73,11 @@ def write_tables(lake, frames):
         },
     )
     catalog.create_namespace("lab")
+    return catalog
+
+
+def write_tables(lake, frames):
+    catalog = create_catalog(lake)
     locations = {}
     for name, frame in frames.items():
         schema = frame.drop(["normalization_version"]) if name == "snapshots" else frame

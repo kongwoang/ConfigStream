@@ -1,0 +1,484 @@
+{
+  "workload": "RIPE NCC, 1-14 September 2026. 1000 rows maximum per Kafka message. First chunk of every day sent twice.",
+  "runtime": "K3s, one ARM64 node, 3 vCPUs, 6 GiB. 512 MiB driver and executor heaps. One Kafka partition. Host Trino after Spark.",
+  "scope": "One successful trial per limit. Sum of non-empty Spark trigger durations includes startup of first batch. Stage seconds include submission, streaming, batch transformations and polling. First trial used manual tasks and retried SQL. Later trials ran the Airflow DAG.",
+  "validation": "All daily active, added and removed values matched rpki-oracle.json. Scratch Iceberg rollback restored the original ordered tuples.",
+  "interrupted": {
+    "run": "324411f22d",
+    "limit": 1000,
+    "producer": {
+      "messages": 5085,
+      "retries": 14,
+      "rows": 5062923,
+      "stage": "kafka"
+    },
+    "resources": {
+      "reason": "Sustained new host swap activity",
+      "min_guest_available_mib": 2211.09,
+      "elapsed_s": [
+        0.0,
+        5.2,
+        10.37,
+        15.73,
+        20.9,
+        26.06,
+        31.21,
+        36.33,
+        41.52,
+        46.85
+      ],
+      "host_swapout_mib_s": [
+        0.0,
+        0.0,
+        0.0,
+        44.8,
+        0.0,
+        0.0,
+        2.42,
+        38.46,
+        19.11,
+        82.91
+      ]
+    }
+  },
+  "runs": [
+    {
+      "run": "a46182817b",
+      "limit": 500,
+      "source_sha256": {
+        "source.zip": "c7c18393fb04ed8019552a486cca0b5944d414d947690fc180c09ce7652b9431",
+        "application.py": "30b20003c862bf6df14a910bca3787a1b60bfc1f0551e7ca1f4cba3d40cd2935",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "stage_seconds": 53.55,
+      "airflow_seconds": null,
+      "producer": {
+        "messages": 5085,
+        "retries": 14,
+        "rows": 5062923,
+        "stage": "kafka",
+        "launcher": "Complete",
+        "seconds": 16.39
+      },
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "driver_phase": "Succeeded",
+      "executors": 1,
+      "batches": [
+        {
+          "messages": 500,
+          "ms": 7188,
+          "pending": 4585
+        },
+        {
+          "messages": 500,
+          "ms": 643,
+          "pending": 4085
+        },
+        {
+          "messages": 500,
+          "ms": 517,
+          "pending": 3585
+        },
+        {
+          "messages": 500,
+          "ms": 476,
+          "pending": 3085
+        },
+        {
+          "messages": 500,
+          "ms": 528,
+          "pending": 2585
+        },
+        {
+          "messages": 500,
+          "ms": 487,
+          "pending": 2085
+        },
+        {
+          "messages": 500,
+          "ms": 509,
+          "pending": 1585
+        },
+        {
+          "messages": 500,
+          "ms": 437,
+          "pending": 1085
+        },
+        {
+          "messages": 500,
+          "ms": 393,
+          "pending": 585
+        },
+        {
+          "messages": 500,
+          "ms": 880,
+          "pending": 85
+        },
+        {
+          "messages": 85,
+          "ms": 294,
+          "pending": 0
+        }
+      ],
+      "trigger_ms": 12352,
+      "messages_per_trigger_second": 411.67,
+      "silver": 5062923,
+      "gold": 367204,
+      "mart_rows": 14,
+      "dbt_tests": 5,
+      "sql_query": "20261214_103923_00015_wwdnt",
+      "rollback_rows": [
+        14,
+        15,
+        14
+      ],
+      "resources": {
+        "reason": null,
+        "min_guest_available_mib": 1398.57,
+        "elapsed_s": [
+          0.0,
+          5.18,
+          10.32,
+          15.44,
+          20.61,
+          25.76,
+          30.91,
+          36.07,
+          41.22,
+          46.41,
+          51.59,
+          56.82,
+          61.98,
+          67.17,
+          72.37,
+          77.5,
+          82.65,
+          87.8,
+          92.93,
+          98.07,
+          103.19,
+          108.33
+        ],
+        "host_swapout_mib_s": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          19.45,
+          0.0,
+          25.57,
+          3.12,
+          11.33,
+          138.85,
+          0.0,
+          0.0,
+          29.26,
+          12.22,
+          1.61,
+          0.0,
+          0.0,
+          0.0,
+          3.1,
+          0.0
+        ]
+      }
+    },
+    {
+      "run": "1191c6ffd6",
+      "limit": 1000,
+      "source_sha256": {
+        "source.zip": "1b4691d14598b54577325f5f43e57f8230d0dcde6f821d95ba94afac04ff20d6",
+        "application.py": "30b20003c862bf6df14a910bca3787a1b60bfc1f0551e7ca1f4cba3d40cd2935",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "stage_seconds": 49.71,
+      "airflow_seconds": 128.344,
+      "producer": {
+        "messages": 5085,
+        "retries": 14,
+        "rows": 5062923,
+        "stage": "kafka",
+        "launcher": "Complete",
+        "seconds": 16.36
+      },
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "driver_phase": "Succeeded",
+      "executors": 1,
+      "batches": [
+        {
+          "messages": 1000,
+          "ms": 6719,
+          "pending": 4085
+        },
+        {
+          "messages": 1000,
+          "ms": 880,
+          "pending": 3085
+        },
+        {
+          "messages": 1000,
+          "ms": 639,
+          "pending": 2085
+        },
+        {
+          "messages": 1000,
+          "ms": 572,
+          "pending": 1085
+        },
+        {
+          "messages": 1000,
+          "ms": 1019,
+          "pending": 85
+        },
+        {
+          "messages": 85,
+          "ms": 408,
+          "pending": 0
+        }
+      ],
+      "trigger_ms": 10237,
+      "messages_per_trigger_second": 496.73,
+      "silver": 5062923,
+      "gold": 367204,
+      "mart_rows": 14,
+      "dbt_tests": 5,
+      "sql_query": "20261214_104210_00015_jijmg",
+      "rollback_rows": [
+        14,
+        15,
+        14
+      ],
+      "resources": {
+        "reason": null,
+        "min_guest_available_mib": 1362.5,
+        "elapsed_s": [
+          0.0,
+          5.17,
+          10.3,
+          15.44,
+          20.59,
+          25.76,
+          30.89,
+          36.06,
+          41.19,
+          46.35,
+          51.51,
+          56.67,
+          61.83,
+          66.96,
+          72.12,
+          77.24,
+          82.41,
+          87.53,
+          92.68,
+          97.79,
+          102.96,
+          108.08
+        ],
+        "host_swapout_mib_s": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    {
+      "run": "522ec7a93c",
+      "limit": 2000,
+      "source_sha256": {
+        "source.zip": "1b4691d14598b54577325f5f43e57f8230d0dcde6f821d95ba94afac04ff20d6",
+        "application.py": "30b20003c862bf6df14a910bca3787a1b60bfc1f0551e7ca1f4cba3d40cd2935",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "stage_seconds": 49.68,
+      "airflow_seconds": 117.658,
+      "producer": {
+        "messages": 5085,
+        "retries": 14,
+        "rows": 5062923,
+        "stage": "kafka",
+        "launcher": "Complete",
+        "seconds": 16.36
+      },
+      "master": "k8s://https://kubernetes.default.svc:443",
+      "driver_phase": "Succeeded",
+      "executors": 1,
+      "batches": [
+        {
+          "messages": 2000,
+          "ms": 6169,
+          "pending": 3085
+        },
+        {
+          "messages": 2000,
+          "ms": 875,
+          "pending": 1085
+        },
+        {
+          "messages": 1085,
+          "ms": 956,
+          "pending": 0
+        }
+      ],
+      "trigger_ms": 8000,
+      "messages_per_trigger_second": 635.62,
+      "silver": 5062923,
+      "gold": 367204,
+      "mart_rows": 14,
+      "dbt_tests": 5,
+      "sql_query": "20261214_104906_00015_msnxp",
+      "rollback_rows": [
+        14,
+        15,
+        14
+      ],
+      "resources": {
+        "reason": null,
+        "min_guest_available_mib": 1517.27,
+        "elapsed_s": [
+          0.0,
+          5.12,
+          10.25,
+          15.36,
+          20.52,
+          25.71,
+          30.84,
+          35.98,
+          41.13,
+          46.27,
+          51.4,
+          56.6,
+          61.77,
+          66.89,
+          72.14,
+          77.29,
+          82.43,
+          87.56,
+          92.68,
+          97.86,
+          103.0
+        ],
+        "host_swapout_mib_s": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    }
+  ],
+  "prometheus_sample": {
+    "run": "1191c6ffd6",
+    "elapsed_s": [
+      0.0,
+      5.0,
+      10.0,
+      15.0,
+      20.0,
+      25.0,
+      30.0,
+      35.0,
+      40.0,
+      45.0,
+      50.0,
+      55.0,
+      60.0,
+      65.0,
+      70.0,
+      75.0
+    ],
+    "pending_messages": [
+      5085,
+      5085,
+      5085,
+      5085,
+      5085,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ]
+  },
+  "scheduler_rehearsal": {
+    "run": "750f6cf835",
+    "airflow_run_id": "defense-20261214-180106",
+    "executor": "SequentialExecutor",
+    "entrypoint": "airflow dags trigger rpki_history",
+    "state": "success",
+    "seconds": 120.172,
+    "tasks": [
+      {
+        "task_id": "kafka_spark_k3s",
+        "state": "success",
+        "seconds": 103.986
+      },
+      {
+        "task_id": "iceberg_trino_dbt",
+        "state": "success",
+        "seconds": 12.253
+      }
+    ],
+    "source_sha256": {
+      "source.zip": "1b4691d14598b54577325f5f43e57f8230d0dcde6f821d95ba94afac04ff20d6",
+      "application.py": "30b20003c862bf6df14a910bca3787a1b60bfc1f0551e7ca1f4cba3d40cd2935",
+      "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+    },
+    "limit": 1000,
+    "messages": 5085,
+    "silver": 5062923,
+    "gold": 367204,
+    "tests": 5,
+    "query_id": "20261214_110305_00015_4srif",
+    "matched_days": 14,
+    "rollback": [
+      14,
+      15,
+      14
+    ]
+  }
+}

@@ -1,0 +1,160 @@
+{
+  "trino": "483",
+  "query_id": "20261214_103923_00015_wwdnt",
+  "tests": 5,
+  "daily": [
+    {
+      "day": 1,
+      "active": 360226,
+      "added": null,
+      "removed": null
+    },
+    {
+      "day": 2,
+      "active": 360506,
+      "added": 717,
+      "removed": 437
+    },
+    {
+      "day": 3,
+      "active": 361033,
+      "added": 825,
+      "removed": 298
+    },
+    {
+      "day": 4,
+      "active": 361241,
+      "added": 808,
+      "removed": 600
+    },
+    {
+      "day": 5,
+      "active": 361390,
+      "added": 599,
+      "removed": 450
+    },
+    {
+      "day": 6,
+      "active": 361411,
+      "added": 222,
+      "removed": 201
+    },
+    {
+      "day": 7,
+      "active": 361452,
+      "added": 335,
+      "removed": 294
+    },
+    {
+      "day": 8,
+      "active": 361619,
+      "added": 602,
+      "removed": 435
+    },
+    {
+      "day": 9,
+      "active": 361901,
+      "added": 743,
+      "removed": 461
+    },
+    {
+      "day": 10,
+      "active": 362258,
+      "added": 734,
+      "removed": 377
+    },
+    {
+      "day": 11,
+      "active": 362361,
+      "added": 560,
+      "removed": 457
+    },
+    {
+      "day": 12,
+      "active": 362524,
+      "added": 465,
+      "removed": 302
+    },
+    {
+      "day": 13,
+      "active": 362599,
+      "added": 230,
+      "removed": 155
+    },
+    {
+      "day": 14,
+      "active": 362402,
+      "added": 256,
+      "removed": 453
+    }
+  ],
+  "rollback": [
+    14,
+    15,
+    14
+  ],
+  "verified_at": "2026-12-14T10:39:23.761386+00:00",
+  "messages": 5085,
+  "retries": 14,
+  "silver": 5062923,
+  "gold": 367204,
+  "limit": 500,
+  "batches": [
+    {
+      "messages": 500,
+      "ms": 7188,
+      "pending": 4585
+    },
+    {
+      "messages": 500,
+      "ms": 643,
+      "pending": 4085
+    },
+    {
+      "messages": 500,
+      "ms": 517,
+      "pending": 3585
+    },
+    {
+      "messages": 500,
+      "ms": 476,
+      "pending": 3085
+    },
+    {
+      "messages": 500,
+      "ms": 528,
+      "pending": 2585
+    },
+    {
+      "messages": 500,
+      "ms": 487,
+      "pending": 2085
+    },
+    {
+      "messages": 500,
+      "ms": 509,
+      "pending": 1585
+    },
+    {
+      "messages": 500,
+      "ms": 437,
+      "pending": 1085
+    },
+    {
+      "messages": 500,
+      "ms": 393,
+      "pending": 585
+    },
+    {
+      "messages": 500,
+      "ms": 880,
+      "pending": 85
+    },
+    {
+      "messages": 85,
+      "ms": 294,
+      "pending": 0
+    }
+  ],
+  "spark_seconds": 53.55
+}

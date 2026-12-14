@@ -20,3 +20,9 @@ models:
     columns:
       - name: asset_id
         data_tests: [unique, not_null]
+  - name: rpki_daily
+    columns:
+      - name: day_id
+        data_tests: [unique, not_null]
+      - name: active
+        data_tests: [not_null]

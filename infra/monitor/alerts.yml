@@ -1,0 +1,17 @@
+groups:
+  - name: configstream
+    rules:
+      - alert: DashboardMetricsMissing
+        expr: up{job="configstream"} == 0
+        for: 30s
+        annotations:
+          summary: The local dashboard gateway has stopped responding.
+      - alert: ReplayBacklog
+        expr: configstream_rpki_pending > 0
+        for: 2m
+        annotations:
+          summary: RPKI replay has had unprocessed messages for two minutes.
+      - alert: RouterRecoveryFailed
+        expr: configstream_failed == 1
+        annotations:
+          summary: Check the last isolated router run and the resource guard.

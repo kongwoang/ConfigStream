@@ -46,11 +46,19 @@ def run(mode):
     if config.lake is None:
         raise ValueError("Kubernetes demonstration requires the committed lake")
     ensure_bucket(config.lake)
+    rpki = os.environ.get("CONFIGSTREAM_WORKLOAD") == "rpki"
+    if rpki:
+        from spark import rpki_job
+
+        if mode == "seed":
+            return emit("kafka", **rpki_job.seed(config))
     if mode == "seed":
         return seed(config)
     streaming = mode in {"stream", "fail-stream"}
     session = create_session(config, from_submit=True, kafka=streaming)
     try:
+        if rpki:
+            return emit("rpki", **rpki_job.run(session, config))
         if streaming:
             stream(session, config, fail=mode == "fail-stream")
         elif mode == "roles":

@@ -21,7 +21,15 @@ make processing-demo
 
 Ví dụ trên chạy cục bộ, chuẩn hoá hai cấu hình, che mật khẩu rồi in các dòng thay đổi. Để xem dashboard với kết quả đã lưu, dùng Node.js 24, chạy `(cd frontend && npm ci)`, sau đó `make demo-ui` và mở [trang tổng quan](http://127.0.0.1:13000/).
 
-## Demo và đọc code
+## Demo chính với 5.062.923 dòng RPKI
+
+Trên máy đã chuẩn bị K3s, mở `make demo-live`, `make monitor` và `make rpki-demo RPKI_LIMIT=1000` trong ba terminal. Xem [cách chuẩn bị và đọc code](docs/milestone-demo.md) và [14 tệp nguồn](data/). Mở [RPKI States](http://127.0.0.1:13000/rpki/) và chọn ngày 14 để thấy 256 quyền được thêm, 453 quyền biến mất.
+
+![Kết quả từ bảng Trino theo ngày](docs/rpki.png)
+
+[Airflow](infra/airflow/dags/rpki.py) điều phối hai bước. [Spark trên K3s](src/spark/rpki_job.py) giữ 5.085 offset Kafka ở Bronze, loại 14 lần gửi lại, tách dòng ở Silver và tạo lịch sử 367.204 quyền ở Gold. [PyIceberg](infra/lakehouse/rpki.py) đăng ký tệp Parquet trên MinIO. [dbt chạy trên Trino](infra/lakehouse/dbt/models/rpki_daily.sql) tạo bảng 14 ngày cho dashboard. SQL chạy trên máy chủ sau khi Spark kết thúc.
+
+## Demo thử lỗi router và đọc code
 
 | Thứ tự | Điểm cần chỉ trong code |
 | --- | --- |
@@ -40,6 +48,9 @@ Trên [máy đã chuẩn bị K3s](infra/k8s/), chạy `make lakehouse-setup` m�
 
 | Thí nghiệm đã chạy | Kết quả |
 | --- | --- |
+| [Tải RPKI trên K3s](workloads/results/milestone/rpki-cluster.json) | Ba giới hạn 500, 1.000, 2.000 tin/lô cho cùng kết quả. [Grafana](docs/rpki-grafana.png) theo dõi lượng tin còn lại. |
+| [Kế hoạch Spark local](workloads/results/milestone/rpki-plans.json) | Broadcast join và lọc phân vùng giảm số tệp đọc từ 14 xuống 7, trung vị từ 616 xuống 166 ms. |
+| [HDFS và MinIO](workloads/results/milestone/rpki-replica.json) | Dừng một DataNode thử nghiệm, khôi phục đúng 14/14 tệp nguồn. Hai DataNode chạy chung một máy. |
 | [DAG từ Kafka tới dashboard](frontend/public/research/lakehouse.json) | 5 tác vụ thành công trong 196 giây, 9 kiểm tra dbt đạt, gộp 2 file thành 1 và truy vấn lại phiên bản bảng cũ. |
 | [Phục hồi trên một node K3s](workloads/results/milestone/recovery-3000.json) | 3.000 bản tin, 2 phiên bản, 1 thay đổi. Thử nghiệm này tăng số lần gửi trùng và kiểm tra lỗi ở driver. |
 | [TerraDS](workloads/results/terrads/replay-validation.json) | 10.188 phiên bản, 3.683 thay đổi liền kề. [Trino](workloads/results/milestone/airflow-trino.json) kiểm tra 375 kho và 6.505 tệp. |
@@ -54,4 +65,4 @@ make api-test
 make spark-test          # Cần Java 21
 ```
 
-Xem [hướng dẫn](docs/milestone-demo.md) để chạy Airflow và Trino. Bản nộp dùng dữ liệu tổng hợp, metadata và mẫu thử. [Nhánh dev](https://github.com/kongwoang/ConfigStream/tree/dev) giữ hướng dẫn chuẩn bị nguồn dữ liệu, mã LaTeX và lịch sử thí nghiệm. Khi tra đường dẫn Python trong báo cáo, thêm `src/` trước tên package trên nhánh này.
+Xem [hướng dẫn](docs/milestone-demo.md) để chạy Airflow và Trino. Repo chỉ lưu số liệu tổng hợp, metadata và mẫu thử. [Nhánh dev](https://github.com/kongwoang/ConfigStream/tree/dev) giữ hướng dẫn chuẩn bị nguồn dữ liệu, mã LaTeX và lịch sử thí nghiệm. Khi tra đường dẫn Python trong báo cáo, thêm `src/` trước tên package trên nhánh này.

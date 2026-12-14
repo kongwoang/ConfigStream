@@ -75,7 +75,7 @@ def source_bundle():
     }
 
 
-def prepare(run_id, copies):
+def prepare(run_id, copies, *, rpki_limit=None):
     prefix = f"closure-demo-{run_id}"
     name = f"cs-demo-{run_id}"
     topic = f"config.snapshots.demo-{run_id}"
@@ -101,6 +101,12 @@ def prepare(run_id, copies):
         SPARK_CHECKPOINT_DIR=f"/evidence/{prefix}/checkpoint",
         SPARK_SHUFFLE_PARTITIONS="1",
     )
+    if rpki_limit:
+        config["data"].update(
+            CONFIGSTREAM_WORKLOAD="rpki",
+            SPARK_MAX_OFFSETS_PER_TRIGGER=str(rpki_limit),
+            SPARK_SHUFFLE_PARTITIONS="12",
+        )
     create(config)
     resources = yaml.safe_load_all((ROOT / "infra/k8s/overlays/local/kafka.yaml").read_text())
     resource = next(item for item in resources if item and item["kind"] == "KafkaTopic")

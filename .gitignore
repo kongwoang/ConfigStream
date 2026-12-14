@@ -28,7 +28,12 @@ credentials.json
 service-account*.json
 
 # Generated datasets and service state
-/data/
+/data/*
+!/data/README.md
+!/data/download.py
+!/data/sample/
+/data/sample/*
+!/data/sample/chunks.csv
 /datasets/
 /artifacts/
 /checkpoints/

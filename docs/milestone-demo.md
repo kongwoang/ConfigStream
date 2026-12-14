@@ -4,6 +4,47 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
+## Demo chính với dữ liệu RPKI thật
+
+**Trình bày trong 5 phút.** Mở bằng ví dụ router, phân biệt nhận lại v1 với tạo mới v3. Chuyển sang quyền định tuyến và đặt câu hỏi nếu cùng quyền xuất hiện ở hai ngày, có được xoá một bản không. Trên slide 6 chỉ ra khoá của gói Kafka khác với khoá của quyền định tuyến. Slide 7 đo ảnh hưởng của kích thước lô. Chốt bằng lỗi RIS, cách đọc lại 604 tệp với cùng heap 2 GiB và cơ chế khôi phục router.
+
+**Chuẩn bị một lần.** Trên [máy đã cài K3s](../infra/k8s/README.md), chạy `make setup-full`, `make lakehouse-setup`, `(cd frontend && npm ci)` và `make rpki-data`. Xem [nguồn và mẫu](../data/README.md). Mỗi lần chạy tạo một topic, checkpoint và vùng MinIO riêng. Giữ đủ dung lượng cho các lần chạy tiếp theo. Tạm dừng Elasticsearch trong giai đoạn Spark làm History mất kết nối. Runner khởi động lại Elasticsearch với volume cũ và đợi API sẵn sàng.
+
+```sh
+# Terminal 1
+make demo-live
+# Terminal 2
+make monitor
+# Terminal 3
+make rpki-demo RPKI_LIMIT=1000
+# Terminal 4
+KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n cs-processing -w
+```
+
+**Demo trực tiếp.** Theo dõi driver và executor vừa tạo. Trong [Grafana](http://127.0.0.1:13001/d/configstream) xem hai ô RPKI ở cuối, sau đó mở [RPKI States](http://127.0.0.1:13000/rpki/). Đợi mã truy vấn Trino đổi sau khi DAG thành công. Chọn ngày 14. Số quyền giảm 197 vì có 256 quyền mới và 453 quyền biến mất. Nhấp ngày 3 để đối chiếu mức tăng 527. Ngày 1 là mốc ban đầu. Nhãn **Recorded mart** chỉ bản lưu kèm dự án. **Latest verified mart** là lần công bố thành công gần nhất trên máy, có thể cũ hơn lần chạy hiện tại.
+
+![RPKI từ Kafka đến bảng theo ngày](rpki.png)
+
+**Trigger qua scheduler.** Trên máy đang chạy `make airflow-ui`, mở [Airflow](http://127.0.0.1:18080/), bật `rpki_history` và chọn **Trigger DAG**, đặt `limit` bằng 500, 1000 hoặc 2000. Cách này thay cho lệnh `make rpki-demo`. Chạy lần lượt từng DAG vì cả hai dùng chung tài nguyên K3s. Khi API chưa sẵn sàng, không trigger thêm một lần nữa. Đợi bước khôi phục Elasticsearch hoàn tất. Lượt kiểm tra riêng qua scheduler dùng 1.000 tin/lô, hoàn thành hai task sau 120,2 giây. Với SQLite và `SequentialExecutor`, nhịp báo trạng thái của scheduler có thể bị trễ trong tác vụ dài. Kiểm tra log task và trạng thái pod trước khi kết luận job treo.
+
+**Đọc code theo đúng thứ tự chạy.** [DAG](../infra/airflow/dags/rpki.py) dùng hai task thật qua `airflow dags test`. [Runner](../infra/k8s/scripts/rpki_demo.py) kiểm tra đúng VM và SHA-256 của nguồn. [submit.py](../infra/k8s/scripts/submit.py) gọi `spark-submit --deploy-mode cluster` và truyền `source.zip`. K3s chạy Kafka qua Strimzi, Spark và MinIO. PyIceberg, Trino, dbt và dashboard chạy trên máy chủ. Mỗi lần SQL dùng catalog tạm.
+
+| Mở file và hàm | Dữ liệu đi qua bước này |
+| --- | --- |
+| [rpki_job.py · seed, run](../src/spark/rpki_job.py) và [read_snapshots](../src/spark/streaming/kafka_source.py) | 14 tệp → 5.071 gói khác nhau, tối đa 1.000 dòng/gói. Gửi lại gói đầu mỗi ngày. Bronze lưu 5.085 offset, khoá và nội dung gói. |
+| [canonical](../src/spark/rpki_job.py) | Kiểm tra SHA-256 theo khoá ngày và số gói, dừng nếu xung đột. Broadcast offset đầu, tách và ép kiểu từng dòng. Silver giữ 5.062.923 quan sát. |
+| [membership](../src/spark/rpki_job.py) | Gom theo ASN, prefix và max length. Phép OR tạo lịch sử 14 bit cho 367.204 quyền. Mẫu 101 cho thấy một quyền mất rồi xuất hiện lại. |
+| [iceberg và build](../infra/lakehouse/rpki.py) → [rpki_daily.sql](../infra/lakehouse/dbt/models/rpki_daily.sql) | Đăng ký 3 lớp Parquet vào Iceberg. Trino chạy SQL dbt với `lag` để tạo bảng 14 ngày. 7.096 lượt thêm và 4.920 lượt mất qua 13 lần chuyển ngày. |
+| [rollback](../infra/lakehouse/rpki.py) → [dashboard](../frontend/components/dashboard/rpki-mart.tsx) | Kiểm tra 5 test dbt và đối chiếu SQLite. Thêm một dòng vào bản sao, đọc phiên bản cũ rồi rollback từ 15 về đúng 14 dòng. Chỉ công bố JSON từ câu truy vấn đã kiểm tra. |
+
+**Đọc biểu đồ tải.** [Số đo](../workloads/results/milestone/rpki-cluster.json) có một lần thành công mỗi mức 500, 1.000 và 2.000 tin/lô. Tổng thời gian trigger là 12,352 / 10,237 / 8,000 giây. Toàn bộ bước Spark mất 53,55 / 49,71 / 49,68 giây. Lần 500 chạy thủ công hai task, hai lần sau qua DAG. Tin chờ bằng số tin đã gửi trừ số Spark báo đã đọc. Prometheus lấy mẫu mỗi 5 giây nên có thể bỏ qua lô ngắn. Đây là replay có giới hạn trên một executor, chưa đo tốc độ tiếp nhận liên tục. Lần đầu bị guard dừng do swap, nhóm giữ nguyên VM, tắt Airflow UI khi rảnh và chạy lại. Không quy nguyên nhân cho riêng UI.
+
+![Grafana theo dõi lượng tin còn lại và lần công bố gần nhất](rpki-grafana.png)
+
+**Chạy riêng khi cần giải thích sâu.** `make rpki-plans` so sánh [kế hoạch thực thi](../workloads/results/milestone/rpki-plans.json) trên Spark local. `make rpki-restore` dùng nguồn từ lần RPKI thành công gần nhất, mã hoá bản sao rồi dừng một trong hai DataNode thử nghiệm của HDFS. [14/14 tệp khôi phục](../workloads/results/milestone/rpki-replica.json) khớp SHA-256. Cụm này và khoá chỉ tồn tại trong bài thử trên một máy. Các bản khôi phục nằm ở prefix MinIO mới.
+
+**Chuyển sang thử lỗi router.** Chờ RPKI hoàn tất rồi dùng DAG bên dưới. Nếu thiếu thời gian, mở **Replay flow** để phát lại bằng chứng đã ghi. Phân biệt việc chạy lại cả luồng RPKI trong vùng mới với việc khôi phục router từ chính checkpoint cũ.
+
 ## Demo từ Kafka đến màn hình History
 
 Trên máy đã chuẩn bị K3s, chạy `make lakehouse-setup` một lần sau khi cài môi trường Python. Dùng hai terminal từ thư mục gốc. Máy đã cài đủ phụ thuộc có thể chạy ngay hai lệnh sau.
@@ -26,7 +67,7 @@ Mở [Operations](http://127.0.0.1:13000/operations/). Sơ đồ cập nhật th
 | `publish_elasticsearch` | [Publisher](../infra/lakehouse/pipeline.py) chỉ ghi metadata đã qua kiểm tra, dùng ID cố định để retry không tạo thêm bản ghi. |
 | `verify_dashboard` | Khi thấy **Pipeline verified**, bấm **Open live history**. Đối chiếu ID thiết bị với mã lần chạy. Chuyển từ **Versions** sang **Adjacent diffs** để xem cặp v1 → v2. |
 
-**Airflow UI.** Để trigger từ giao diện, khởi động `make demo-live`, sau đó chạy `make airflow-ui` trong terminal thứ hai. Mở [Airflow](http://127.0.0.1:18080/), đăng nhập với tài khoản local do Airflow tạo, bật DAG `configstream` và chọn Trigger DAG. Tham số `copies` nhận giá trị từ 1 đến 1.000. Chạy tuần tự trên một node, tránh kích hoạt đồng thời bằng dòng lệnh và giao diện. Mỗi task dùng tiến trình Python mới để tránh treo khi Airflow gọi `setproctitle` sau `fork` trên macOS.
+**Airflow UI.** Để trigger từ giao diện, khởi động `make demo-live`, sau đó chạy `make airflow-ui` trong terminal thứ hai. Mở [Airflow](http://127.0.0.1:18080/), đăng nhập với tài khoản local do Airflow tạo, bật DAG `configstream` và chọn Trigger DAG. Tham số `copies` nhận giá trị từ 1 đến 1.000. Chạy tuần tự trên một node, tránh kích hoạt đồng thời bằng dòng lệnh và giao diện. Trên macOS, mỗi task dùng tiến trình Python mới. [Cấu hình riêng cho UI](../infra/airflow/sitecustomize.py) tắt đổi tên tiến trình bằng thư viện native để tránh lỗi sau `fork`. Kiểm tra [sức khoẻ scheduler](http://127.0.0.1:18080/health) trước khi trigger.
 
 **Sự cố thật trên máy.** Mở [Experiments](http://127.0.0.1:13000/experiments/) → **Negative findings**. Ở [lần chạy 358d5674ba](../frontend/public/research/guard.json), Spark đã ghi MinIO và đang khởi động lại. Ba mẫu swap-out cuối trên máy chủ đạt 21,80, 16,63 và 26,20 MiB/s. Cả ba đều vượt ngưỡng 16 MiB/s nên [bộ giám sát](../infra/k8s/scripts/safety.py) dừng job của lần chạy này. Elasticsearch được bật lại, API sẵn sàng và Airflow bỏ qua các bước xuất dữ liệu. Phân biệt lần dừng này với lỗi driver chủ đích màu cam. Chỉ số swap tính trên toàn máy, không thể quy nguyên nhân cho riêng Spark.
 
@@ -104,7 +145,9 @@ make airflow-demo
 | Biến đổi dữ liệu ra sao? | [stream](../infra/k8s/application.py) → [identity](../src/spark/streaming/identity.py) → [stateful_records](../src/spark/streaming/stateful.py) → [accept_snapshot](../src/processing/state.py) → [compare_snapshots](../src/processing/diff.py). Nếu v1, v3, v2 đến khi state còn đủ, sinh 1→2 và 2→3. |
 | Vì sao chạy lại không tăng số diff? | [publish_batch](../src/spark/streaming/outputs.py) → [write_lake_batch](../src/spark/streaming/sinks/lake.py) → [interrupt_once](../infra/k8s/application.py). Kiểm tra manifest v2, hàm `exceptAll` cả hai chiều và [điều kiện PASS](../infra/k8s/scripts/demo.py). |
 | Batch và NoSQL ở đâu? | [all_jobs](../src/analytics/jobs.py) tính tám nhóm kết quả, baseline chỉ dùng cửa sổ quá khứ. [Elasticsearch](../src/search/sink.py) lưu metadata có thể dựng lại, [FastAPI](../src/api/service.py) phục vụ tra cứu. |
+| Trino thực sự làm gì? | [SQL của mart](../infra/lakehouse/dbt/models/rpki_daily.sql) tính thêm, mất và tổng theo ngày từ Gold. [build](../infra/lakehouse/rpki.py) đọc kết quả SQL vào dashboard, so SQLite rồi kiểm tra rollback. |
+| Có đo trên dữ liệu thật? | [daily_changes](../src/spark/competency/rpki_plans.py) dùng 100 ASN và `lag`. Đối chiếu [explain và số tệp](../workloads/results/milestone/rpki-plans.json) trên Spark local. [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) đo riêng trên K3s. |
 | Có dùng đủ sáu nhóm Spark? | [Ví dụ Spark](../src/spark/competency/examples.py) và [physical plans](../workloads/results/milestone/spark-competency.json) cho window, pivot, UDAF, UDF, join, pruning, bucketing, cache và output modes. [TerraDS](../src/analytics/terrads.py) cho graph và ML. [DAG](../infra/airflow/dags/terrads.py) gọi [Trino](../infra/trino/check.py). |
 | Có lỗi thật với dữ liệu lớn? | [Bằng chứng OOM](../workloads/results/phase18-finalization/root-cause-analysis.json) → [bounded_projection](../src/spark/ris.py) và `DISK_ONLY` → [kết quả](../workloads/results/phase18-finalization/full-hour-validation.json). 151 batch đã commit, thiếu 33.554.416 byte cấp phát cho aggregation. Khôi phục 4.725.156 sự kiện trong 337,038 giây, giữ heap 2 GiB, không phát lại nguồn. |
 
-**Giới hạn cần nói rõ** — MinIO qua S3A cung cấp kho chung cho các pod. Một node không chứng minh chịu mất node. Hai mức tải chỉ tăng số bản tin trùng. Cam kết replay áp dụng cho lake trong phạm vi checkpoint đã thử. Không có giao dịch nguyên tử giữa MinIO, Elasticsearch và Kafka. Các thử nghiệm dữ liệu thật có biên bản riêng, không phải lần chạy trực tiếp trên lớp.
+**Giới hạn cần nói rõ** — MinIO qua S3A cung cấp kho chung cho các pod. Một node không chứng minh chịu mất node. Hai mức tải router chỉ tăng số bản tin trùng. Ba mức RPKI thay đổi số offset tối đa mỗi lô. Cam kết replay áp dụng cho lake trong phạm vi checkpoint đã thử. Không có giao dịch nguyên tử giữa MinIO, Elasticsearch và Kafka. RPKI có thể chạy trực tiếp. Các kết quả RIS, TerraDS và DNS đến từ thí nghiệm riêng.

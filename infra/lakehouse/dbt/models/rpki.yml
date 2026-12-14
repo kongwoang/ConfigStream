@@ -1,0 +1,9 @@
+version: 2
+sources:
+  - name: rpki
+    schema: lab
+    tables:
+      - name: gold
+        columns:
+          - name: day_mask
+            data_tests: [not_null]
