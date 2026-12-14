@@ -4,11 +4,28 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
-**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 7 đo riêng thời gian Spark xử lý các lô RPKI.
+**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo riêng thời gian Spark xử lý các lô RPKI.
 
 ## Demo chính với dữ liệu RPKI thật
 
-**Trình bày trong 5 phút.** Mở bằng ví dụ router, phân biệt nhận lại v1 với tạo mới v3. Chuyển sang quyền định tuyến và đặt câu hỏi nếu cùng quyền xuất hiện ở hai ngày, có được xoá một bản không. Trên slide 6 chỉ ra khoá của gói Kafka khác với khoá của quyền định tuyến. Slide 7 đo ảnh hưởng của kích thước lô. Chốt bằng lỗi RIS, cách đọc lại 604 tệp với cùng heap 2 GiB và cơ chế khôi phục router.
+**Trình bày trong 5 phút.** Mở bằng ví dụ router, phân biệt nhận lại v1 với tạo mới v3. Chuyển sang quyền định tuyến và đặt câu hỏi nếu cùng quyền xuất hiện ở hai ngày, có được xoá một bản không. Trên slide 6 chỉ ra khoá của gói Kafka khác với khoá của quyền định tuyến. Slide 7 mở Airflow. Slide 8 đo ảnh hưởng của kích thước lô. Chốt bằng lỗi RIS, cách đọc lại 604 tệp với cùng heap 2 GiB và cơ chế khôi phục router.
+
+### Demo Airflow trong 60 giây
+
+> Nhóm em dùng Airflow để điều phối hai công việc. Đầu tiên, Spark trên K3s ghi các gói Kafka vào Bronze, loại gói gửi lại rồi tách thành từng dòng ở Silver và tổng hợp lịch sử ở Gold. Khi Spark thành công, Airflow chuyển mã lần chạy cho tác vụ thứ hai để Trino và dbt kiểm tra dữ liệu trước khi cập nhật dashboard.
+
+![Airflow Graph của rpki_history với hai tác vụ thành công](airflow.png)
+
+1. **Graph (10 giây).** Trên slide 7 bấm [Open Airflow graph](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-180106&tab=graph). Chỉ hai ô xanh và dòng `replay >> publish` trong [DAG](../infra/airflow/dags/rpki.py). Hai task chạy lần lượt trong 103,99 và 12,25 giây. [Cả lượt qua scheduler](../workloads/results/milestone/rpki-cluster.json) mất 120,17 giây, gồm cả thời gian điều phối.
+2. **XCom (10 giây).** Mở [XCom của kafka_spark_k3s](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-180106&task_id=kafka_spark_k3s&tab=xcom). Giá trị `750f6cf835` trỏ đến thư mục `closure-demo-750f6cf835/` trên MinIO. Chỉ mã này đi qua XCom. Dữ liệu nằm trong các tệp Parquet.
+3. **MinIO (20 giây).** Chạy `RPKI_RUN=defense-20261214-180106 make rpki-show`. Lệnh [đọc metadata Parquet](../infra/airflow/show_rpki.py) của 6 tệp Bronze, 2 tệp Silver và 12 tệp Gold. Giải thích vì sao sau khi loại trùng số dòng vẫn tăng. Bronze đếm 5.085 **lượt gửi**, gồm 14 lượt gửi lại. Mỗi gói chứa tới 1.000 dòng. Từ 5.071 gói riêng biệt, Silver có 5.062.923 **quan sát theo ngày**. Gold gom thành 367.204 **quyền định tuyến**.
+4. **Công bố (20 giây).** Mở [log của iceberg_trino_dbt](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-180106&task_id=iceberg_trino_dbt&tab=logs) và tìm `Verified 14 RPKI daily balances`. So mã truy vấn Trino `20261214_110305_00015_4srif` ở terminal với góc dưới [RPKI States](http://127.0.0.1:13000/rpki/). Chọn ngày 14 để thấy 256 − 453 = −197.
+
+**Nếu Silver lỗi thì sao?** Cả ba tầng dùng chung một ứng dụng Spark để tận dụng lại driver và executor trên một node. Nếu Spark gặp hai gói cùng khoá nhưng khác nội dung, task đầu thất bại và Airflow chặn task sau. Chạy lại task đầu tạo vùng dữ liệu mới. Riêng task SQL được thử lại một lần sau 10 giây trên cùng bộ tệp. Dashboard giữ bản đã kiểm tra gần nhất.
+
+Các liên kết trên trỏ tới lần chạy đã lưu trên máy demo. Nếu giao diện đang tắt, khởi động `make airflow-ui` và đăng nhập trước khi trình chiếu. Cần K3s và MinIO để đọc tệp. Trên máy khác, dùng `make rpki-show` để lấy liên kết của lần thành công gần nhất sau khi đã chạy DAG. Nếu terminal báo **Historical run**, dashboard đang dùng bản khác hoặc thiếu tệp xuất. Khi không có cụm, dùng ảnh tại mục 3.4 và 3.5 của báo cáo.
+
+### Chạy lại RPKI trên K3s
 
 **Chuẩn bị một lần.** Trên [máy đã cài K3s](../infra/k8s/README.md), chạy `make setup-full`, `make lakehouse-setup`, `(cd frontend && npm ci)` và `make rpki-data`. Xem [nguồn và mẫu](../data/README.md). Mỗi lần chạy tạo một topic, checkpoint và vùng MinIO riêng. Giữ đủ dung lượng cho các lần chạy tiếp theo. Tạm dừng Elasticsearch trong giai đoạn Spark làm History mất kết nối. Runner khởi động lại Elasticsearch với volume cũ và đợi API sẵn sàng.
 
@@ -27,9 +44,9 @@ KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n c
 
 ![RPKI từ Kafka đến bảng theo ngày](rpki.png)
 
-**Trigger qua scheduler.** Trên máy đang chạy `make airflow-ui`, mở [Airflow](http://127.0.0.1:18080/), bật `rpki_history` và chọn **Trigger DAG**, đặt `limit` bằng 500, 1000 hoặc 2000. Cách này thay cho lệnh `make rpki-demo`. Chạy lần lượt từng DAG vì cả hai dùng chung tài nguyên K3s. Khi API chưa sẵn sàng, không trigger thêm một lần nữa. Đợi bước khôi phục Elasticsearch hoàn tất. Lượt kiểm tra riêng qua scheduler dùng 1.000 tin/lô, hoàn thành hai task sau 120,2 giây. Với SQLite và `SequentialExecutor`, nhịp báo trạng thái của scheduler có thể bị trễ trong tác vụ dài. Kiểm tra log task và trạng thái pod trước khi kết luận job treo.
+**Trigger qua scheduler.** Trên máy đang chạy `make airflow-ui`, mở [Airflow](http://127.0.0.1:18080/), bật `rpki_history` và chọn **Trigger DAG**, đặt `limit` bằng 500, 1000 hoặc 2000. DAG có `schedule=None`, nhóm chủ động kích hoạt từng lượt. Chọn một trong hai cách, trigger qua scheduler hoặc dùng `make rpki-demo` để chạy `airflow dags test` trực tiếp. Chạy lần lượt từng DAG vì cả hai dùng chung tài nguyên K3s. Khi API chưa sẵn sàng, không trigger thêm một lần nữa. Đợi bước khôi phục Elasticsearch hoàn tất. Với SQLite và `SequentialExecutor`, nhịp báo trạng thái của scheduler có thể bị trễ trong tác vụ dài. Kiểm tra log task và trạng thái pod trước khi kết luận job treo.
 
-**Đọc code theo đúng thứ tự chạy.** [DAG](../infra/airflow/dags/rpki.py) dùng hai task thật qua `airflow dags test`. [Runner](../infra/k8s/scripts/rpki_demo.py) kiểm tra đúng VM và SHA-256 của nguồn. [submit.py](../infra/k8s/scripts/submit.py) gọi `spark-submit --deploy-mode cluster` và truyền `source.zip`. K3s chạy Kafka qua Strimzi, Spark và MinIO. PyIceberg, Trino, dbt và dashboard chạy trên máy chủ. Mỗi lần SQL dùng catalog tạm.
+**Đọc code theo đúng thứ tự chạy.** [DAG](../infra/airflow/dags/rpki.py) khai báo hai task và lấy mã lần chạy qua `ti.xcom_pull`. [Runner](../infra/k8s/scripts/rpki_demo.py) kiểm tra đúng VM và SHA-256 của nguồn. [submit.py](../infra/k8s/scripts/submit.py) gọi `spark-submit --deploy-mode cluster` và truyền `source.zip`. K3s chạy Kafka qua Strimzi, Spark và MinIO. PyIceberg, Trino, dbt và dashboard chạy trên máy chủ. Mỗi lần SQL dùng catalog tạm.
 
 | Mở file và hàm | Dữ liệu đi qua bước này |
 | --- | --- |

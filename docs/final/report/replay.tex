@@ -30,8 +30,35 @@ Suppose a permission appears on days 1 and 3 but is absent on day 2. We store $2
 Yes. Replacing one permission with another could preserve every total. After four successful K3s runs we read back the Gold files and compared the sorted identities with an independent SQLite calculation. The SHA-256 digests matched for all 14 daily sets and all 13 lists of additions and removals in each run \cite{replaystudy}. This audit runs separately from the daily count checks used to publish the dashboard.
 
 \clearpage
+\section{Why are there two Airflow tasks for three layers?}\label{sec:airflow}
+An Airflow directed acyclic graph (DAG) defines which task can run next \cite{airflow}. Bronze, Silver and Gold describe what the files contain. We keep those transformations in one Spark application to reuse the driver and executor on our single node. We can retry the SQL work separately once Spark has finished.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{airflow.png}
+\caption{The Airflow scheduler completed the selected run in 120.17 seconds \cite{replaystudy}. Green marks successful tasks. The three columns on the left are separate runs.}
+\label{fig:dag}
+\end{figure}
+
+\lead{Task 1. Kafka and Spark on K3s (103.99 seconds)}
+We manually triggered \texttt{rpki\_history} with a limit of 1,000 messages per micro-batch. The host scheduler launched \texttt{kafka\_spark\_k3s}. Its runner checked the archives, sent the chunks to Kafka and submitted Spark in cluster mode. Spark streamed six batches to Bronze, then read those files to build Silver and Gold (Table~\ref{tab:map}). A conflicting chunk stops the task before it can report success.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{airflow-xcom.png}
+\caption{The first task returns \texttt{750f6cf835} through Airflow's XCom mechanism. This short ID locates the data under \texttt{closure-demo-750f6cf835/} on MinIO.}
+\label{fig:xcom}
+\end{figure}
+
+\lead{Task 2. Iceberg, Trino and dbt (12.25 seconds)}
+In \pathref{infra/airflow/dags/rpki.py}, \verb|replay >> publish| makes the second task wait for the first to succeed. The task \texttt{iceberg\_trino\_dbt} retrieves the ID, registers the existing Parquet files in Iceberg and checks all three counts. Trino then runs the dbt model. The dashboard keeps its previous result until the checks pass.
+
+\lead{Where can a failed run resume?}
+The SQL task succeeded on its first attempt here. Its policy allows one retry after ten seconds using the same files. If Spark fails while writing Silver, the SQL task stays blocked. Restarting the first task creates a new replay with its own storage prefix. This DAG has no separate retry for Silver.
+
+\clearpage
 \section{What did the dashboard actually read?}
-With a limit of 1,000 messages, the local Airflow DAG test took 128.34 seconds. A separate trigger through the live Airflow scheduler finished in 120.17 seconds with the same result. The first task submitted the replay on K3s. The second registered the files and ran dbt on Trino. Only the run identifier passed between tasks. Reading the three Iceberg tables returned the same counts as Spark. The final SQL query supplied the interactive chart below.
+The scheduler run in Figure~\ref{fig:dag} and a local \texttt{airflow dags test} run (128.34 seconds) produced the same daily values. The chart shows the scheduler run. Green groups the three layers written by Spark. Orange marks the SQL result.
+
+On the demo machine, \texttt{make rpki-show} follows the XCom ID to MinIO. The Parquet footers in six Bronze, two Silver and twelve Gold files gave the counts in Table~\ref{tab:map}. The command also matched this run's saved mart to the dashboard export, including its Trino query ID.
 
 \begin{figure}[H]\centering
 \includegraphics[width=.99\linewidth]{rpki.png}

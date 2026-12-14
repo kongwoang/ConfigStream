@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { z } from "zod";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -19,6 +19,7 @@ const amount = z.number().int().nonnegative();
 const mart = z.object({
   verified_at: z.iso.datetime({ offset: true }),
   query_id: z.string(),
+  airflow_run: z.string().optional(),
   tests: amount.min(5),
   messages: amount,
   retries: amount,
@@ -99,11 +100,13 @@ export function RpkiMart({
   }
   const data = parsed.data;
   const chosen = data.daily[days.findIndex((d) => d.date === selected)];
+  const graph = new URLSearchParams({ tab: "graph" });
+  if (data.airflow_run) graph.set("dag_run_id", data.airflow_run);
   const stages = [
-    ["Kafka · Bronze", count(data.messages), "messages"],
-    ["Spark · Silver", count(data.silver), "daily rows"],
-    ["Iceberg · Gold", count(data.gold), "distinct authorizations"],
-    ["Trino + dbt", data.daily.length, "days verified"],
+    ["Bronze · Spark", count(data.messages), "Kafka deliveries"],
+    ["Silver · Spark", count(data.silver), "daily rows"],
+    ["Gold · Spark", count(data.gold), "distinct authorizations"],
+    ["Mart · Trino + dbt", data.daily.length, "days verified"],
   ];
   return (
     <Card>
@@ -120,11 +123,34 @@ export function RpkiMart({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+          <span>Airflow · rpki_history</span>
+          {source != null && (
+            <a
+              href={"http://127.0.0.1:18080/dags/rpki_history/grid?" + graph}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-medium text-teal-800 hover:underline"
+            >
+              Open local Airflow graph{" "}
+              <ExternalLink aria-hidden className="size-4" />
+            </a>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="col-span-2 border-b-2 border-teal-600 pb-1 text-xs font-medium md:col-span-3">
+            1 · kafka_spark_k3s · Write Parquet to MinIO
+          </div>
+          <div className="col-span-2 border-b-2 border-orange-500 pb-1 text-xs font-medium max-md:row-start-4 md:col-span-1">
+            2 · iceberg_trino_dbt · Verify and publish
+          </div>
           {stages.map(([label, value, unit], i) => (
             <div
               key={label}
-              className="relative rounded-lg border bg-muted/35 p-3"
+              className={
+                "relative rounded-lg border bg-muted/35 p-3" +
+                (i >= 2 ? " max-md:col-span-2" : "")
+              }
             >
               <div className="text-xs font-medium">{label}</div>
               <div className="my-1 text-xl font-semibold tabular-nums text-teal-800">

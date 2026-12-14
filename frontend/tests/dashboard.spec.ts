@@ -473,9 +473,18 @@ test("Trino mart selects a day and rejects a corrupted balance", async ({
   const data = await (
     await page.request.get("/research/rpki-mart.json")
   ).json();
+  data.airflow_run = "manual__2026-12-14T11:01:06+00:00";
   await page.route("**/rpki-run.json", (r) => r.fulfill({ json: data }));
   await page.goto("/rpki/");
   await expect(page.getByText("Latest verified mart")).toBeVisible();
+  await expect(page.getByText(/kafka_spark_k3s/)).toBeVisible();
+  await expect(page.getByText(/iceberg_trino_dbt/)).toBeVisible();
+  const graph = page.getByRole("link", { name: "Open local Airflow graph" });
+  await expect(graph).toHaveAttribute(
+    "href",
+    "http://127.0.0.1:18080/dags/rpki_history/grid?tab=graph&dag_run_id=" +
+      encodeURIComponent(data.airflow_run),
+  );
   await page
     .getByRole("button", { name: "September 3, 825 added, 298 removed" })
     .click();

@@ -18,6 +18,8 @@ Start `make demo-live` and run `make rpki-demo RPKI_LIMIT=1000` in another termi
 [The Spark job](spark/rpki_job.py) processes 5,062,923 daily observations from
 [14 pinned archives](data/). [Trino and dbt](infra/lakehouse/dbt/models/rpki_daily.sql)
 produce the daily mart for [RPKI States](http://127.0.0.1:13000/rpki/).
+Follow the [Airflow walkthrough](docs/milestone-demo.md#demo-airflow-trong-60-giây) to inspect the graph and XCom.
+After a successful run, `make rpki-show` compares the Parquet row counts on MinIO with the saved mart and checks the current dashboard export.
 See [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
 [HDFS replica drill](workloads/results/milestone/rpki-replica.json).
 
