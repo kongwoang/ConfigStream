@@ -5,7 +5,16 @@
 </p>
 
 <p align="center">
-  <img src="docs/stack.svg" width="864" alt="Python 3.12, Kafka, Strimzi, Apache Spark 4.0, PySpark, Structured Streaming, RocksDB, MinIO, Parquet, Iceberg, PyIceberg, Trino, dbt, DuckDB, SQLite, HDFS, Java 21, Scala, Spark SQL, MLlib, GraphFrames, pandas, PyArrow, Elasticsearch, FastAPI, Uvicorn, Pydantic, Nginx, Node.js 24, Next.js 16, TypeScript, React, Tailwind CSS, Radix UI, TanStack Table, Recharts, Zod, Airflow, Kubernetes (K3s), Helm, Kustomize, Docker Compose, Lima, Prometheus, Grafana, GitHub Actions, Make, uv, Ruff, pytest, Vitest, Playwright, Prettier and Kubeconform" />
+  <a href="infra/k8s/overlays/local/kafka.yaml"><img src="https://img.shields.io/badge/Apache_Kafka-4.1-24292F" alt="Apache Kafka 4.1" /></a>
+  <a href="src/spark/rpki_job.py"><img src="https://img.shields.io/badge/Apache_Spark-4.0-E25A1C" alt="Apache Spark 4.0" /></a>
+  <a href="infra/airflow/dags/rpki.py"><img src="https://img.shields.io/badge/Apache_Airflow-2.10-017CEE" alt="Apache Airflow 2.10" /></a>
+  <a href="infra/k8s/"><img src="https://img.shields.io/badge/Kubernetes-K3s-326CE5" alt="Kubernetes K3s" /></a>
+  <br />
+  <a href="infra/k8s/base/minio.yaml"><img src="https://img.shields.io/badge/MinIO-S3-C72E49" alt="MinIO S3" /></a>
+  <a href="infra/lakehouse/rpki.py"><img src="https://img.shields.io/badge/Apache_Iceberg-Parquet-147D92" alt="Apache Iceberg Parquet" /></a>
+  <a href="infra/trino/cluster.py"><img src="https://img.shields.io/badge/Trino-483-C72983" alt="Trino 483" /></a>
+  <a href="infra/lakehouse/dbt/models/rpki_daily.sql"><img src="https://img.shields.io/badge/dbt-1.12-E75336" alt="dbt 1.12" /></a>
+  <a href="src/search/sink.py"><img src="https://img.shields.io/badge/Elasticsearch-9.5-087D84" alt="Elasticsearch 9.5" /></a>
 </p>
 
 <p align="center">
