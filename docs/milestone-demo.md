@@ -4,6 +4,8 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
+**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 7 đo riêng thời gian Spark xử lý các lô RPKI.
+
 ## Demo chính với dữ liệu RPKI thật
 
 **Trình bày trong 5 phút.** Mở bằng ví dụ router, phân biệt nhận lại v1 với tạo mới v3. Chuyển sang quyền định tuyến và đặt câu hỏi nếu cùng quyền xuất hiện ở hai ngày, có được xoá một bản không. Trên slide 6 chỉ ra khoá của gói Kafka khác với khoá của quyền định tuyến. Slide 7 đo ảnh hưởng của kích thước lô. Chốt bằng lỗi RIS, cách đọc lại 604 tệp với cùng heap 2 GiB và cơ chế khôi phục router.
