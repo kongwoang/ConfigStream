@@ -1,7 +1,7 @@
 import pytest
 
-from schemas.ris import EventRow
-from spark.ris import reconcile_sorted
+from experiments.ris.projection import reconcile_sorted
+from experiments.ris.schema import EventRow
 from tests.unit.test_ris import owned_rows
 
 
@@ -77,7 +77,7 @@ def recovery_policy(tmp_path):
     import json
     from uuid import uuid4
 
-    from benchmarks.ris_service import checkpoint_digest
+    from experiments.ris.service import checkpoint_digest
 
     query = str(uuid4())
     topic = f"temporal.ris.source.v1.{query}"
@@ -112,7 +112,7 @@ def recovery_policy(tmp_path):
     "damage", ["approval", "prefix", "selection", "offset", "checkpoint", "cap"]
 )
 def test_recovery_approval_fails_closed(tmp_path, damage):
-    from benchmarks.ris_service import approve_recovery, checkpoint_digest
+    from experiments.ris.service import approve_recovery, checkpoint_digest
 
     policy, previous, checkpoint = recovery_policy(tmp_path)
     assert approve_recovery(policy, previous, checkpoint) == 0

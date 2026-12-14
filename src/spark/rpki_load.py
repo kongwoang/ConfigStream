@@ -1,46 +1,21 @@
 """Paced Kafka deliveries with a running Spark Bronze sink. No mart is published."""
 
-import csv
-import io
 import json
-import lzma
 import os
-from itertools import batched, islice
+from itertools import islice
 from time import monotonic, sleep
 
-from confluent_kafka import Producer
-from pyspark.sql import functions as F
-
-from lake.client import s3_client
+from spark.rpki_job import chunks, producer, verify_offsets
 from spark.streaming.kafka_source import read_snapshots
 
 RATES = (200, 500, 800)
 SECONDS = 10
 
 
-def payloads(lake):
-    """Cycle through 100 real chunks so disk and producer memory stay bounded."""
-    with s3_client(lake).get_object(Bucket=lake.bucket, Key=lake.object_key("source/1.xz"))[
-        "Body"
-    ] as body:
-        raw = io.BytesIO(body.read())
-    with lzma.open(raw, "rt") as stream:
-        reader = csv.reader(stream, strict=True)
-        next(reader)
-        for chunk in islice(batched(reader, 1000), 100):
-            yield "\n".join(",".join(r[1:4]) for r in chunk).encode()
-
-
 def run(spark, config):
-    bodies = list(payloads(config.lake))
-    producer = Producer(
-        {
-            "bootstrap.servers": config.bootstrap_servers,
-            "acks": "all",
-            "enable.idempotence": True,
-            "compression.type": "lz4",
-        }
-    )
+    # Reuse the first 100 real chunks for bounded, comparable pulses.
+    bodies = [body for _, body in islice(chunks(config.lake, 1), 100)]
+    kafka = producer(config, timeout=10)
     topic = config.snapshots_topic
     root = config.lake.uri("bronze")
     # Split the same Kafka partition into two offset ranges in both scaling trials.
@@ -56,11 +31,6 @@ def run(spark, config):
         .start()
     )
     sent = 0
-    errors = []
-
-    def delivered(error, _):
-        if error:
-            errors.append(str(error))
 
     def pending():
         if not query.isActive:
@@ -77,13 +47,10 @@ def run(spark, config):
         series = []
         for tick in range(rate * seconds):
             sleep(max(0, start + (tick + 1) / rate - monotonic()))
-            producer.produce(
-                topic, bodies[sent % len(bodies)], key=str(sent), on_delivery=delivered
-            )
+            kafka.publish_bytes(topic, str(sent).encode(), bodies[sent % len(bodies)])
             sent += 1
             if (tick + 1) % rate == 0:
-                if producer.flush(10) or errors:
-                    raise RuntimeError("Kafka delivery failed")
+                kafka.flush()
                 series.append(pending())
         elapsed = monotonic() - start
         while pending():
@@ -107,17 +74,8 @@ def run(spark, config):
                 trials.append(trial)
     finally:
         query.stop()
-    checks = (
-        spark.read.parquet(root + "/part-*")
-        .agg(
-            F.count("*"),
-            F.countDistinct("offset"),
-            F.min("offset"),
-            F.max("offset"),
-            F.max("partition"),
-        )
-        .first()
+    bronze = spark.read.parquet(root + "/part-*").selectExpr(
+        "partition as kafka_partition", "offset as kafka_offset", "key as chunk"
     )
-    if tuple(checks) != (sent, sent, 0, sent - 1, 0):
-        raise ValueError("Incomplete Bronze output")
+    verify_offsets(bronze, sent)
     return dict(offsets=sent, seconds_per_trial=SECONDS, warmup=10, trials=trials)

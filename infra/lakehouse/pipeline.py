@@ -2,47 +2,16 @@
 
 import argparse
 import json
-import os
 import re
-import subprocess
-from contextlib import contextmanager
-from pathlib import Path
 from urllib.request import urlopen
 
-from demo import publish, verify
-from demo_cluster import get
-
-from lake.config import LakeConfig
+from infra.k8s.platform.bootstrap import PRIVATE
+from infra.k8s.scripts.cluster import RUNS, dedicated_cluster, minio, tunnel
+from infra.k8s.scripts.router_demo import publish, verify
 from search.bulk import write_actions
 from search.client import create_client
 from search.config import SearchConfig
 from search.documents import bulk_action
-
-PRIVATE = Path(".cache/phase20-k8s")
-RUNS = Path(".cache/phase20-k8s-closure")
-
-
-@contextmanager
-def tunnel(namespace, service, port):
-    command = [
-        ".tools/k8s/kubectl",
-        "-n",
-        namespace,
-        "port-forward",
-        service if service.startswith("pod/") else f"svc/{service}",
-        f":{port}",
-        "--address",
-        "127.0.0.1",
-        "--pod-running-timeout=20s",
-    ]
-    with subprocess.Popen(command, stdout=subprocess.PIPE, text=True) as proc:
-        try:
-            match = re.search(r"127\.0\.0\.1:(\d+)", proc.stdout.readline())
-            if not match:
-                raise RuntimeError(f"Port-forward failed for {service}")
-            yield "http://127.0.0.1:" + match[1]
-        finally:
-            proc.terminate()
 
 
 def verified_rows(run):
@@ -98,22 +67,12 @@ def execute(stage, run_id):
     verify(run["stages"], run["stages"][0]["acknowledged"] // 3)
     if run["run_id"] != run_id or run["stages"][-1]["asset_id"] != f"demo-{run_id}-router":
         raise ValueError("Recovery evidence belongs to a different run")
-    os.environ["KUBECONFIG"] = str(PRIVATE / "kubeconfig")
-    if [n["metadata"]["name"] for n in get("nodes")["items"]] != ["configstream-k8s"]:
-        raise RuntimeError("Use the dedicated K3s node")
-    credentials = json.loads((PRIVATE / "demo-credentials.json").read_text())
+    dedicated_cluster()
     run.pop("published_asset", None)
     publish(directory, run, stage)
     try:
         if stage in ("iceberg", "dbt"):
-            with tunnel("cs-infra", "minio", 9000) as endpoint:
-                lake = LakeConfig(
-                    credentials["MINIO_ROOT_USER"],
-                    credentials["MINIO_ROOT_PASSWORD"],
-                    endpoint,
-                    "cs-owned-k8s",
-                    "closure-demo-" + run_id,
-                )
+            with minio(run_id) as lake:
                 if stage == "iceberg":
                     from infra.lakehouse.tables import build
 
@@ -126,6 +85,7 @@ def execute(stage, run_id):
                     run.pop("quality", None)
                     run["quality"] = validate(lake, run, directory)
         elif stage == "index":
+            credentials = json.loads((PRIVATE / "demo-credentials.json").read_text())
             index(run, credentials["ELASTICSEARCH_PASSWORD"])
         else:
             run["published_asset"] = dashboard(run)

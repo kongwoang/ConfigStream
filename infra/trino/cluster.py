@@ -3,9 +3,7 @@
 import json
 from urllib.request import urlopen
 
-from demo_cluster import PROCESSING, get, kubectl
-
-from infra.lakehouse.pipeline import tunnel
+from infra.k8s.scripts.cluster import PROCESSING, get, kubectl, tunnel
 
 
 def run(output, validate):

@@ -36,7 +36,7 @@ spark-integration-test:
 
 .PHONY: lake-env lake-up lake-down lake-init lake-stream lake-inspect lake-integration-test
 lake-env:
-	$(PY) -m scripts.lake_dev_credentials
+	$(PY) -m lake.dev_credentials
 
 lake-up:
 	$(PY) -m lake.main --check-config
@@ -90,3 +90,13 @@ api-run:
 
 api-integration-test:
 	$(PY) -m pytest -m api_integration tests/api_integration
+
+.PHONY: analytics-run analytics-inspect benchmark-smoke
+analytics-run:
+	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main $(ANALYTICS_ARGS)
+
+analytics-inspect:
+	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main --inspect $(ANALYTICS_ARGS)
+
+benchmark-smoke:
+	$(PY) -m experiments.benchmarks.main --benchmark-id smoke --assets 500 --versions-per-asset 20 $(BENCHMARK_ARGS)

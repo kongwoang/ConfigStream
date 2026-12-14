@@ -22,7 +22,7 @@ with DAG(
 ) as dag:
     recovery = BashOperator(
         task_id="kafka_spark_recovery",
-        bash_command=".venv/bin/python infra/k8s/scripts/demo.py --pause-search --airflow "
+        bash_command=".venv/bin/python -m infra.k8s.scripts.router_demo --pause-search --airflow "
         '--copies "$COPIES"',
         env={"COPIES": "{{ params.copies }}"},
     )
@@ -33,7 +33,7 @@ with DAG(
             bash_command=f'.tools/lakehouse/bin/python -m infra.lakehouse.pipeline {stage} "$RUN"',
             env={
                 "RUN": "{{ ti.xcom_pull(task_ids='kafka_spark_recovery') }}",
-                "PYTHONPATH": "infra/k8s/scripts:src",
+                "PYTHONPATH": "src",
             },
             do_xcom_push=False,
             retries=1,

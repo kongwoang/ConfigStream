@@ -5,18 +5,12 @@ from pathlib import Path
 
 import pytest
 
+from infra.lakehouse import pipeline
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.fixture
-def pipeline(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from infra.lakehouse import pipeline
-
-    return pipeline
-
-
-def test_saved_walkthrough_links_one_run_to_all_five_tasks(pipeline):
+def test_saved_walkthrough_links_one_run_to_all_five_tasks():
     run = json.loads((ROOT / "frontend/public/research/lakehouse.json").read_text())
     pipeline.verify(run["stages"], 1000)
     assert run["dag"]["state"] == "success"
@@ -31,7 +25,7 @@ def test_saved_walkthrough_links_one_run_to_all_five_tasks(pipeline):
     assert asset == run["published_asset"] == f"demo-{run['run_id']}-router"
 
 
-def test_failed_stage_is_visible_without_internal_rows(pipeline, tmp_path):
+def test_failed_stage_is_visible_without_internal_rows(tmp_path):
     directory = tmp_path / "demo"
     directory.mkdir()
     private = dict(metadata="private paths", history={"files": [2, 1]})
@@ -60,7 +54,7 @@ def test_recorded_pressure_stop_matches_the_first_three_consecutive_breaches():
     assert len(retry["tasks"]) == 5 and set(retry["tasks"].values()) == {"success"}
 
 
-def test_block_invalid_pairs_and_unrelated_assets_before_publication(pipeline):
+def test_block_invalid_pairs_and_unrelated_assets_before_publication():
     key = "demo-1234567890"
     asset = key + "-router"
     snapshots = [

@@ -8,10 +8,9 @@ from contextlib import closing
 from hashlib import sha256
 from time import monotonic, sleep
 
-from demo_cluster import PROCESSING, get, kubectl
-from rpki_demo import RUNS, SOURCE, dedicated_cluster, minio
-
 from infra.airflow.show_rpki import DB, selected_run
+from infra.k8s.scripts.cluster import PROCESSING, RUNS, dedicated_cluster, get, kubectl, minio
+from infra.k8s.scripts.rpki_demo import SOURCE
 from lake.client import s3_client
 
 NS = ("-n", "cs-infra")

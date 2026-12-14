@@ -3,11 +3,11 @@ from pathlib import Path
 
 import pytest
 
-from workloads.ris_reference import decode_attribute, extract, occurrence_projection
+from experiments.ris.reference import decode_attribute, extract, occurrence_projection
 
 
 def accounting_fixture(excluded=False):
-    from schemas.ris import RisReference
+    from experiments.ris.schema import RisReference
     from schemas.temporal.provenance import SourceManifest
     from tests.unit.test_ris import reference
 
@@ -53,7 +53,7 @@ def accounting_fixture(excluded=False):
 
 @pytest.mark.parametrize("excluded", [False, True])
 def test_committed_accounting_retry_and_conflict(tmp_path, excluded):
-    from lake.ris import EventStore, publish_accounting, read_accounting
+    from experiments.ris.storage import EventStore, publish_accounting, read_accounting
 
     source, summary, exclusions = accounting_fixture(excluded)
     store = EventStore(root=tmp_path)
@@ -66,7 +66,7 @@ def test_committed_accounting_retry_and_conflict(tmp_path, excluded):
 
 @pytest.mark.parametrize("damage", ["absent", "corrupt", "missing_source", "wrong_source"])
 def test_missing_corrupt_sidecars_fail_closed(tmp_path, damage):
-    from lake.ris import EventStore, publish_accounting, read_accounting
+    from experiments.ris.storage import EventStore, publish_accounting, read_accounting
 
     source, summary, exclusions = accounting_fixture(True)
     store = EventStore(root=tmp_path)
@@ -88,7 +88,7 @@ def test_missing_corrupt_sidecars_fail_closed(tmp_path, damage):
 
 
 def test_window_requires_accounting_and_fixed_inventory(tmp_path):
-    from lake.ris import EventStore, publish_accounting, publish_window, read_window
+    from experiments.ris.storage import EventStore, publish_accounting, publish_window, read_window
 
     source, summary, exclusions = accounting_fixture()
     store = EventStore(root=tmp_path)
@@ -118,7 +118,7 @@ def test_window_requires_accounting_and_fixed_inventory(tmp_path):
     ],
 )
 def test_accounting_rejects_invalid_completion(tmp_path, field, value):
-    from lake.ris import EventStore, publish_accounting
+    from experiments.ris.storage import EventStore, publish_accounting
 
     source, summary, exclusions = accounting_fixture()
     with pytest.raises(ValueError):
@@ -128,9 +128,13 @@ def test_accounting_rejects_invalid_completion(tmp_path, field, value):
 def test_independent_reference_has_no_production_imports():
     import ast
 
-    tree = ast.parse(Path("src/workloads/ris_reference.py").read_text())
-    modules = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
-    assert all(not name.startswith(("processing", "schemas", "mrtparse")) for name in modules)
+    tree = ast.parse(Path("src/experiments/ris/reference.py").read_text())
+    forbidden = ("processing", "schemas", "mrtparse", "experiments")
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom):
+            assert node.level == 0 and not node.module.startswith(forbidden)
+        if isinstance(node, ast.Import):
+            assert all(not alias.name.startswith(forbidden) for alias in node.names)
 
 
 def test_pathlimit_is_frozen_opaque_not_invented_semantics():
@@ -143,7 +147,7 @@ def test_pathlimit_is_frozen_opaque_not_invented_semantics():
 
 
 def test_expanded_service_caps_require_explicit_approval():
-    from benchmarks.ris_service import approve_execution
+    from experiments.ris.service import approve_execution
 
     policy = json.loads(Path("workloads/results/phase18-closure/execution-policy.json").read_text())
     original = {key: value for key, value in policy.items() if key != "three_archive_attempt"}
@@ -173,7 +177,7 @@ def test_expanded_service_caps_require_explicit_approval():
 
 @pytest.mark.parametrize("version", ["ris-1.0", "ris-1.1"])
 def test_legacy_physical_paths_keep_supported_versions(tmp_path, version):
-    from lake.ris import EventStore
+    from experiments.ris.storage import EventStore
 
     store = EventStore(root=tmp_path)
     commit = dict(
@@ -188,7 +192,7 @@ def test_legacy_physical_paths_keep_supported_versions(tmp_path, version):
 
 
 def test_spark4_progress_uses_json_not_python_offset_repr():
-    from benchmarks.ris_service import kafka_offsets, progress_snapshot
+    from experiments.ris.service import kafka_offsets, progress_snapshot
 
     topic = "temporal.ris.source.v1.owned"
 

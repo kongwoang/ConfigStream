@@ -5,8 +5,8 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
+from experiments.ris.oracle import build, reuse_verified, window_ledger
 from schemas.temporal.provenance import Artifact
-from workloads.ris_oracle import build, reuse_verified, window_ledger
 
 
 def test_cross_archive_repeats_are_not_per_file_sum(tmp_path):

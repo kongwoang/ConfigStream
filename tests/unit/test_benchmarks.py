@@ -2,9 +2,14 @@ import json
 
 import pytest
 
-from benchmarks.main import BenchmarkConfig
-from benchmarks.metrics import consumed_offsets, lag, logical_config_bytes, summarize_progress
-from benchmarks.report import build_report, resource_summary
+from experiments.benchmarks.main import BenchmarkConfig
+from experiments.benchmarks.metrics import (
+    consumed_offsets,
+    lag,
+    logical_config_bytes,
+    summarize_progress,
+)
+from experiments.benchmarks.report import build_report, resource_summary
 
 
 @pytest.mark.parametrize(

@@ -10,7 +10,7 @@ from pathlib import Path
 from time import sleep, time
 from uuid import uuid4
 
-from bootstrap import (
+from infra.k8s.platform.bootstrap import (
     IMAGE_CACHE,
     LIMA_HOME,
     PRIVATE,

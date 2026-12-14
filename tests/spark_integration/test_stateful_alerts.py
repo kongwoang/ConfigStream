@@ -12,13 +12,13 @@ import pytest
 from confluent_kafka import Consumer, TopicPartition
 from confluent_kafka.admin import AdminClient, OffsetSpec
 
+from generator.invalid import publish_invalid_records
+from generator.stateful import demo_history
 from messaging.config import KafkaConfig
 from messaging.kafka_producer import KafkaProducer
 from processing import process_snapshot_pair
 from processing.rules import evaluate_rules, load_rules
 from schemas import Alert, ConfigSnapshot
-from scripts.kafka_invalid_demo import publish_invalid_records
-from scripts.kafka_stateful_demo import demo_history
 
 pytestmark = pytest.mark.spark_integration
 

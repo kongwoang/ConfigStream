@@ -18,6 +18,61 @@ ORACLE = Path("workloads/results/milestone/rpki-oracle.json")
 MART = "iceberg.lab.rpki_daily"
 
 
+def build(lake, directory, result):
+    """Task 2. Attach the Spark files, verify the SQL mart, then save the dashboard data."""
+    spark, seed = result["spark"], result["seed"]
+    pending = seed["messages"]
+    batches = []
+    for batch in spark["batches"]:
+        pending -= batch["messages"]
+        batches.append({**batch, "pending": pending})
+    if pending != 0:
+        raise ValueError("Unaccounted Kafka messages")
+
+    metadata = iceberg(lake)
+
+    def inspect(output, endpoint):
+        return verify_mart(output, endpoint, lake, metadata, spark)
+
+    report = run(directory, inspect)
+    report.update(
+        verified_at=datetime.now(UTC).isoformat(),
+        messages=seed["messages"],
+        retries=seed["retries"],
+        silver=spark["silver"],
+        gold=spark["gold"],
+        limit=result["limit"],
+        batches=batches,
+        spark_seconds=spark["seconds"],
+    )
+    if dag_run := os.environ.get("AIRFLOW_CTX_DAG_RUN_ID"):
+        report["airflow_run"] = dag_run
+    (directory / "mart.json").write_text(json.dumps(report, indent=2) + "\n")
+    (directory / "metadata.json").write_text(json.dumps(metadata))
+    return report
+
+
+def verify_mart(output, endpoint, lake, metadata, spark):
+    def sql(statement):
+        return query(endpoint, statement)[1]
+
+    register(sql, lake, metadata)
+    for layer, metric in (("bronze", "offsets"), ("silver", "silver"), ("gold", "gold")):
+        if sql(f"SELECT count(*) FROM iceberg.lab.{layer}") != [[spark[metric]]]:
+            raise ValueError(f"Iceberg {layer} count disagrees with Spark")
+
+    passed = dbt_build(output, endpoint, "rpki", minimum=5)
+    query_id, rows = query(endpoint, f"SELECT * FROM {MART} ORDER BY day_id")
+    fields = ("day", "active", "added", "removed")
+    daily = [dict(zip(fields, row, strict=True)) for row in rows]
+    if (
+        daily != json.loads(ORACLE.read_text())
+        or sum(d["active"] for d in daily) != spark["silver"]
+    ):
+        raise ValueError("Trino and SQLite daily balances disagree")
+    return dict(query_id=query_id, tests=passed, daily=daily, rollback=rollback(sql, rows))
+
+
 def iceberg(lake):
     """Attach immutable Spark files without copying 5M records to the host."""
     catalog = create_catalog(lake)
@@ -59,50 +114,3 @@ def rollback(sql, rows):
     if sql(f"SELECT * FROM {scratch} ORDER BY day_id") != rows:
         raise ValueError("Rollback did not restore daily values")
     return [len(rows), len(rows) + 1, len(rows)]
-
-
-def build(lake, directory, result):
-    spark = result["spark"]
-    seed = result["seed"]
-    metadata = iceberg(lake)
-
-    def inspect(output, endpoint):
-        def sql(statement):
-            return query(endpoint, statement)[1]
-
-        register(sql, lake, metadata)
-        counts = [sql(f"SELECT count(*) FROM iceberg.lab.{name}")[0][0] for name in metadata]
-        if counts != [spark["offsets"], spark["silver"], spark["gold"]]:
-            raise ValueError("Iceberg counts disagree with Spark")
-        passed = dbt_build(output, endpoint, "rpki", minimum=5)
-        query_id, rows = query(endpoint, f"SELECT * FROM {MART} ORDER BY day_id")
-        daily = [dict(zip(("day", "active", "added", "removed"), row, strict=True)) for row in rows]
-        if (
-            daily != json.loads(ORACLE.read_text())
-            or sum(d["active"] for d in daily) != spark["silver"]
-        ):
-            raise ValueError("Trino and SQLite daily balances disagree")
-        return dict(query_id=query_id, tests=passed, daily=daily, rollback=rollback(sql, rows))
-
-    report = run(directory, inspect)
-    pending = seed["messages"]
-    for batch in spark["batches"]:
-        pending -= batch["messages"]
-        batch["pending"] = pending
-    if pending != 0:
-        raise ValueError("Unaccounted Kafka messages")
-    report.update(
-        verified_at=datetime.now(UTC).isoformat(),
-        messages=seed["messages"],
-        retries=seed["retries"],
-        silver=spark["silver"],
-        gold=spark["gold"],
-        limit=result["limit"],
-        batches=spark["batches"],
-        spark_seconds=spark["seconds"],
-    )
-    if dag_run := os.environ.get("AIRFLOW_CTX_DAG_RUN_ID"):
-        report["airflow_run"] = dag_run
-    (directory / "mart.json").write_text(json.dumps(report, indent=2) + "\n")
-    (directory / "metadata.json").write_text(json.dumps(metadata))
-    return report

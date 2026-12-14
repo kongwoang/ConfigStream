@@ -5,34 +5,112 @@ import json
 import os
 import re
 import subprocess
-from contextlib import contextmanager
 from hashlib import sha256
 from pathlib import Path
 from time import time
 from uuid import uuid4
 
-from demo import dedicated_cluster, submit
-from demo_cluster import PROCESSING, get, kubectl, monitor, prepare, serving_capacity
-from safety import validate_live_campaign
-
-from infra.lakehouse.pipeline import PRIVATE, RUNS, tunnel
+from infra.k8s.scripts.cluster import (
+    PROCESSING,
+    RUNS,
+    dedicated_cluster,
+    get,
+    kubectl,
+    minio,
+    monitor,
+    prepare,
+    serving_capacity,
+)
+from infra.k8s.scripts.safety import validate_live_campaign
+from infra.k8s.scripts.submit import submit
 from lake.client import s3_client
-from lake.config import LakeConfig
 
 SOURCE = Path("workloads/results/dataset-feasibility/rpki.json")
 
 
-@contextmanager
-def minio(run_id):
-    credentials = json.loads((PRIVATE / "demo-credentials.json").read_text())
-    with tunnel("cs-infra", "minio", 9000) as endpoint:
-        yield LakeConfig(
-            credentials["MINIO_ROOT_USER"],
-            credentials["MINIO_ROOT_PASSWORD"],
-            endpoint,
-            "cs-owned-k8s",
-            "closure-demo-" + run_id,
+def cluster(limit, load=False, *, scale=None):
+    run_id = uuid4().hex[:10]
+    drill = not load and os.getenv("RPKI_LOSE_EXECUTOR") == "true"
+    with monitor(run_id) as directory:
+        with minio(run_id) as lake:
+            stage(lake)
+        with serving_capacity(True):
+            source = prepare(run_id, rpki_limit=limit, lose_executor=drill, load=load)
+            result = (
+                load_trial(run_id, directory, scale) if load else replay(run_id, directory, drill)
+            )
+        validate_live_campaign(directory)
+        result.update(source=source, limit=limit)
+        file = directory / ("load.json" if load else "rpki.json")
+        file.write_text(json.dumps(result, indent=2))
+    if load:
+        return
+    seed, spark = result["seed"], result["spark"]
+    print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
+    print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
+    print(run_id)  # BashOperator returns the last line through XCom.
+
+
+def replay(run_id, directory, drill):
+    """Task 1. Seed Kafka, write all three layers, then reconcile the replay."""
+    seed = submit(run_id, directory, "seed", "kafka")
+    backlog(directory, seed["messages"])
+    try:
+        spark = submit(
+            run_id,
+            directory,
+            "stream",
+            "rpki",
+            observe=lambda: observe(directory, run_id, seed["messages"], drill),
         )
+        if seed["rows"] != spark["silver"] or seed["messages"] != spark["offsets"]:
+            raise ValueError("RPKI replay lost records")
+    except BaseException:
+        backlog(directory, None)
+        raise
+    backlog(directory, 0)
+    result = dict(seed=seed, spark=spark)
+    if drill:
+        lost = json.loads((directory / "lost-executor.json").read_text())
+        replacements = [p for p in spark["executors"] if p != lost["pod"]]
+        if len(replacements) != 1:
+            raise RuntimeError("Expected one replacement executor")
+        result["recovery"] = dict(lost=lost, replacement=replacements[0])
+    return result
+
+
+def mart(run_id):
+    from infra.lakehouse.rpki import build
+
+    if not re.fullmatch("[a-f0-9]{10}", run_id):
+        raise ValueError("Invalid run ID")
+    directory = RUNS / f"demo-{run_id}"
+    result = json.loads((directory / "rpki.json").read_text())
+    with minio(run_id) as lake:
+        verified = build(lake, directory, result)
+    temporary = directory / "rpki.tmp"
+    temporary.write_text(json.dumps(verified, indent=2) + "\n")
+    temporary.replace(RUNS / "rpki-run.json")
+    print(f"Run {run_id} | Trino {verified['query_id']} | {verified['tests']} dbt tests passed")
+    print("Verified 14 RPKI daily balances and published Trino mart")
+
+
+def load_trial(run_id, directory, scale):
+    """The paced producer and Bronze consumer share one streaming job."""
+    try:
+        result = submit(
+            run_id,
+            directory,
+            "stream",
+            "load",
+            observe=lambda: observe(directory, run_id, None, False),
+            scale=scale,
+        )
+        if scale and len(result["executors"]) != scale:
+            raise RuntimeError("Unexpected executor count during scaling trial")
+        return result
+    finally:
+        backlog(directory, None)
 
 
 def stage(lake):
@@ -90,83 +168,8 @@ def observe(directory, run_id, total, drill):
     if drill:
         interrupt_executor(run_id, directory)
     read = re.findall(r"^RPKI_READ (\d+)$", log, re.MULTILINE)
-    backlog(directory, total - int(read[-1]) if read else total)
-
-
-def cluster(limit, load=False, *, scale=None):
-    drill = not load and os.getenv("RPKI_LOSE_EXECUTOR") == "true"
-    run_id = uuid4().hex[:10]
-    versions = json.loads(Path("infra/k8s/versions.json").read_text())
-    image = "configstream-k8s:" + versions["accepted_application_source_sha"]
-    with monitor(run_id) as directory:
-        with minio(run_id) as lake:
-            stage(lake)
-        with serving_capacity(True):
-            source = prepare(run_id, 1, rpki_limit=limit, lose_executor=drill, load=load)
-            if load:
-                try:
-                    result = submit(
-                        run_id,
-                        image,
-                        directory,
-                        "stream",
-                        "load",
-                        observe=lambda: observe(directory, run_id, None, False),
-                        scale=scale,
-                    )
-                    validate_live_campaign(directory)
-                    if scale and len(result["executors"]) != scale:
-                        raise RuntimeError("Unexpected executor count during scaling trial")
-                    result.update(source=source, limit=limit)
-                    (directory / "load.json").write_text(json.dumps(result, indent=2))
-                finally:
-                    backlog(directory, None)
-                return
-            seed = submit(run_id, image, directory, "seed", "kafka")
-            backlog(directory, seed["messages"])
-            try:
-                spark = submit(
-                    run_id,
-                    image,
-                    directory,
-                    "stream",
-                    "rpki",
-                    observe=lambda: observe(directory, run_id, seed["messages"], drill),
-                )
-            except BaseException:
-                backlog(directory, None)
-                raise
-            backlog(directory, 0)
-        validate_live_campaign(directory)
-        if seed["rows"] != spark["silver"] or seed["messages"] != spark["offsets"]:
-            raise ValueError("RPKI replay lost records")
-        result = dict(limit=limit, source=source, seed=seed, spark=spark)
-        if drill:
-            lost = json.loads((directory / "lost-executor.json").read_text())
-            replacements = [p for p in spark["executors"] if p != lost["pod"]]
-            if len(replacements) != 1:
-                raise RuntimeError("Expected one replacement executor")
-            result["recovery"] = dict(lost=lost, replacement=replacements[0])
-        (directory / "rpki.json").write_text(json.dumps(result, indent=2))
-    print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
-    print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
-    print(run_id)  # BashOperator returns the last line through XCom.
-
-
-def mart(run_id):
-    from infra.lakehouse.rpki import build
-
-    if not re.fullmatch("[a-f0-9]{10}", run_id):
-        raise ValueError("Invalid run ID")
-    directory = RUNS / f"demo-{run_id}"
-    result = json.loads((directory / "rpki.json").read_text())
-    with minio(run_id) as lake:
-        verified = build(lake, directory, result)
-    temporary = directory / "rpki.tmp"
-    temporary.write_text(json.dumps(verified, indent=2) + "\n")
-    temporary.replace(RUNS / "rpki-run.json")
-    print(f"Run {run_id} | Trino {verified['query_id']} | {verified['tests']} dbt tests passed")
-    print("Verified 14 RPKI daily balances and published Trino mart")
+    if read:
+        backlog(directory, total - int(read[-1]))
 
 
 if __name__ == "__main__":
@@ -178,11 +181,8 @@ if __name__ == "__main__":
     mode.add_argument("--scale", type=int, choices=(1, 2), help="Executors for 800 msg/s bursts")
     args = parser.parse_args()
     dedicated_cluster()
-    if args.scale:
-        cluster(args.limit or 2000, load=True, scale=args.scale)
-    elif args.load:
-        cluster(args.limit or 500, load=True)
-    elif args.mart:
+    if args.mart:
         mart(args.mart)
     else:
-        cluster(args.limit or 500)
+        limit = args.limit or (2000 if args.scale else 500)
+        cluster(limit, load=args.load or bool(args.scale), scale=args.scale)

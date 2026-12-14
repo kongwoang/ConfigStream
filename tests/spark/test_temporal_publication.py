@@ -14,7 +14,7 @@ from spark.streaming.sinks.lake import read_committed
 
 @pytest.mark.parametrize("failure", ["before_output", "before_manifest"])
 def test_legacy_publication_failure_boundaries_unchanged(tmp_path, monkeypatch, failure):
-    from scripts.kafka_stateful_demo import demo_history
+    from generator.stateful import demo_history
     from spark.streaming.sinks import lake as legacy
     from spark.streaming.stateful import OUTPUT_SCHEMA
 

@@ -2,10 +2,10 @@ import pytest
 
 from analytics.config import AnalyticsConfig
 from analytics.jobs import asset_summary, change_frequency, diff_magnitude, fleet_activity
+from experiments.replay.observed import load_dataset
 from processing.diff import process_snapshot_pair
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
-from workloads.observed import load_dataset
 
 
 @pytest.fixture(scope="module")

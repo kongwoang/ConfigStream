@@ -9,13 +9,13 @@ import pytest
 from confluent_kafka import Consumer, TopicPartition
 from confluent_kafka.admin import AdminClient, OffsetSpec
 
+from generator.invalid import publish_invalid_records
+from generator.stateful import demo_history
 from lake.client import ensure_bucket, list_commits, s3_client
 from lake.config import LakeConfig
 from messaging.config import KafkaConfig
 from messaging.kafka_producer import KafkaProducer
 from schemas import Alert, ConfigSnapshot
-from scripts.kafka_invalid_demo import publish_invalid_records
-from scripts.kafka_stateful_demo import demo_history
 from search.client import create_client, initialize_indices
 from search.config import KINDS, SearchConfig
 from search.queries import aggregate, query_documents

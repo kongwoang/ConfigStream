@@ -63,7 +63,7 @@ def inspect_layers(lake, mart):
 
 
 def main():
-    from rpki_demo import RUNS, dedicated_cluster, minio
+    from infra.k8s.scripts.cluster import RUNS, dedicated_cluster, minio
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Read Spark output while SQL runs")

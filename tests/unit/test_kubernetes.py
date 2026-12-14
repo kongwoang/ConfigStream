@@ -7,6 +7,10 @@ from unittest.mock import Mock
 import pytest
 import yaml
 
+from infra.k8s.platform import bootstrap, build
+from infra.k8s.scripts import safety
+from infra.k8s.scripts.safety import active_owned_names
+from infra.monitor.observe import quantity
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 
@@ -14,8 +18,6 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_build_stages_archive_in_fresh_directory(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    import build
 
     guest = Mock(side_effect=["/tmp/configstream-source-revision.unique\n", ""])
     command = Mock()
@@ -112,7 +114,6 @@ def test_spark_rbac_is_namespaced_and_has_no_secrets_access():
 
 
 def test_allocated_growth_guard_fails_closed(monkeypatch, tmp_path):
-    from infra.k8s.scripts import bootstrap
 
     monkeypatch.setenv("LIMA_HOME", str(tmp_path))
     monkeypatch.setattr(bootstrap, "allocated_bytes", lambda path: 16 * 1024**3)
@@ -128,7 +129,6 @@ def test_allocated_growth_guard_fails_closed(monkeypatch, tmp_path):
 
 
 def test_missing_guest_sampling_fails_closed(monkeypatch, tmp_path):
-    from infra.k8s.scripts import bootstrap
 
     monkeypatch.setenv("LIMA_HOME", str(tmp_path))
     monkeypatch.setattr(bootstrap, "allocated_bytes", lambda path: 0)
@@ -145,9 +145,7 @@ def test_missing_guest_sampling_fails_closed(monkeypatch, tmp_path):
 @pytest.mark.parametrize(
     "value,expected", [("512Mi", 536870912), ("200m", 0.2), ("1000n", 0.000001)]
 )
-def test_kubernetes_usage_units(monkeypatch, value, expected):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from observe import quantity
+def test_kubernetes_usage_units(value, expected):
 
     assert quantity(value) == pytest.approx(expected)
 
@@ -156,9 +154,6 @@ def test_kubernetes_usage_units(monkeypatch, value, expected):
 def test_closure_campaign_fails_closed_without_fresh_authorization(monkeypatch, tmp_path, state):
     import json
     from time import time
-
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    import safety
 
     monkeypatch.setattr(safety, "CAMPAIGNS", tmp_path / "authorized")
     directory = tmp_path / ("outside" if state == "outside" else "authorized/run")
@@ -179,9 +174,7 @@ def test_closure_campaign_fails_closed_without_fresh_authorization(monkeypatch, 
         safety.validate_live_campaign(directory)
 
 
-def test_safety_stop_preserves_completed_pod_evidence(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from safety import active_owned_names
+def test_safety_stop_preserves_completed_pod_evidence():
 
     items = [
         {"metadata": {"name": phase}, "status": {"phase": phase}}
@@ -190,9 +183,7 @@ def test_safety_stop_preserves_completed_pod_evidence(monkeypatch):
     assert active_owned_names("pods", items) == ["Pending", "Running", "Unknown"]
 
 
-def test_safety_stop_preserves_completed_job_evidence(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from safety import active_owned_names
+def test_safety_stop_preserves_completed_job_evidence():
 
     assert active_owned_names(
         "jobs",

@@ -1,19 +1,17 @@
 """Prove that equal row counts can conceal a broken change. No search writes."""
 
 import json
-import os
 import re
 from subprocess import CalledProcessError
 from uuid import uuid4
 
-from infra.lakehouse.pipeline import PRIVATE, RUNS, tunnel
+from infra.k8s.scripts.cluster import RUNS, dedicated_cluster, minio
 from infra.lakehouse.quality import validate
 from infra.lakehouse.tables import read_inputs, write_tables
-from lake.config import LakeConfig
 
 
 def main():
-    os.environ["KUBECONFIG"] = str(PRIVATE / "kubeconfig")
+    dedicated_cluster()
     latest = json.loads((RUNS / "demo-run.json").read_text())
     run_id = latest["run_id"]
     if not re.fullmatch("[a-f0-9]{10}", run_id):
@@ -24,15 +22,7 @@ def main():
     run = json.loads((directory / "run.json").read_text())
     output = directory / "quality-drill" / uuid4().hex
     output.mkdir(parents=True)
-    credentials = json.loads((PRIVATE / "demo-credentials.json").read_text())
-    with tunnel("cs-infra", "minio", 9000) as endpoint:
-        lake = LakeConfig(
-            credentials["MINIO_ROOT_USER"],
-            credentials["MINIO_ROOT_PASSWORD"],
-            endpoint,
-            "cs-owned-k8s",
-            f"closure-demo-{run_id}",
-        )
+    with minio(run_id) as lake:
         frames = read_inputs(lake, run["stages"][-1])
         diffs = frames["diffs"]
         column = diffs.schema.get_field_index("new_snapshot_id")

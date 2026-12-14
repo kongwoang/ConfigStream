@@ -6,15 +6,15 @@ from pathlib import Path
 
 import pytest
 
-from workloads.observed import GitSource, extract
+from experiments.replay.observed import GitSource, extract
 
 
 @pytest.fixture
 def rpki_fixture(tmp_path):
     import lzma
 
-    from workloads.rpki_main import catalog
-    from workloads.rpki_oracle import run_oracle
+    from experiments.rpki.oracle import run_oracle
+    from experiments.rpki.reference import catalog
 
     cache = tmp_path / "rpki-input"
     cache.mkdir()
@@ -89,7 +89,7 @@ def observed_fixture(tmp_path):
 
 @pytest.fixture
 def terraform_fixture(tmp_path):
-    from workloads.terrads_history import TerraformSource, terraform_rejection
+    from experiments.terrads.history import TerraformSource, terraform_rejection
 
     repository = tmp_path / "terraform"
     repository.mkdir()

@@ -47,6 +47,10 @@ class KafkaProducer:
             topic = self.config.snapshots_topic
         value = serialize_record(record).encode("utf-8")
         key = record.asset_id.encode("utf-8")
+        self.publish_bytes(topic, key, value)
+
+    def publish_bytes(self, topic: str, key: bytes, value: bytes) -> None:
+        """Enqueue an encoded message with the same delivery checks for every dataset."""
         deadline = monotonic() + self.config.enqueue_timeout_seconds
         try:
             self._client.poll(0)

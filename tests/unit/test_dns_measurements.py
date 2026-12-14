@@ -3,11 +3,11 @@ from datetime import date
 
 import pytest
 
-from processing.dns import normalize_row, qualify_pair, read_source
-from schemas.dns import CANONICAL, COUNTING, PARSER, DnsReference
+from experiments.dns.oracle import build, reference_row
+from experiments.dns.schema import CANONICAL, COUNTING, PARSER, DnsReference
+from experiments.dns.source import normalize_row, qualify_pair, read_source
 from schemas.temporal.provenance import Artifact, SourceManifest
 from schemas.temporal.records import DnsMeasurement, Envelope
-from workloads.dns_oracle import build, reference_row
 
 
 def owned_source(tmp_path):
@@ -125,7 +125,7 @@ def test_independent_group_oracle_owned(tmp_path):
 def test_dns_source_offset_representations():
     import json
 
-    from messaging.dns import source_offsets
+    from experiments.dns.kafka import source_offsets
 
     topic = "temporal.dns.source.v1.owned"
     encoded = {topic: {"0": 32, "1": 0}}

@@ -4,14 +4,14 @@ from hashlib import sha256
 
 import pytest
 
-from lake.rpki import PHYSICAL_REGISTRY, LocalStore, safe_key, validated_paths
+from experiments.rpki.kafka import publish_source
+from experiments.rpki.oracle import independent_member_id, run_oracle
+from experiments.rpki.reference import catalog
+from experiments.rpki.schema import DayReference, parse_chunk
+from experiments.rpki.source import source_chunks
+from experiments.rpki.storage import PHYSICAL_REGISTRY, LocalStore, safe_key, validated_paths
 from messaging.config import KafkaConfig
-from messaging.rpki import publish_source
-from schemas.rpki import DayReference, parse_chunk
 from schemas.temporal.records import Authorization
-from workloads.rpki_main import catalog
-from workloads.rpki_oracle import independent_member_id, run_oracle
-from workloads.rpki_source import source_chunks
 
 
 def test_owned_oracle_exact_sets_and_reconstruction(rpki_fixture):
@@ -231,8 +231,8 @@ def test_catalog_day_identity_binding(rpki_fixture):
 
 
 def test_equal_archive_bytes_on_different_dates_are_distinct_observations(rpki_fixture):
-    from schemas.rpki import row_identity
-    from workloads.rpki_reference import day_reference
+    from experiments.rpki.reference import day_reference
+    from experiments.rpki.schema import row_identity
 
     _, selection, _, summary, references = rpki_fixture
     first = next(iter(references.values()))
@@ -244,7 +244,7 @@ def test_equal_archive_bytes_on_different_dates_are_distinct_observations(rpki_f
 
 
 def test_source_row_identity_independent_vector(rpki_fixture):
-    from schemas.rpki import row_identity
+    from experiments.rpki.schema import row_identity
 
     reference = next(iter(rpki_fixture[4].values()))
     policy = sha256(
@@ -271,8 +271,8 @@ def test_source_row_identity_independent_vector(rpki_fixture):
 def test_resource_tree_accounting_is_bounded_to_run(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from workloads import rpki_resources
-    from workloads.rpki_resources import ResourceSampler, directory_bytes, tree_rss
+    from experiments.benchmarks import resources as rpki_resources
+    from experiments.benchmarks.resources import ResourceSampler, directory_bytes, tree_rss
 
     assert tree_rss("1 0 10\n2 1 20\n3 2 30\n4 0 99", 1) == 60 * 1024
     assert tree_rss("1 0 10\n2 1 20", 99) is None
@@ -303,7 +303,7 @@ def test_resource_tree_accounting_is_bounded_to_run(tmp_path, monkeypatch):
 def test_missing_process_tree_sampling_fails_closed(tmp_path, monkeypatch, table):
     from types import SimpleNamespace
 
-    from workloads import rpki_resources
+    from experiments.benchmarks import resources as rpki_resources
 
     cancelled = []
     sampler = rpki_resources.ResourceSampler(
@@ -321,7 +321,7 @@ def test_missing_process_tree_sampling_fails_closed(tmp_path, monkeypatch, table
     "topic", ["config.snapshots", "arbitrary", "temporal.rpki.fixture.not-a-uuid"]
 )
 def test_unregistered_rpki_topics_fail_closed(topic):
-    from schemas.rpki import validate_topic
+    from experiments.rpki.schema import validate_topic
 
     with pytest.raises(ValueError):
         validate_topic(topic)
@@ -339,7 +339,7 @@ def test_unregistered_rpki_topics_fail_closed(topic):
 def test_verified_corrupt_csv_is_rejected(rpki_fixture, tmp_path, row):
     import lzma
 
-    from workloads.rpki_reference import day_reference
+    from experiments.rpki.reference import day_reference
 
     _, selection, _, summary, _ = rpki_fixture
     data = b"URI,ASN,IP Prefix,Max Length,Not Before,Not After\n" + row

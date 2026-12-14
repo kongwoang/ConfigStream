@@ -1,21 +1,14 @@
 import sqlite3
 from contextlib import closing
-from pathlib import Path
 
 import pytest
 
-
-@pytest.fixture
-def scripts(monkeypatch):
-    monkeypatch.syspath_prepend(str(Path("infra/k8s/scripts").resolve()))
-    import rpki_demo
-    import rpki_restart
-
-    return rpki_demo, rpki_restart
+from infra.k8s.scripts import rpki_demo as demo
+from infra.k8s.scripts import rpki_restart as drill
+from infra.k8s.scripts.submit import spark_config
 
 
-def test_executor_drill_only_interrupts_the_first_attempt_once(scripts, monkeypatch, tmp_path):
-    demo, _ = scripts
+def test_executor_drill_only_interrupts_the_first_attempt_once(monkeypatch, tmp_path):
     pod = {"metadata": {"name": "executor-1", "uid": "first"}, "status": {"phase": "Running"}}
     calls = []
     log = "RPKI_BRONZE_ATTEMPT 1"
@@ -44,8 +37,7 @@ def test_executor_drill_only_interrupts_the_first_attempt_once(scripts, monkeypa
     ]
 
 
-def test_restart_refuses_concurrent_jobs(scripts, monkeypatch, tmp_path):
-    _, drill = scripts
+def test_restart_refuses_concurrent_jobs(monkeypatch, tmp_path):
     db = tmp_path / "airflow.db"
     with closing(sqlite3.connect(db)) as conn:
         conn.executescript("CREATE TABLE dag_run(state); INSERT INTO dag_run VALUES ('queued');")
@@ -61,7 +53,7 @@ def test_restart_refuses_concurrent_jobs(scripts, monkeypatch, tmp_path):
     drill.ensure_idle(db)
 
 
-def test_trino_pod_is_removed_if_verification_fails(scripts, tmp_path, monkeypatch):
+def test_trino_pod_is_removed_if_verification_fails(tmp_path, monkeypatch):
     from infra.trino import cluster
 
     calls = []
@@ -84,18 +76,12 @@ def test_trino_pod_is_removed_if_verification_fails(scripts, tmp_path, monkeypat
     )
 
 
-def test_only_scale_trials_use_the_smaller_pod_budget(scripts):
-    from types import SimpleNamespace
-
-    from submit import spark_config
-
-    args = SimpleNamespace(image="fixture", run_id="test", mode="stream", demo_code="cs-demo-test")
-    normal = spark_config(args)
+def test_only_scale_trials_use_the_smaller_pod_budget():
+    normal = spark_config("abc123def0", "stream")
     assert normal["spark.executor.memoryOverhead"] == "512m"
     assert "spark.kubernetes.driverEnv.RPKI_SCALE" not in normal
     for count in (1, 2):
-        args.scale = count
-        conf = spark_config(args)
+        conf = spark_config("abc123def0", "stream", scale=count)
         assert conf["spark.executor.instances"] == str(count)
         assert conf["spark.kubernetes.driverEnv.RPKI_SCALE"] == str(count)
         assert conf["spark.executor.cores"] == "1"
@@ -125,3 +111,25 @@ def test_minio_startup_retry_is_bounded_and_only_for_connection_errors(monkeypat
     with pytest.raises(PermissionError):
         wait_for_lake("demo")
     assert check.call_count == 7
+
+
+def test_replay_reconciles_the_seed_before_publication(monkeypatch, tmp_path):
+    calls = []
+    offsets = 4
+
+    def submit(run_id, directory, mode, stage, **kwargs):
+        calls.append((mode, stage))
+        if mode == "seed":
+            return {"messages": 4, "rows": 3}
+        return {"offsets": offsets, "silver": 3}
+
+    progress = []
+    monkeypatch.setattr(demo, "submit", submit)
+    monkeypatch.setattr(demo, "backlog", lambda directory, pending: progress.append(pending))
+    demo.replay("abc123def0", tmp_path, drill=False)
+    assert calls == [("seed", "kafka"), ("stream", "rpki")]
+    assert progress == [4, 0]
+    offsets = 3
+    with pytest.raises(ValueError, match="lost records"):
+        demo.replay("abc123def0", tmp_path, drill=False)
+    assert progress[-2:] == [4, None]

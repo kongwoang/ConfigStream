@@ -12,10 +12,10 @@ from confluent_kafka.admin import AdminClient, OffsetSpec
 from pyspark.sql import DataFrame
 
 from generator.engine import WorkloadGenerator
+from generator.invalid import publish_invalid_records
 from generator.main import publish_workload
 from messaging.config import KafkaConfig
 from messaging.kafka_producer import KafkaProducer
-from scripts.kafka_invalid_demo import publish_invalid_records
 from spark.common.config import SNAPSHOTS_TOPIC, SparkConfig
 from spark.common.runtime import create_session
 from spark.streaming.kafka_source import read_snapshots

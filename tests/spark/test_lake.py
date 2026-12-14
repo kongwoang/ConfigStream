@@ -5,11 +5,11 @@ from uuid import uuid4
 import pytest
 from pyspark.sql import functions as functions
 
+from generator.stateful import demo_history
 from lake.config import LakeConfig
 from messaging.serialization import serialize_record
 from processing import normalize_snapshot, process_snapshot_pair
 from processing.rules import evaluate_rules, load_rules
-from scripts.kafka_stateful_demo import demo_history
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 from spark.streaming.parser import parse_records

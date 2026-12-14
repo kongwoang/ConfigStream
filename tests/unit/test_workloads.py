@@ -5,9 +5,9 @@ from dataclasses import replace
 
 import pytest
 
+from experiments.replay.corpus import Source, checksum, import_archive, load_baselines, skip_reason
+from experiments.replay.history import History, WorkloadConfig, mutate
 from processing.diff import process_snapshot_pair
-from workloads.corpus import Source, checksum, import_archive, load_baselines, skip_reason
-from workloads.history import History, WorkloadConfig, mutate
 
 
 @pytest.fixture

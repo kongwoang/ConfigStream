@@ -43,7 +43,7 @@ After success, use `make rpki-show` to compare the verified result with the dash
         env={
             "LIMIT": "{{ params.limit }}",
             "RPKI_LOSE_EXECUTOR": "{{ params.lose_executor | lower }}",
-            "PYTHONPATH": "infra/k8s/scripts:src",
+            "PYTHONPATH": "src",
         },
     )
     publish = BashOperator(
@@ -52,7 +52,7 @@ After success, use `make rpki-show` to compare the verified result with the dash
         bash_command=f'.tools/lakehouse/bin/python {ENTRY} --mart "$RUN"',
         env={
             "RUN": "{{ ti.xcom_pull(task_ids='kafka_spark_k3s') }}",
-            "PYTHONPATH": "infra/k8s/scripts:src",
+            "PYTHONPATH": "src",
         },
         do_xcom_push=False,
         retries=1,

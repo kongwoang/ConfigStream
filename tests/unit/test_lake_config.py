@@ -76,7 +76,7 @@ def test_enabled_mode_has_separate_default_checkpoint() -> None:
 
 
 def test_local_credential_file_is_private_and_never_overwritten(tmp_path, monkeypatch) -> None:
-    from scripts.lake_dev_credentials import main
+    from lake.dev_credentials import main
 
     monkeypatch.chdir(tmp_path)
     main()

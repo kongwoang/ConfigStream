@@ -5,10 +5,5 @@
 !src/**
 !rules/**
 !infra/k8s/**
-!tests/unit/**
-!tests/conftest.py
-!tests/fixtures/phase16/**
-!tests/fixtures/phase17/**
-!tests/fixtures/phase12/**
 **/__pycache__
 infra/k8s/private

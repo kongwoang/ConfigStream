@@ -1,15 +1,15 @@
 import pytest
 
-from schemas.ris import EventRow
-from spark.common.config import SparkConfig
-from spark.common.runtime import create_session
-from spark.ris import (
+from experiments.ris.projection import (
     bounded_projection,
     event_schema,
     exact_projection,
     projection_digest,
     reconciliation_input,
 )
+from experiments.ris.schema import EventRow
+from spark.common.config import SparkConfig
+from spark.common.runtime import create_session
 from tests.unit.test_ris import owned_rows
 
 
@@ -103,7 +103,7 @@ def retained_fixture(session, tmp_path):
     from hashlib import sha256
     from uuid import uuid4
 
-    from lake.ris import EventStore, metadata_digest
+    from experiments.ris.storage import EventStore, metadata_digest
     from tests.unit.test_ris_closure import accounting_fixture
 
     source, summary, exclusions = accounting_fixture()
@@ -154,8 +154,8 @@ def retained_fixture(session, tmp_path):
 
 @pytest.mark.parametrize("failure", ["before_accounting", "after_accounting", "before_window"])
 def test_finalization_interrupt_retry_and_immutable_history(final_session, tmp_path, failure):
-    from benchmarks.ris_service import finalize_history
-    from lake.ris import read_window
+    from experiments.ris.service import finalize_history
+    from experiments.ris.storage import read_window
 
     arguments, commit = retained_fixture(final_session, tmp_path)
     store, query = arguments["store"], arguments["query_id"]
@@ -196,7 +196,7 @@ def test_retained_history_integrity_rejection(final_session, tmp_path, damage):
     from py4j.protocol import Py4JJavaError
     from pyspark.errors import AnalysisException
 
-    from benchmarks.ris_service import finalize_history
+    from experiments.ris.service import finalize_history
 
     arguments, commit = retained_fixture(final_session, tmp_path)
     store, query = arguments["store"], arguments["query_id"]
@@ -222,8 +222,8 @@ def test_retained_history_integrity_rejection(final_session, tmp_path, damage):
 
 
 def test_recovery_duplicate_batches_and_sidecar_corruption(final_session, tmp_path):
-    from benchmarks.ris_service import finalize_history
-    from lake.ris import metadata_digest
+    from experiments.ris.service import finalize_history
+    from experiments.ris.storage import metadata_digest
 
     arguments, commit = retained_fixture(final_session, tmp_path)
     store, query = arguments["store"], arguments["query_id"]
@@ -247,7 +247,7 @@ def test_recovery_duplicate_batches_and_sidecar_corruption(final_session, tmp_pa
 
 
 def test_cross_archive_identity_conflict_and_multiplicity(final_session):
-    from schemas.ris import RisReference
+    from experiments.ris.schema import RisReference
     from schemas.temporal.provenance import SourceManifest
 
     source, rows = owned_rows()

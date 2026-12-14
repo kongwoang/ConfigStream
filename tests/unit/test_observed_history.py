@@ -4,8 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from workloads.empirical import distribution, measure, percentile, write_report
-from workloads.observed import GitSource, ObservedHistory, extract, load_dataset, rejection
+from experiments.replay.empirical import distribution, measure, percentile, write_report
+from experiments.replay.observed import GitSource, ObservedHistory, extract, load_dataset, rejection
 
 
 @pytest.mark.parametrize(

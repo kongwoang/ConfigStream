@@ -9,9 +9,9 @@ from uuid import uuid4
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from demo import dedicated_cluster
-from rpki_demo import RUNS, SOURCE, minio
 
+from infra.k8s.scripts.cluster import RUNS, dedicated_cluster, minio
+from infra.k8s.scripts.rpki_demo import SOURCE
 from lake.client import s3_client
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session

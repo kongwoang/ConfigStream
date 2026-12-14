@@ -3,12 +3,12 @@ from uuid import uuid4
 
 import pytest
 
-from analytics.ris import event_summary, peer_activity, provenance, query_events
-from lake.ris import EventStore
-from schemas.ris import EventChunk
+from experiments.ris.projection import RisProcessor, committed_events, exact_projection
+from experiments.ris.queries import event_summary, peer_activity, provenance, query_events
+from experiments.ris.schema import EventChunk
+from experiments.ris.storage import EventStore
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
-from spark.ris import RisProcessor, committed_events, exact_projection
 from tests.unit.test_ris import owned_rows
 
 
@@ -22,7 +22,7 @@ def ris_session(tmp_path_factory):
 
 
 def inputs(session, tmp_path):
-    from spark.ris import event_schema
+    from experiments.ris.projection import event_schema
 
     reference, rows = owned_rows()
     expected = session.createDataFrame(
@@ -36,7 +36,7 @@ def inputs(session, tmp_path):
 def test_bounded_digest_preserves_independent_order(ris_session, tmp_path):
     from hashlib import sha256
 
-    from spark.ris import projection_digest, source_order_digest
+    from experiments.ris.projection import projection_digest, source_order_digest
 
     reference, rows, expected, path = inputs(ris_session, tmp_path)
     values = [row.model_dump() for row in rows]
@@ -58,7 +58,7 @@ def test_bounded_digest_preserves_independent_order(ris_session, tmp_path):
 
 
 def test_bounded_digest_rejects_skew_and_invalid_bounds(ris_session, tmp_path):
-    from spark.ris import projection_digest
+    from experiments.ris.projection import projection_digest
 
     reference, rows, expected, path = inputs(ris_session, tmp_path)
     duplicate = expected.limit(1)
@@ -125,9 +125,9 @@ def test_uncommitted_partial_and_corrupt_history(ris_session, tmp_path):
 
 @pytest.mark.parametrize("scoped", [False, True])
 def test_cross_archive_projection_and_older_retry(ris_session, tmp_path, scoped):
-    from schemas.ris import EventRow, RisReference
+    from experiments.ris.projection import event_schema
+    from experiments.ris.schema import EventRow, RisReference
     from schemas.temporal.provenance import SourceManifest
-    from spark.ris import event_schema
 
     reference, rows = owned_rows()
     raw = reference.manifest.model_dump(mode="json")
@@ -171,8 +171,8 @@ def test_cross_archive_projection_and_older_retry(ris_session, tmp_path, scoped)
 
 
 def test_completed_window_requires_physical_and_source_inventory(ris_session, tmp_path):
-    from lake.ris import publish_accounting, publish_window
-    from spark.ris import completed_events, projection_digest, source_order_digest
+    from experiments.ris.projection import completed_events, projection_digest, source_order_digest
+    from experiments.ris.storage import publish_accounting, publish_window
     from tests.unit.test_ris_closure import accounting_fixture
 
     reference, rows, expected, path = inputs(ris_session, tmp_path)

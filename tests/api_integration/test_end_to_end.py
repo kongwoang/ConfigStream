@@ -12,11 +12,11 @@ from fastapi.testclient import TestClient
 
 from api.app import create_app
 from api.config import ApiConfig
+from generator.stateful import demo_history
 from lake.client import ensure_bucket, list_commits
 from lake.config import LakeConfig
 from messaging.config import KafkaConfig
 from messaging.kafka_producer import KafkaProducer
-from scripts.kafka_stateful_demo import demo_history
 from search.client import create_client, initialize_indices
 from search.config import KINDS, SearchConfig
 from search.reindex import rebuild

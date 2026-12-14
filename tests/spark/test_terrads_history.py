@@ -3,6 +3,7 @@ from dataclasses import replace
 
 from analytics.config import AnalyticsConfig
 from analytics.jobs import asset_summary, change_frequency, diff_magnitude, fleet_activity
+from experiments.replay.observed import load_dataset
 from lake.config import LakeConfig
 from messaging.serialization import serialize_record
 from processing.rules import load_rules
@@ -12,7 +13,6 @@ from spark.common.runtime import create_session
 from spark.streaming.parser import parse_records
 from spark.streaming.stateful import stateful_records
 from spark.streaming.validation import classify_records
-from workloads.observed import load_dataset
 
 
 def test_native_terraform_history_pairing_and_analytics(terraform_fixture, tmp_path):

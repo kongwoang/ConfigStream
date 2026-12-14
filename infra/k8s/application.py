@@ -1,16 +1,58 @@
-"""Owned Kubernetes demonstration adapter; semantic processing remains in ConfigStream."""
+"""K3s entry point for the RPKI pipeline and the router recovery demo."""
 
 import argparse
 import json
 import os
 import socket
-from contextlib import suppress
+from contextlib import contextmanager, suppress
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
 
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
+
+
+def run(mode):
+    config = SparkConfig.from_env()
+    if config.lake is None:
+        raise ValueError("Kubernetes demonstration requires the committed lake")
+    wait_for_lake(config.lake)
+    workload = os.getenv("CONFIGSTREAM_WORKLOAD", "router")
+    if workload == "router":
+        if mode == "seed":
+            return seed(config)
+        with spark_session(config, mode) as session:
+            if mode == "batch":
+                return batch(session, config)
+            return stream(session, config, fail=mode == "fail-stream")
+
+    from spark import rpki_job, rpki_load
+
+    if workload == "rpki" and mode == "seed":
+        return emit("kafka", **rpki_job.seed(config))
+    if workload not in {"rpki", "rpki-load"} or mode != "stream":
+        raise ValueError(f"Unsupported job: {workload}/{mode}")
+    with spark_session(config, mode) as session:
+        if workload == "rpki-load":
+            return emit("load", **rpki_load.run(session, config))
+        emit("rpki", **rpki_job.run(session, config))
+
+
+@contextmanager
+def spark_session(config, mode):
+    session = create_session(config, from_submit=True, kafka=mode != "batch")
+    try:
+        yield session
+    finally:
+        session.stop()
+        # A blocked JVM accept() can outlive the Python driver on this Lima kernel.
+        # Wake that listener after shutdown without overriding the job's exit status.
+        gateway = session.sparkContext._gateway
+        port = gateway.gateway_parameters.port
+        gateway.shutdown()
+        with suppress(OSError):
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
 
 
 def evidence_dir():
@@ -58,51 +100,11 @@ def wait_for_lake(lake):
     ensure_bucket(lake)
 
 
-def run(mode):
-    config = SparkConfig.from_env()
-    if config.lake is None:
-        raise ValueError("Kubernetes demonstration requires the committed lake")
-    wait_for_lake(config.lake)
-    rpki = os.environ.get("CONFIGSTREAM_WORKLOAD") == "rpki"
-    if rpki:
-        from spark import rpki_job
-
-        if mode == "seed":
-            return emit("kafka", **rpki_job.seed(config))
-    if mode == "seed":
-        return seed(config)
-    streaming = mode in {"stream", "fail-stream"}
-    session = create_session(config, from_submit=True, kafka=streaming)
-    try:
-        if os.getenv("CONFIGSTREAM_WORKLOAD") == "rpki-load":
-            from spark import rpki_load
-
-            return emit("load", **rpki_load.run(session, config))
-        if rpki:
-            return emit("rpki", **rpki_job.run(session, config))
-        if streaming:
-            stream(session, config, fail=mode == "fail-stream")
-        elif mode == "roles":
-            from roles import run_roles
-
-            run_roles(session, config, evidence_dir())
-        else:
-            batch(session, config, mode)
-    finally:
-        session.stop()
-        # A blocked JVM accept() can outlive the Python driver on this Lima kernel.
-        # Wake that listener after shutdown without overriding the job's exit status.
-        gateway = session.sparkContext._gateway
-        port = gateway.gateway_parameters.port
-        gateway.shutdown()
-        with suppress(OSError):
-            socket.create_connection(("127.0.0.1", port), timeout=1).close()
-
-
 def fixture_id(config):
-    # Keep the initial fixture intact. Each replay has its own device and document IDs.
-    _, demo, suffix = config.snapshots_topic.partition(".demo-")
-    return f"demo-{suffix}" if demo else "k8s-owned"
+    _, separator, suffix = config.snapshots_topic.partition(".demo-")
+    if not separator or not suffix:
+        raise ValueError("Router recovery requires an isolated demo topic")
+    return f"demo-{suffix}"
 
 
 def seed(config):
@@ -125,8 +127,8 @@ def seed(config):
         for version, content in ((1, "timeout=10\n"), (2, "timeout=20\n"))
     ]
     copies = int(os.environ.get("CONFIGSTREAM_DEMO_COPIES", "1"))
-    if not 1 <= copies <= 1000 or (copies > 1 and ".demo-" not in config.snapshots_topic):
-        raise ValueError("Duplicate load requires an isolated demo topic and 1..1000 copies")
+    if not 1 <= copies <= 1000:
+        raise ValueError("Expected 1..1000 copies")
     with KafkaProducer(KafkaConfig.from_env()) as producer:
         for _ in range(copies):
             for snapshot in (*snapshots, snapshots[0]):
@@ -143,10 +145,6 @@ def stream(session, config, *, fail):
     from spark.streaming.parser import parse_records
     from spark.streaming.validation import classify_records
 
-    if config.search is not None:
-        from search.client import initialize_indices
-
-        initialize_indices(config.search)
     raw = read_snapshots(session, config)
     classified = classify_records(parse_records(raw))
     query = start_stateful(
@@ -177,7 +175,7 @@ def interrupt_once(config, batch_id):
     raise RuntimeError("Owned commit-before-checkpoint interruption")
 
 
-def batch(session, config, mode):
+def batch(session, config):
     from spark.streaming.sinks.lake import read_committed
 
     query_id = (evidence_dir() / "query-id").read_text().strip()
@@ -223,20 +221,10 @@ def batch(session, config, mode):
         "adjacent_diffs": 1,
         "query_id": query_id,
     }
-    if ".demo-" in config.snapshots_topic:
-        raw = read_committed(session, config.lake, "raw/snapshots", query_id=query_id)
-        check_delivery(raw, config, result)
-        emit("verified", changed=pairs[0].changed, **result)
+    raw = read_committed(session, config.lake, "raw/snapshots", query_id=query_id)
+    check_delivery(raw, config, result)
+    emit("verified", changed=pairs[0].changed, **result)
     (evidence_dir() / "batch-result.json").write_text(json.dumps(result))
-    if mode == "integrity":
-        from integrity import run as check_integrity
-
-        report = check_integrity(session, config.lake, query_id)
-        (evidence_dir() / "integrity-result.json").write_text(json.dumps(report))
-    if config.search is not None:
-        from search.reindex import rebuild
-
-        rebuild(session, config.lake, config.search, query_id=query_id)
 
 
 def check_delivery(raw, config, result):
@@ -275,7 +263,5 @@ def check_delivery(raw, config, result):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "mode", choices=("seed", "stream", "fail-stream", "batch", "roles", "integrity")
-    )
+    parser.add_argument("mode", choices=("seed", "stream", "fail-stream", "batch"))
     run(parser.parse_args().mode)

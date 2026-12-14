@@ -57,14 +57,23 @@ make demo-ui
 - Open [Operations](http://127.0.0.1:13000/operations/) and select **Replay flow** to follow a router update through a driver restart.
 - Open [RPKI States](http://127.0.0.1:13000/rpki/) and select a day to see how many routing permissions appeared or disappeared.
 
-[![RPKI data flow from Kafka through the Bronze, Silver and Gold layers on MinIO to the verified Trino mart and Next.js dashboard](docs/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)
+[![RPKI data flow from Kafka through the Bronze, Silver and Gold layers on MinIO to the verified Trino mart and Next.js dashboard](docs/images/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)
 
-[Spark](src/spark/rpki_job.py) keeps every Kafka delivery in Bronze, removes retried chunks in Silver and records each permission’s active days in Gold. [Airflow](infra/airflow/dags/rpki.py) passes the run ID to the SQL task. The dashboard updates only after [Trino and dbt](infra/lakehouse/dbt/models/rpki_daily.sql) verify the daily totals.
+### Follow a replay in code
+
+| Step | Start here | What to look for |
+| --- | --- | --- |
+| 1. Schedule | [Airflow DAG](infra/airflow/dags/rpki.py) | Two tasks share one run ID through XCom. |
+| 2. Submit | [Replay](infra/k8s/scripts/rpki_demo.py) → [Spark on K3s](infra/k8s/scripts/submit.py) | `replay()` seeds Kafka and `spark_command()` builds the cluster submission. |
+| 3. Transform | [Spark job](src/spark/rpki_job.py) | Follow `run()` through `write_bronze()`, `canonical()` and `membership()`. |
+| 4. Publish | [Iceberg and Trino](infra/lakehouse/rpki.py) → [dbt SQL](infra/lakehouse/dbt/models/rpki_daily.sql) | Verify daily totals before updating the [dashboard](frontend/components/dashboard/rpki-mart.tsx). |
+
+[Local experiments](src/experiments/) and [cluster setup](infra/k8s/platform/) are separate from the replay.
 
 <details>
 <summary>Preview the dashboard</summary>
 
-![Daily additions and removals in the RPKI dashboard](docs/rpki.png)
+![Daily additions and removals in the RPKI dashboard](docs/images/rpki.png)
 
 </details>
 

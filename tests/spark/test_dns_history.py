@@ -2,15 +2,15 @@ from uuid import uuid4
 
 import pytest
 
-from lake.dns import DnsStore, read_source_completion
-from processing.dns import read_source
-from schemas.dns import DnsChunk
+from experiments.dns.history import finalize_source, read_table
+from experiments.dns.oracle import build
+from experiments.dns.projection import DnsProcessor, committed_raw
+from experiments.dns.schema import DnsChunk
+from experiments.dns.source import read_source
+from experiments.dns.storage import DnsStore, read_source_completion
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
-from spark.dns import DnsProcessor, committed_raw
-from spark.dns_history import finalize_source, read_table
 from tests.unit.test_dns_measurements import owned_source
-from workloads.dns_oracle import build
 
 
 @pytest.fixture(scope="module")
@@ -78,9 +78,9 @@ def test_independent_comparison_ledger(dns_session, tmp_path):
     import pyarrow as arrow
     import pyarrow.parquet as parquet
 
-    from analytics.dns import compare_groups
-    from spark.dns import verify_projection
-    from workloads.dns_oracle import comparison_ledger
+    from experiments.dns.oracle import comparison_ledger
+    from experiments.dns.projection import verify_projection
+    from experiments.dns.queries import compare_groups
 
     first = tmp_path / "first"
     second = tmp_path / "second"
@@ -116,9 +116,9 @@ def test_independent_comparison_ledger(dns_session, tmp_path):
 
 
 def test_group_invalid_time_remains_unknown(dns_session, tmp_path):
-    from processing.dns import normalize_row
-    from spark.dns import observed_groups, schema
-    from workloads.dns_oracle import raw_schema
+    from experiments.dns.oracle import raw_schema
+    from experiments.dns.projection import observed_groups, schema
+    from experiments.dns.source import normalize_row
 
     path, source, rows = owned_source(tmp_path)
     unknown = normalize_row(rows[0] | {"timestamp": -1}, source, 0, 0)

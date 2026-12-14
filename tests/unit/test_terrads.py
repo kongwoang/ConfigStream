@@ -6,11 +6,11 @@ import tarfile
 
 import pytest
 
-from workloads.empirical import measure
-from workloads.observed import load_dataset
-from workloads.terrads import disk_guard, file_hash, inspect_static, write_json
-from workloads.terrads_history import extract_repository, license_identity, terraform_rejection
-from workloads.terrads_sampling import estimate, normalize_url, sample
+from experiments.replay.empirical import measure
+from experiments.replay.observed import load_dataset
+from experiments.terrads.archive import disk_guard, file_hash, inspect_static, write_json
+from experiments.terrads.history import extract_repository, license_identity, terraform_rejection
+from experiments.terrads.sampling import estimate, normalize_url, sample
 
 
 @pytest.mark.parametrize(
@@ -110,7 +110,7 @@ def test_census_has_no_sampling_uncertainty():
 
 
 def test_compact_replay_keeps_metrics_without_source_bodies():
-    from workloads.terrads_main import compact_replay
+    from experiments.terrads.main import compact_replay
 
     result = {
         "status": "success",
@@ -290,7 +290,7 @@ def test_resume_identity_and_incomplete_retry(tmp_path):
 
 
 def test_ground_truth_edges_are_safe_deterministic_and_adjacent(terraform_fixture, tmp_path):
-    from workloads.terrads_evidence import save_edges
+    from experiments.terrads.evidence import save_edges
 
     snapshots, _, _ = load_dataset(terraform_fixture[0])
     first = save_edges(snapshots, tmp_path)
@@ -303,7 +303,7 @@ def test_ground_truth_edges_are_safe_deterministic_and_adjacent(terraform_fixtur
 
 
 def test_ground_truth_rejects_missing_version(terraform_fixture, tmp_path):
-    from workloads.terrads_evidence import save_edges
+    from experiments.terrads.evidence import save_edges
 
     snapshots, _, _ = load_dataset(terraform_fixture[0])
     with pytest.raises(ValueError, match="contiguous"):
@@ -311,7 +311,7 @@ def test_ground_truth_rejects_missing_version(terraform_fixture, tmp_path):
 
 
 def test_offline_unchanged_audit_only_counts_relevant_commits(terraform_fixture):
-    from workloads.terrads_evidence import unchanged_observations
+    from experiments.terrads.evidence import unchanged_observations
 
     root, source, _ = terraform_fixture
     repository = root.parents[1] / "terraform" / ".git"
@@ -323,7 +323,7 @@ def test_offline_unchanged_audit_only_counts_relevant_commits(terraform_fixture)
 
 
 def test_funnel_preserves_failed_denominator_and_units(tmp_path):
-    from workloads.terrads_evidence import save_funnel
+    from experiments.terrads.evidence import save_funnel
 
     manifest = {"strata": {"a": {"population": 20}}}
     rows = [
@@ -338,7 +338,7 @@ def test_funnel_preserves_failed_denominator_and_units(tmp_path):
 def test_comparison_plot_keeps_all_source_legends_on_canvas(tmp_path):
     from xml.etree import ElementTree
 
-    from workloads.empirical import distribution, write_distribution_plot
+    from experiments.replay.empirical import distribution, write_distribution_plot
 
     plot = tmp_path / "comparison.svg"
     write_distribution_plot(
@@ -354,7 +354,7 @@ def test_comparison_plot_keeps_all_source_legends_on_canvas(tmp_path):
 
 @pytest.mark.parametrize("corrupt", [False, True])
 def test_primary_reverification_preserves_download_evidence(tmp_path, monkeypatch, corrupt):
-    from workloads import terrads
+    from experiments.terrads import archive as terrads
 
     artifact = tmp_path / "TerraDS.sqlite"
     artifact.write_bytes(b"owned fixture database")
@@ -404,7 +404,7 @@ def test_primary_reverification_preserves_download_evidence(tmp_path, monkeypatc
 
 
 def test_unclear_repository_license_blocks_history_without_network(tmp_path, monkeypatch):
-    from workloads import terrads_history
+    from experiments.terrads import history as terrads_history
 
     identity = "a" * 40
     entry = {

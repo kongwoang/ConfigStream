@@ -4,23 +4,19 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import yaml
 
+from infra.k8s.scripts import router_demo as demo
+from infra.k8s.scripts.cluster import source_bundle
+from infra.k8s.scripts.submit import job_resources, stage_result
 from messaging.config import KafkaConfig
 from spark.common.config import SparkConfig
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.fixture
-def demo(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    import demo
-
-    return demo
-
-
 @pytest.mark.parametrize("copies", [100, 1000])
-def test_recovery_requires_same_commit_and_new_ack(demo, copies):
+def test_recovery_requires_same_commit_and_new_ack(copies):
     path = ROOT / f"workloads/results/milestone/recovery-{copies * 3}.json"
     stages = json.loads(path.read_text())["stages"]
     demo.verify(stages, copies)
@@ -33,7 +29,7 @@ def test_recovery_requires_same_commit_and_new_ack(demo, copies):
         demo.verify(stages, copies)
 
 
-def test_comparable_load_trials_use_distinct_inputs_and_identical_code(demo):
+def test_comparable_load_trials_use_distinct_inputs_and_identical_code():
     folder = ROOT / "workloads/results/milestone"
     names = ("recovery-300", "recovery-3000", "recovery-3000-repeat")
     runs = [json.loads((folder / f"{name}.json").read_text()) for name in names]
@@ -49,12 +45,12 @@ def test_comparable_load_trials_use_distinct_inputs_and_identical_code(demo):
         demo.verify(run["stages"], copies)
 
 
-def test_foreign_or_multiple_log_records_are_rejected(demo):
+def test_foreign_or_multiple_log_records_are_rejected():
     line = 'CONFIGSTREAM {"stage":"after_commit"}\n'
-    assert demo.stage_result(line, "after_commit") == {"stage": "after_commit"}
+    assert stage_result(line, "after_commit") == {"stage": "after_commit"}
     for log in ("complete", line + line):
         with pytest.raises(RuntimeError):
-            demo.stage_result(log, "after_commit")
+            stage_result(log, "after_commit")
 
 
 def test_isolated_snapshot_topic_binds_offsets():
@@ -68,27 +64,14 @@ def test_isolated_snapshot_topic_binds_offsets():
 
 
 @pytest.mark.parametrize("mode", ["seed", "fail-stream", "stream", "batch"])
-def test_isolated_job_submits_the_bundled_code(monkeypatch, mode):
-    from types import SimpleNamespace
-
-    import yaml
-
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from submit import job_resources
-
-    args = SimpleNamespace(
-        image="configstream-k8s:fixture",
-        run_id="test",
-        mode=mode,
-        demo_code="cs-demo-test",
-        environment="cs-demo-test-env",
-        search_writer=False,
-    )
-    *templates, job = job_resources(args, 900)
+def test_isolated_job_submits_the_bundled_code(mode):
+    run_id = "abc123def0"
+    *templates, job = job_resources(run_id, mode)
     launcher = job["spec"]["template"]["spec"]["containers"][0]
     command = launcher["command"]
     assert job["spec"]["backoffLimit"] == 0
-    assert job["metadata"]["labels"]["demo-run"] == "test"
+    assert job["metadata"]["labels"]["demo-run"] == run_id
+    assert launcher["envFrom"][0]["configMapRef"]["name"] == f"cs-demo-{run_id}-env"
     if mode == "seed":
         assert not templates
         assert command == ["python", "/demo/application.py", "seed"]
@@ -112,15 +95,33 @@ def test_isolated_job_submits_the_bundled_code(monkeypatch, mode):
     ]
 
 
-def test_k3s_bundle_preserves_python_imports(monkeypatch):
-    monkeypatch.syspath_prepend(str(ROOT / "infra/k8s/scripts"))
-    from demo_cluster import source_bundle
-
+def test_k3s_bundle_preserves_python_imports():
     files = source_bundle()
     with zipfile.ZipFile(io.BytesIO(files["source.zip"])) as bundle:
-        for path in ("spark/streaming/main.py", "processing/diff.py", "lake/client.py"):
+        for path in (
+            "spark/streaming/main.py",
+            "processing/diff.py",
+            "lake/client.py",
+            "spark/rpki_job.py",
+            "spark/rpki_load.py",
+        ):
             assert bundle.read(path) == (ROOT / "src" / path).read_bytes()
         assert "analytics/terrads.py" not in bundle.namelist()
+        assert not any(p.startswith("experiments/") for p in bundle.namelist())
         assert all(
             name.endswith(".py") and not name.startswith("src/") for name in bundle.namelist()
         )
+
+
+@pytest.mark.parametrize(
+    "run_id,mode,scale",
+    [
+        ("../outside", "stream", None),
+        ("abc123def0", "other", None),
+        ("abc123def0", "batch", 2),
+        ("abc123def0", "stream", 3),
+    ],
+)
+def test_invalid_submission_is_rejected(run_id, mode, scale):
+    with pytest.raises(ValueError):
+        list(job_resources(run_id, mode, scale=scale))

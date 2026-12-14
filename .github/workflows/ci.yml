@@ -45,7 +45,7 @@ jobs:
         with:
           persist-credentials: false
       - name: Validate pinned tools, Kustomize, built-in schemas and Helm
-        run: bash infra/k8s/scripts/validate.sh
+        run: bash infra/k8s/platform/validate.sh
   quality:
     name: Python 3.12 quality
     runs-on: ubuntu-24.04

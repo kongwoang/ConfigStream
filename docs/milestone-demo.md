@@ -51,13 +51,13 @@ Các liên kết trên trỏ tới lần chạy đã lưu trên máy demo. Nếu
 
 Nếu cần chạy riêng ngoài scheduler, `make rpki-demo RPKI_LIMIT=1000` gọi `airflow dags test`. Chỉ dùng một cách chạy tại một thời điểm. Trên SQLite, nhịp báo trạng thái của scheduler có thể trễ trong task dài. Kiểm tra log và pod trước khi kết luận job treo.
 
-![RPKI từ Kafka đến bảng theo ngày](rpki.png)
+![RPKI từ Kafka đến bảng theo ngày](images/rpki.png)
 
 **Đọc code theo đúng thứ tự chạy.** [DAG](../infra/airflow/dags/rpki.py) khai báo hai task và lấy mã lần chạy qua `ti.xcom_pull`. [Runner](../infra/k8s/scripts/rpki_demo.py) kiểm tra đúng VM và SHA-256 của nguồn. [submit.py](../infra/k8s/scripts/submit.py) gọi `spark-submit --deploy-mode cluster` và truyền `source.zip`. K3s chạy Kafka qua Strimzi, Spark, MinIO và [pod Trino](../infra/trino/pod.yaml). Sau Spark, [cluster.py](../infra/trino/cluster.py) mở cổng loopback đến pod rồi dọn pod sau khi kiểm tra. Airflow, PyIceberg, dbt CLI và gateway ở máy chủ. Mỗi lượt có catalog tạm, dữ liệu Iceberg ở MinIO.
 
 | Mở file và hàm | Dữ liệu đi qua bước này |
 | --- | --- |
-| [rpki_job.py · seed, run](../src/spark/rpki_job.py) và [read_snapshots](../src/spark/streaming/kafka_source.py) | 14 tệp → 5.071 gói khác nhau, tối đa 1.000 dòng/gói. Gửi lại gói đầu mỗi ngày. Bronze lưu 5.085 offset, khoá và nội dung gói. |
+| [rpki_job.py · seed, run, write_bronze](../src/spark/rpki_job.py) và [read_snapshots](../src/spark/streaming/kafka_source.py) | 14 tệp → 5.071 gói khác nhau, tối đa 1.000 dòng/gói. Gửi lại gói đầu mỗi ngày. Bronze lưu 5.085 offset, khoá và nội dung gói. |
 | [canonical](../src/spark/rpki_job.py) | Kiểm tra SHA-256 theo khoá ngày và số gói, dừng nếu xung đột. Broadcast offset đầu, tách và ép kiểu từng dòng. Silver giữ 5.062.923 quan sát. |
 | [membership](../src/spark/rpki_job.py) | Gom theo ASN, prefix và max length. Phép OR tạo lịch sử 14 bit cho 367.204 quyền. Mẫu 101 cho thấy một quyền mất rồi xuất hiện lại. |
 | [iceberg và build](../infra/lakehouse/rpki.py) → [rpki_daily.sql](../infra/lakehouse/dbt/models/rpki_daily.sql) | Đăng ký 3 lớp Parquet vào Iceberg. Trino chạy SQL dbt với `lag` để tạo bảng 14 ngày. 7.096 lượt thêm và 4.920 lượt mất qua 13 lần chuyển ngày. |
@@ -98,7 +98,7 @@ make rpki-show
 
 Sau khi cụm rảnh, mở `make monitor` và chạy `make rpki-load`. [Producer](../src/spark/rpki_load.py) lặp 100 gói thật của ngày đầu trên topic riêng. Mỗi lượt kéo dài 10 giây. Spark dùng một executor, một partition Kafka, tối đa 500 offset mỗi trigger một giây. Chờ hàng đợi về 0 giữa các lượt. Bài thử dừng ở Bronze, dashboard tiếp tục hiển thị mart đã xác minh.
 
-![Ba đỉnh tải ở mức 800 tin mỗi giây trên Grafana](rpki-paced.png)
+![Ba đỉnh tải ở mức 800 tin mỗi giây trên Grafana](images/rpki-paced.png)
 
 | Tin/giây | Tin còn chờ sau 10 giây, ba lượt | Trung vị thời gian xử lý hết |
 | ---: | --- | ---: |
@@ -124,7 +124,7 @@ make rpki-scale RPKI_EXECUTORS=1 RPKI_CAP=500
 
 Các ô là trung vị của ba lượt. [Log từng executor](../workloads/results/milestone/rpki-scale.json) ghi nhận cả hai pod đều ghi Bronze. Cả ba cấu hình đặt `minPartitions=2` để tách khoảng offset của một partition Kafka. Heap vẫn là 512 MiB cho mỗi tiến trình. Phần bộ nhớ ngoài heap dành cho driver và mỗi executor lần lượt là 320 và 256 MiB. So sánh trong bảng này để tách ảnh hưởng của giới hạn và số executor. Đây là tải ngắn vào Bronze, chưa xác định công suất liên tục của toàn hệ thống.
 
-**So sánh với bài nạp sẵn.** [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) 500, 1.000 và 2.000 từng mất 12,352 / 10,237 / 8,000 giây tính riêng các trigger. Các lượt đó chạy Trino trên host. Mức 500 chạy thủ công, hai mức sau dùng `airflow dags test` (128,34 và 117,66 giây). Lượt scheduler cũ ở mức 1.000 mất 120,17 giây. [Ảnh cũ lấy mẫu 5 giây](rpki-grafana.png) bỏ qua nhiều lô. Prometheus hiện lấy mẫu mỗi giây.
+**So sánh với bài nạp sẵn.** [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) 500, 1.000 và 2.000 từng mất 12,352 / 10,237 / 8,000 giây tính riêng các trigger. Các lượt đó chạy Trino trên host. Mức 500 chạy thủ công, hai mức sau dùng `airflow dags test` (128,34 và 117,66 giây). Lượt scheduler cũ ở mức 1.000 mất 120,17 giây. [Ảnh cũ lấy mẫu 5 giây](images/rpki-grafana.png) bỏ qua nhiều lô. Prometheus hiện lấy mẫu mỗi giây.
 
 **Nếu thầy hỏi sao không dùng script Arrow.** Arrow ghi nhanh hơn ở mẫu 360.226 dòng đã chuẩn bị sẵn. Với pipeline này, nhóm cần đọc lại Kafka, khôi phục theo checkpoint và bỏ qua 7 trong 14 tệp khi truy vấn một tuần. Xem mục 1.5, 3.6, 3.8 và 3.12.
 
@@ -150,7 +150,7 @@ Mở [Operations](http://127.0.0.1:13000/operations/). Sơ đồ cập nhật th
 
 | Bước trong [DAG Airflow](../infra/airflow/dags/configstream.py) | Khi demo, mở phần này |
 | --- | --- |
-| `kafka_spark_recovery` | [Runner](../infra/k8s/scripts/demo.py) giữ toàn bộ thử lỗi trong một task để bảo đảm khôi phục Elasticsearch khi Spark dừng. Mỗi lần chạy có topic, checkpoint và mã thiết bị riêng. |
+| `kafka_spark_recovery` | [Runner](../infra/k8s/scripts/router_demo.py) giữ toàn bộ thử lỗi trong một task để bảo đảm khôi phục Elasticsearch khi Spark dừng. Mỗi lần chạy có topic, checkpoint và mã thiết bị riêng. |
 | `iceberg_and_duckdb` | [PyIceberg](../infra/lakehouse/tables.py) kiểm tra SHA-256 của manifest và file, chỉ lấy metadata. DuckDB đối chiếu offset. Bảng snapshot thêm cột `normalization_version` và gộp 2 file thành 1. |
 | `trino_dbt_build` | [Trino](../infra/lakehouse/quality.py) truy vấn trực tiếp Iceberg trên MinIO, đọc lại snapshot đầu tiên và so sánh offset với DuckDB. [dbt](../infra/lakehouse/dbt/) kiểm tra khóa, quan hệ liền kề và tạo bảng Gold `asset_summary`. |
 | `publish_elasticsearch` | [Publisher](../infra/lakehouse/pipeline.py) chỉ ghi metadata đã qua kiểm tra, dùng ID cố định để retry không tạo thêm bản ghi. |
@@ -230,13 +230,13 @@ make airflow-demo
 
 | Thầy hỏi | Chỉ vào đâu và giải thích gì |
 | --- | --- |
-| Submit lên cluster như thế nào? | [submit.py](../infra/k8s/scripts/submit.py) dùng `spark_command` tạo lệnh `spark-submit`, master `k8s://`, deploy mode `cluster`, `--py-files` chuyển code đến executor. [demo_cluster.py](../infra/k8s/scripts/demo_cluster.py) gói các tệp Python Git đang theo dõi, đọc nội dung tại working tree. |
+| Submit lên cluster như thế nào? | [submit.py](../infra/k8s/scripts/submit.py) dùng `spark_command` tạo lệnh `spark-submit`, master `k8s://`, deploy mode `cluster`, `--py-files` chuyển code đến executor. [cluster.py](../infra/k8s/scripts/cluster.py) gói các tệp Python Git đang theo dõi, đọc nội dung tại working tree. |
 | Biến đổi dữ liệu ra sao? | [stream](../infra/k8s/application.py) → [identity](../src/spark/streaming/identity.py) → [stateful_records](../src/spark/streaming/stateful.py) → [accept_snapshot](../src/processing/state.py) → [compare_snapshots](../src/processing/diff.py). Nếu v1, v3, v2 đến khi state còn đủ, sinh 1→2 và 2→3. |
-| Vì sao chạy lại không tăng số diff? | [publish_batch](../src/spark/streaming/outputs.py) → [write_lake_batch](../src/spark/streaming/sinks/lake.py) → [interrupt_once](../infra/k8s/application.py). Kiểm tra manifest v2, hàm `exceptAll` cả hai chiều và [điều kiện PASS](../infra/k8s/scripts/demo.py). |
+| Vì sao chạy lại không tăng số diff? | [publish_batch](../src/spark/streaming/outputs.py) → [write_lake_batch](../src/spark/streaming/sinks/lake.py) → [interrupt_once](../infra/k8s/application.py). Kiểm tra manifest v2, hàm `exceptAll` cả hai chiều và [điều kiện PASS](../infra/k8s/scripts/router_demo.py). |
 | Batch và NoSQL ở đâu? | [all_jobs](../src/analytics/jobs.py) tính tám nhóm kết quả, baseline chỉ dùng cửa sổ quá khứ. [Elasticsearch](../src/search/sink.py) lưu metadata có thể dựng lại, [FastAPI](../src/api/service.py) phục vụ tra cứu. |
 | Trino thực sự làm gì? | [SQL của mart](../infra/lakehouse/dbt/models/rpki_daily.sql) tính thêm, mất và tổng theo ngày từ Gold. [build](../infra/lakehouse/rpki.py) đọc kết quả SQL vào dashboard, so SQLite rồi kiểm tra rollback. |
 | Có đo trên dữ liệu thật? | [daily_changes](../src/spark/competency/rpki_plans.py) dùng 100 ASN và `lag`. Đối chiếu [explain và số tệp](../workloads/results/milestone/rpki-plans.json) trên Spark local. [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) đo riêng trên K3s. |
 | Có dùng đủ sáu nhóm Spark? | [Ví dụ Spark](../src/spark/competency/examples.py) và [physical plans](../workloads/results/milestone/spark-competency.json) cho window, pivot, UDAF, UDF, join, pruning, bucketing, cache và output modes. [TerraDS](../src/analytics/terrads.py) cho graph và ML. [DAG](../infra/airflow/dags/terrads.py) gọi [Trino](../infra/trino/check.py). |
-| Có lỗi thật với dữ liệu lớn? | [Bằng chứng OOM](../workloads/results/phase18-finalization/root-cause-analysis.json) → [bounded_projection](../src/spark/ris.py) và `DISK_ONLY` → [kết quả](../workloads/results/phase18-finalization/full-hour-validation.json). 151 batch đã commit, thiếu 33.554.416 byte cấp phát cho aggregation. Khôi phục 4.725.156 sự kiện trong 337,038 giây, giữ heap 2 GiB, không phát lại nguồn. |
+| Có lỗi thật với dữ liệu lớn? | [Bằng chứng OOM](../workloads/results/phase18-finalization/root-cause-analysis.json) → [bounded_projection](../src/experiments/ris/projection.py) và `DISK_ONLY` → [kết quả](../workloads/results/phase18-finalization/full-hour-validation.json). 151 batch đã commit, thiếu 33.554.416 byte cấp phát cho aggregation. Khôi phục 4.725.156 sự kiện trong 337,038 giây, giữ heap 2 GiB, không phát lại nguồn. |
 
 **Giới hạn cần nói rõ** — MinIO qua S3A cung cấp kho chung cho các pod. Một node không chứng minh chịu mất node. Hai mức tải router chỉ tăng số bản tin trùng. Ba mức RPKI thay đổi số offset tối đa mỗi lô. Cam kết replay áp dụng cho lake trong phạm vi checkpoint đã thử. Không có giao dịch nguyên tử giữa MinIO, Elasticsearch và Kafka. RPKI có thể chạy trực tiếp. Các kết quả RIS, TerraDS và DNS đến từ thí nghiệm riêng.

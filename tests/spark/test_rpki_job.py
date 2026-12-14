@@ -5,7 +5,7 @@ import pytest
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 from spark.competency.rpki_plans import daily_changes, expected
-from spark.rpki_job import canonical, membership
+from spark.rpki_job import canonical, membership, verify_offsets
 
 
 @pytest.fixture(scope="module")
@@ -44,3 +44,15 @@ def test_pruned_and_unpruned_queries_match_independent_counts(spark):
             == expected(counts, ["A"], 2)
             == [("A", 2, 1, None), ("A", 3, 2, 1)]
         )
+
+
+def test_bronze_distinguishes_application_retries_from_missing_offsets(spark):
+    columns = ["kafka_partition", "kafka_offset", "chunk"]
+    deliveries = [(0, 0, "1:0"), (0, 1, "1:0"), (0, 2, "1:1")]
+    bronze = spark.createDataFrame(deliveries, columns)
+    verify_offsets(bronze, 3, retries=1)
+    with pytest.raises(ValueError, match="retry count"):
+        verify_offsets(bronze, 3)
+    gap = spark.createDataFrame([deliveries[0], deliveries[2], deliveries[2]], columns)
+    with pytest.raises(ValueError, match="offset coverage"):
+        verify_offsets(gap, 3, retries=1)

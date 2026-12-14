@@ -4,11 +4,7 @@ import json
 
 import pytest
 
-from lake.rpki import LocalStore
-from schemas.rpki import DayReference
-from spark.common.config import SparkConfig
-from spark.common.runtime import create_session
-from spark.rpki import (
+from experiments.rpki.ledger import (
     committed_rows,
     comparable,
     decode_chunks,
@@ -20,8 +16,12 @@ from spark.rpki import (
     reconstruct,
     transition_ids,
 )
-from workloads.rpki_oracle import run_oracle
-from workloads.rpki_source import source_chunks
+from experiments.rpki.oracle import run_oracle
+from experiments.rpki.schema import DayReference
+from experiments.rpki.source import source_chunks
+from experiments.rpki.storage import LocalStore
+from spark.common.config import SparkConfig
+from spark.common.runtime import create_session
 
 
 @pytest.fixture(scope="module")
@@ -54,7 +54,7 @@ def owned_inputs(session, fixture):
 def test_callback_reuse_old_retry_conflict_completion_and_restart(
     rpki_session, rpki_fixture, tmp_path, monkeypatch, reuse
 ):
-    from spark.rpki_stream import RpkiProcessor
+    from experiments.rpki.stream import RpkiProcessor
 
     session = rpki_session
     cache, selection, oracle, _, references = rpki_fixture
@@ -102,7 +102,7 @@ def test_callback_reuse_old_retry_conflict_completion_and_restart(
     assert read_state(session, store, first).count() == 3
     processor()(batch(chunks[1]), 3)
     assert committed_rows(session, store, query).count() == 4
-    from schemas.rpki import chunk_identity
+    from experiments.rpki.schema import chunk_identity
 
     bad_row = chunks[0].rows[0].model_copy(update={"member": chunks[1].rows[1].member})
     bad_rows = (bad_row, chunks[0].rows[1])
@@ -132,7 +132,7 @@ def test_reuse_completion_rechecks_written_physical_ledger(
 ):
     from pyspark.sql import functions as functions
 
-    import spark.rpki_stream as stream
+    import experiments.rpki.stream as stream
 
     session = rpki_session
     cache, selection, oracle, _, references = rpki_fixture
@@ -233,7 +233,7 @@ def test_complete_states_exact_transition_reconstruction_and_negative_barriers(
             ("remove", 64502, "2001:db8::/32"),
         }
         assert publish_boundary(session, store, first, second, summary["boundaries"][0]) == commit
-        from analytics.rpki import asn_activity, authorization_at, distinct_memberships
+        from experiments.rpki.queries import asn_activity, authorization_at, distinct_memberships
         from schemas.temporal.records import Authorization
 
         assert authorization_at(
@@ -424,9 +424,9 @@ def test_transition_identity_matches_independent_preimage(rpki_session, rpki_fix
 def test_processor_rejects_plausible_wrong_source_mapping_before_raw_commit(
     rpki_session, rpki_fixture, tmp_path
 ):
-    from schemas.rpki import chunk_identity
+    from experiments.rpki.schema import chunk_identity
+    from experiments.rpki.stream import RpkiProcessor
     from schemas.temporal.records import Authorization
-    from spark.rpki_stream import RpkiProcessor
 
     session = rpki_session
     cache, selection, output, _, references = rpki_fixture

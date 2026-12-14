@@ -8,12 +8,19 @@ from struct import pack
 import mrtparse
 import pytest
 
-from lake.ris import EventStore
-from processing.mrt_framing import FramingError, frame_mrt
-from processing.ris import decode_frame, event_rows
-from schemas.ris import CANONICAL, COUNTING, PARSER, EventChunk, RisReference, validate_topic
+from experiments.ris.mrt_framing import FramingError, frame_mrt
+from experiments.ris.reference import extract, identity
+from experiments.ris.schema import (
+    CANONICAL,
+    COUNTING,
+    PARSER,
+    EventChunk,
+    RisReference,
+    validate_topic,
+)
+from experiments.ris.source import decode_frame, event_rows
+from experiments.ris.storage import EventStore
 from schemas.temporal.provenance import SourceManifest
-from workloads.ris_reference import extract, identity
 
 FIXTURE = json.loads(Path("tests/fixtures/phase16/mrt.json").read_text())
 PROJECTIONS = json.loads(Path("tests/fixtures/phase16/mrt-projections.json").read_text())
@@ -179,8 +186,8 @@ def test_local_conditional_commit_and_isolation(tmp_path):
 
 @pytest.mark.parametrize("case", ["missing", "wrong_hash", "truncated_gzip"])
 def test_source_integrity_and_gzip_fail_closed(tmp_path, case):
+    from experiments.ris.reference import frames
     from schemas.temporal.provenance import Artifact, verify_artifact_file
-    from workloads.ris_reference import frames
 
     wire = gzip.compress(bytes.fromhex(FIXTURE["one_update_hex"]), mtime=0)
     path = tmp_path / "source.gz"
@@ -203,7 +210,7 @@ def test_source_integrity_and_gzip_fail_closed(tmp_path, case):
 def test_progress_report_excludes_runtime_uuid_and_payload():
     from uuid import uuid4
 
-    from benchmarks.ris_service import progress_snapshot
+    from experiments.ris.service import progress_snapshot
 
     progress = dict(
         id=uuid4(),
@@ -220,7 +227,7 @@ def test_progress_report_excludes_runtime_uuid_and_payload():
 def test_local_store_does_not_require_s3_dependency(tmp_path, monkeypatch):
     import builtins
 
-    from lake.ris import EventStore
+    from experiments.ris.storage import EventStore
 
     original_import = builtins.__import__
 

@@ -1,24 +1,71 @@
-"""Submit only owned-fixture native Kubernetes Spark jobs inside the registered budget."""
+"""Submit a seed Job or a Spark driver and verify the result on the dedicated K3s node."""
 
-import argparse
 import json
 import re
-import subprocess
 from copy import deepcopy
-from pathlib import Path
-from time import time
+from time import monotonic, sleep
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[3]
-PRIVATE = ROOT / ".cache/phase20-k8s"
-NAMESPACE = "cs-processing"
+from infra.k8s.platform.bootstrap import ROOT, VM
+from infra.k8s.scripts.cluster import PROCESSING, create, get, kubectl
+from infra.k8s.scripts.safety import validate_live_campaign
+
+REVISION = json.loads((ROOT / "infra/k8s/versions.json").read_text())[
+    "accepted_application_source_sha"
+]
+IMAGE = f"configstream-k8s:{REVISION}"
+PYTHONPATH = "/demo/source.zip:/opt/configstream"
 
 
-def pod_spec(
-    image, *, spark=False, environment="configstream-env", search_writer=False, demo_code=None
-):
-    spec = {
+def submit(run_id, directory, mode, stage, *, observe=None, scale=None):
+    """Wait for the Job, then check the native Spark driver as well as the launcher."""
+    if directory.name != f"demo-{run_id}":
+        raise ValueError("Run directory does not match the demo")
+    validate_live_campaign(directory)
+    print(f"Submitting {mode} on {VM}", flush=True)
+    started = monotonic()
+    for resource in job_resources(run_id, mode, scale=scale):
+        create(resource)
+    job = f"cs-{mode}-{run_id}"
+    while True:
+        validate_live_campaign(directory)
+        status = get("job", job, "-n", PROCESSING)["status"]
+        terminal = {c["type"] for c in status.get("conditions", []) if c["status"] == "True"}
+        if terminal & {"Complete", "Failed"}:
+            break
+        if observe:
+            observe()
+        if monotonic() - started > 930:
+            raise TimeoutError(job)
+        sleep(1 if observe else 4)
+    return read_stage(directory, run_id, mode, job, stage, terminal, started)
+
+
+def spark_command(run_id, mode, scale):
+    """The launcher creates the driver in K3s. Both pods see the same source.zip."""
+    command = [
+        "/opt/spark/bin/spark-submit",
+        "--master",
+        "k8s://https://kubernetes.default.svc:443",
+        "--deploy-mode",
+        "cluster",
+        "--name",
+        f"cs-{mode}-{run_id}",
+    ]
+    for name, value in spark_config(run_id, mode, scale).items():
+        command.extend(["--conf", f"{name}={value}"])
+    return [
+        *command,
+        "--py-files",
+        "local:///demo/source.zip",
+        "local:///demo/application.py",
+        mode,
+    ]
+
+
+def pod_spec(name, *, spark):
+    return {
         "serviceAccountName": "spark" if spark else "default",
         "automountServiceAccountToken": spark,
         "restartPolicy": "Never",
@@ -32,10 +79,10 @@ def pod_spec(
         "containers": [
             {
                 "name": "spark-kubernetes-driver" if spark else "fixture",
-                "image": image,
+                "image": IMAGE,
                 "imagePullPolicy": "Never",
                 "envFrom": [
-                    {"configMapRef": {"name": environment}},
+                    {"configMapRef": {"name": name + "-env"}},
                     {"secretRef": {"name": "minio-credentials"}},
                 ],
                 "securityContext": {
@@ -46,148 +93,67 @@ def pod_spec(
                     "requests": {"cpu": "100m", "memory": "256Mi"},
                     "limits": {"cpu": "1", "memory": "1536Mi"},
                 },
-                "volumeMounts": [{"name": "evidence", "mountPath": "/evidence"}],
+                # Keep the baked-in code out of the state worker's working directory.
+                "workingDir": "/runtime",
+                "env": [{"name": "PYTHONPATH", "value": PYTHONPATH}],
+                "volumeMounts": [
+                    {"name": "evidence", "mountPath": "/evidence"},
+                    {"name": "demo", "mountPath": "/demo", "readOnly": True},
+                ],
             }
         ],
         "volumes": [
-            {"name": "evidence", "persistentVolumeClaim": {"claimName": "fixture-evidence"}}
+            {"name": "evidence", "persistentVolumeClaim": {"claimName": "fixture-evidence"}},
+            {"name": "demo", "configMap": {"name": name}},
         ],
     }
-    if search_writer:
-        spec["containers"][0]["envFrom"].append({"secretRef": {"name": "closure-search-writer"}})
-    if demo_code:
-        container = spec["containers"][0]
-        # Python starts state workers with the current directory first on sys.path.
-        # Keep the baked-in application tree from shadowing this run's source.zip.
-        container["workingDir"] = "/runtime"
-        spec["volumes"].append({"name": "demo", "configMap": {"name": demo_code}})
-        container["volumeMounts"].append({"name": "demo", "mountPath": "/demo", "readOnly": True})
-        container["env"] = [{"name": "PYTHONPATH", "value": "/demo/source.zip:/opt/configstream"}]
-    return spec
 
 
-def parse_args():
-    parser = argparse.ArgumentParser()
-    parser.add_argument(
-        "mode", choices=("seed", "stream", "fail-stream", "batch", "roles", "integrity")
-    )
-    parser.add_argument("--image", required=True)
-    parser.add_argument("--run-id", required=True)
-    parser.add_argument("--campaign-directory")
-    parser.add_argument("--environment", default="configstream-env")
-    parser.add_argument("--search-writer", action="store_true")
-    parser.add_argument("--demo-code", help="Immutable ConfigMap with the isolated demo source")
-    parser.add_argument("--scale", type=int, choices=(1, 2), help="RPKI load test executors")
-    args = parser.parse_args()
-    if args.scale and (not args.demo_code or args.mode != "stream"):
-        parser.error("--scale requires an isolated streaming demo")
-    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.run_id):
-        raise ValueError("Invalid run ID")
-    if args.demo_code and (
-        args.demo_code != f"cs-demo-{args.run_id}"
-        or args.environment != f"{args.demo_code}-env"
-        or not args.campaign_directory
-        or args.search_writer
-    ):
-        raise ValueError("Expected an isolated demo environment")
-    if ":latest" in args.image or not args.image.startswith("configstream-k8s:"):
-        raise ValueError("Only versioned locally imported fixture application image allowed")
-    return args
-
-
-def job_deadline(args):
-    if args.campaign_directory:
-        from safety import validate_live_campaign
-
-        validate_live_campaign(args.campaign_directory)
-        return 900
-
-    receipt = json.loads((PRIVATE / "execution-receipt.json").read_text())
-    if time() - receipt["started_epoch"] >= receipt["cap_seconds"]:
-        raise RuntimeError("Registered campaign cap exhausted")
-    guard = json.loads((PRIVATE / "resource-watch.json").read_text())
-    if guard["failure"] or not guard["samples"]:
-        raise RuntimeError("Fail-closed resource sampling unavailable")
-    measured_epoch = receipt["started_epoch"] + guard["samples"][-1]["seconds"]
-    if not 0 <= time() - measured_epoch <= 15:
-        raise RuntimeError("Resource sample stale; live guard required")
-    return min(600, int(receipt["cap_seconds"] - (time() - receipt["started_epoch"])))
-
-
-def spark_config(args):
+def spark_config(run_id, mode, scale=None):
     configuration = {
-        "spark.kubernetes.namespace": NAMESPACE,
-        "spark.kubernetes.container.image": args.image,
+        "spark.kubernetes.namespace": PROCESSING,
+        "spark.kubernetes.container.image": IMAGE,
         "spark.kubernetes.container.image.pullPolicy": "Never",
         "spark.kubernetes.authenticate.driver.serviceAccountName": "spark",
-        "spark.kubernetes.driver.podTemplateFile": "/template/template.yaml",
-        "spark.kubernetes.executor.podTemplateFile": "/template/template.yaml",
-        "spark.kubernetes.driver.podTemplateContainerName": "spark-kubernetes-executor",
-        "spark.kubernetes.executor.podTemplateContainerName": "spark-kubernetes-executor",
-        "spark.kubernetes.driver.label.configstream-owned": "phase20k",
-        "spark.kubernetes.executor.label.configstream-owned": "phase20k",
         "spark.kubernetes.driver.request.cores": "250m",
         "spark.kubernetes.executor.request.cores": "500m",
-        "spark.driver.memory": "768m",
-        "spark.executor.memory": "768m",
-        "spark.driver.memoryOverhead": "384m",
-        "spark.executor.memoryOverhead": "384m",
         "spark.executor.instances": "1",
         "spark.kubernetes.executor.deleteOnTermination": "false",
         "spark.kubernetes.driver.ownPersistentVolumeClaim": "false",
         "spark.executor.cores": "1",
         "spark.pyspark.python": "/opt/configstream/.venv/bin/python",
         "spark.kubernetes.submission.waitAppCompletion": "true",
+        "spark.driver.memory": "512m",
+        "spark.executor.memory": "512m",
+        "spark.driver.memoryOverhead": "384m",
+        "spark.executor.memoryOverhead": "512m",
+        "spark.executorEnv.PYTHONPATH": PYTHONPATH,
+        "spark.kubernetes.driverEnv.PYTHONPATH": PYTHONPATH,
+        "spark.sql.streaming.stateStore.rocksdb.boundedMemoryUsage": "true",
+        "spark.sql.streaming.stateStore.rocksdb.maxMemoryUsageMB": "96",
+        "spark.ui.enabled": "false",
     }
-    if args.demo_code:
-        configuration.update(
-            {
-                "spark.kubernetes.driver.label.demo-run": args.run_id,
-                "spark.kubernetes.executor.label.demo-run": args.run_id,
-                "spark.kubernetes.driver.label.demo-stage": args.mode,
-                "spark.kubernetes.executor.label.demo-stage": args.mode,
-                "spark.driver.memory": "512m",
-                "spark.executor.memory": "512m",
-                "spark.driver.memoryOverhead": "384m",
-                "spark.executor.memoryOverhead": "512m",
-                "spark.executorEnv.PYTHONPATH": "/demo/source.zip:/opt/configstream",
-                "spark.kubernetes.driverEnv.PYTHONPATH": "/demo/source.zip:/opt/configstream",
-                "spark.sql.streaming.stateStore.rocksdb.boundedMemoryUsage": "true",
-                "spark.sql.streaming.stateStore.rocksdb.maxMemoryUsageMB": "96",
-                "spark.ui.enabled": "false",
-            }
-        )
-    if getattr(args, "scale", None):
+    for role in ("driver", "executor"):
+        prefix = f"spark.kubernetes.{role}"
+        configuration[f"{prefix}.podTemplateFile"] = "/template/template.yaml"
+        configuration[f"{prefix}.podTemplateContainerName"] = "spark-kubernetes-executor"
+        configuration[f"{prefix}.label.configstream-owned"] = "phase20k"
+        configuration[f"{prefix}.label.demo-run"] = run_id
+        configuration[f"{prefix}.label.demo-stage"] = mode
+    if scale is not None:
+        if mode != "stream" or scale not in (1, 2):
+            raise ValueError("Scaling requires a stream with one or two executors")
         # Fit two one-core workers alongside the driver on the same 6 GiB node.
         configuration.update(
             {
-                "spark.executor.instances": str(args.scale),
+                "spark.executor.instances": str(scale),
                 "spark.driver.memoryOverhead": "320m",
                 "spark.executor.memoryOverhead": "256m",
                 "spark.scheduler.minRegisteredResourcesRatio": "1.0",
-                "spark.kubernetes.driverEnv.RPKI_SCALE": str(args.scale),
+                "spark.kubernetes.driverEnv.RPKI_SCALE": str(scale),
             }
         )
     return configuration
-
-
-def spark_command(args, entry):
-    """Submit the Python driver to the in-cluster API."""
-    command = [
-        "/opt/spark/bin/spark-submit",
-        "--master",
-        "k8s://https://kubernetes.default.svc:443",
-        "--deploy-mode",
-        "cluster",
-        "--name",
-        f"cs-{args.mode}-{args.run_id}",
-    ]
-    for name, value in spark_config(args).items():
-        command.extend(["--conf", f"{name}={value}"])
-    if args.demo_code:
-        command.extend(["--py-files", "local:///demo/source.zip"])
-    command.extend([f"local://{entry}", args.mode])
-    return command
 
 
 def mount_template(spec, name):
@@ -200,62 +166,95 @@ def mount_template(spec, name):
     return {
         "apiVersion": "v1",
         "kind": "ConfigMap",
-        "metadata": {"name": name, "namespace": NAMESPACE},
+        "metadata": {"name": name, "namespace": PROCESSING},
         "data": {"template.yaml": yaml.safe_dump(pod)},
     }
 
 
-def job_resources(args, deadline):
-    spec = pod_spec(
-        args.image,
-        spark=args.mode != "seed",
-        environment=args.environment,
-        search_writer=args.search_writer,
-        demo_code=args.demo_code,
-    )
-    entry = "/demo/application.py" if args.demo_code else "/opt/configstream/application.py"
+def job_resources(run_id, mode, *, scale=None):
+    if not re.fullmatch("[0-9a-f]{10}", run_id) or not re.fullmatch("[0-9a-f]{40}", REVISION):
+        raise ValueError("Expected an isolated run and pinned image")
+    if mode not in {"seed", "stream", "fail-stream", "batch"}:
+        raise ValueError(f"Unknown stage: {mode}")
+    name = f"cs-demo-{run_id}"
+    spec = pod_spec(name, spark=mode != "seed")
     container = spec["containers"][0]
-    if args.mode == "seed":
-        container["command"] = ["python", entry, "seed"]
+    if mode == "seed":
+        if scale is not None:
+            raise ValueError("Seed does not use executors")
+        container["command"] = ["python", "/demo/application.py", "seed"]
     else:
-        name = f"{args.demo_code}-template" if args.demo_code else "spark-template"
-        yield mount_template(spec, name)
-        container["command"] = spark_command(args, entry)
-    labels = {"configstream-owned": "phase20k"}
-    if args.demo_code:
-        labels["demo-run"] = args.run_id
+        command = spark_command(run_id, mode, scale)
+        yield mount_template(spec, f"{name}-{mode}-template")
+        container["command"] = command
+    labels = {"configstream-owned": "phase20k", "demo-run": run_id}
     yield {
         "apiVersion": "batch/v1",
         "kind": "Job",
         "metadata": {
-            "name": f"cs-{args.mode}-{args.run_id}",
-            "namespace": NAMESPACE,
+            "name": f"cs-{mode}-{run_id}",
+            "namespace": PROCESSING,
             "labels": labels,
         },
         "spec": {
             "backoffLimit": 0,
-            "activeDeadlineSeconds": deadline,
+            "activeDeadlineSeconds": 900,
             "template": {"metadata": {"labels": labels}, "spec": spec},
         },
     }
 
 
-def main():
-    args = parse_args()
-    for resource in job_resources(args, job_deadline(args)):
-        if resource["kind"] == "Job":
-            (PRIVATE / f"{args.mode}-{args.run_id}.yaml").write_text(yaml.safe_dump(resource))
-        apply(resource)
+def read_stage(directory, run_id, mode, job, stage, terminal, started):
+    if mode == "seed":
+        resource = "job/" + job
+        pods = []
+    else:
+        pods = get("pods", "-n", PROCESSING, "-l", f"demo-run={run_id},demo-stage={mode}")["items"]
+        drivers = [p for p in pods if p["metadata"]["labels"]["spark-role"] == "driver"]
+        if len(drivers) != 1:
+            raise RuntimeError(f"Inspect launcher logs for {job}, no unique Spark driver")
+        resource = "pod/" + drivers[0]["metadata"]["name"]
+    log = kubectl("logs", "-n", PROCESSING, resource)
+    (directory / f"{mode}.log").write_text(log)
+    expected_failure = mode == "fail-stream"
+    result = stage_result(log, stage)
+    # The spark-submit launcher can exit zero even when its driver has failed.
+    # Check the native driver's terminal state and the precise fault below.
+    if not expected_failure and "Complete" not in terminal:
+        raise RuntimeError(f"Unexpected Job outcome {terminal}")
+    result["launcher"] = "Complete" if "Complete" in terminal else "Failed"
+    if pods:
+        driver = drivers[0]
+        selector = driver["metadata"]["labels"]["spark-app-selector"]
+        executors = [
+            p
+            for p in pods
+            if p["metadata"]["labels"]["spark-role"] == "executor"
+            and p["metadata"]["labels"]["spark-app-selector"] == selector
+        ]
+        if not executors or driver["status"]["phase"] != (
+            "Failed" if expected_failure else "Succeeded"
+        ):
+            raise RuntimeError(f"Unexpected driver/executor outcome for {job}")
+        if expected_failure and "Owned commit-before-checkpoint interruption" not in log:
+            raise RuntimeError("Spark failed for a reason other than the injected interruption")
+        result.update(
+            driver_phase=driver["status"]["phase"],
+            driver=driver["metadata"]["name"],
+            executors=[p["metadata"]["name"] for p in executors],
+        )
+    result["seconds"] = round(monotonic() - started, 2)
+    print(json.dumps(result, sort_keys=True), flush=True)
+    return result
 
 
-def apply(document):
-    subprocess.run(
-        [str(ROOT / ".tools/k8s/kubectl"), "apply", "-f", "-"],
-        input=json.dumps(document),
-        text=True,
-        check=True,
-    )
-
-
-if __name__ == "__main__":
-    main()
+def stage_result(log, stage):
+    messages = [
+        json.loads(line.removeprefix("CONFIGSTREAM "))
+        for line in log.splitlines()
+        if line.startswith("CONFIGSTREAM ")
+    ]
+    matches = [message for message in messages if message.get("stage") == stage]
+    if len(matches) != 1:
+        raise RuntimeError(f"Expected one {stage} result, observed {len(matches)}")
+    return matches[0]
