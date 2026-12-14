@@ -8,7 +8,7 @@
 
 ## Hai luồng trong báo cáo
 
-Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy. Với `make demo-live`, **Run pipeline** gửi một DAG thật tới scheduler. Giao diện đọc trạng thái Airflow khoảng 1,2 giây một lần. Chọn một khối để xem chi tiết, bấm **Follow flow** để theo bước đang chạy. Liên kết **Airflow** mở đúng lượt vừa gửi.
+Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy. Sau `make up`, **Run pipeline** gửi một DAG thật tới scheduler. Giao diện đọc trạng thái Airflow khoảng 1,2 giây một lần. Chọn một khối để xem chi tiết, bấm **Follow flow** để theo bước đang chạy. Liên kết **Airflow** mở đúng lượt vừa gửi.
 
 Mở **Run details** để chỉ task Airflow, XCom và hàm của bước đang chọn. Trong **RPKI States**, bấm vào cột ngày để xem số quyền thay đổi. **Daily records** mở bảng đối chiếu. Menu **More analysis** chứa RIS, DNS và Experiments.
 
@@ -23,7 +23,7 @@ Mở **Run details** để chỉ task Airflow, XCom và hàm của bước đang
 
 ### Trình diễn trực tiếp trong khoảng 4 phút
 
-Trước giờ bảo vệ, chạy `make demo-live`, `make monitor` và `make airflow-ui` ở ba terminal. Đăng nhập [Airflow](http://127.0.0.1:18080/), bật hai DAG `rpki_history` và `configstream`, kiểm tra `curl -fsS http://127.0.0.1:13000/readyz` rồi chạy `make rpki-show` để xác nhận có sẵn một lượt dự phòng. Mở terminal thứ tư để theo dõi pod.
+Trên máy Mac đã chuẩn bị, chạy `make up` từ thư mục gốc. Dashboard tự mở khi các dịch vụ sẵn sàng. Dùng `make status` để kiểm tra và `make down` để tắt sau khi demo xong. Đăng nhập [Airflow](http://127.0.0.1:18080/), bật hai DAG `rpki_history` và `configstream`, kiểm tra `curl -fsS http://127.0.0.1:13000/readyz` rồi chạy `make rpki-show` để xác nhận có sẵn một lượt dự phòng. Dùng lại terminal để theo dõi pod.
 
 ```sh
 KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n cs-processing --field-selector='status.phase!=Succeeded,status.phase!=Failed' -w
@@ -147,15 +147,7 @@ Các ô là trung vị của ba lượt. [Log từng executor](../workloads/resu
 
 ## Demo từ Kafka đến màn hình History
 
-Trên máy đã chuẩn bị K3s, chạy `make lakehouse-setup` một lần sau khi cài môi trường Python. Dùng hai terminal từ thư mục gốc. Máy đã cài đủ phụ thuộc có thể chạy ngay hai lệnh sau.
-
-```sh
-# Terminal 1
-make demo-live
-
-# Terminal 2
-make airflow-ui
-```
+Trên máy đã chuẩn bị K3s, chạy `make lakehouse-setup` một lần sau khi cài môi trường Python. Chạy `make up` để mở dashboard. Nếu đang demo RPKI, chờ DAG hoàn tất rồi chuyển sang Router recovery trong cùng cửa sổ.
 
 Bật DAG `configstream`. Mở [Router recovery](http://127.0.0.1:13000/operations/?flow=router), chọn số lượt gửi và bấm **Run pipeline**. Chọn 300 để chạy thử hoặc 3.000 để dùng cùng tải với báo cáo. Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Report run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
 
@@ -167,7 +159,7 @@ Bật DAG `configstream`. Mở [Router recovery](http://127.0.0.1:13000/operatio
 | `publish_elasticsearch` | [Publisher](../infra/lakehouse/pipeline.py) chỉ ghi metadata đã qua kiểm tra, dùng ID cố định để retry không tạo thêm bản ghi. |
 | `verify_dashboard` | Khi thấy **Pipeline verified**, bấm **Open live history**. Đối chiếu ID thiết bị với mã lần chạy. Chuyển từ **Versions** sang **Adjacent diffs** để xem cặp v1 → v2. |
 
-**Airflow UI.** Để trigger từ giao diện, khởi động `make demo-live`, sau đó chạy `make airflow-ui` trong terminal thứ hai. Mở [Airflow](http://127.0.0.1:18080/), đăng nhập với tài khoản local do Airflow tạo, bật DAG `configstream` và chọn Trigger DAG. Tham số `copies` nhận giá trị từ 1 đến 1.000. Chạy tuần tự trên một node, tránh kích hoạt đồng thời bằng dòng lệnh và giao diện. Trên macOS, mỗi task dùng tiến trình Python mới. [Cấu hình riêng cho UI](../infra/airflow/sitecustomize.py) tắt đổi tên tiến trình bằng thư viện native để tránh lỗi sau `fork`. Kiểm tra [sức khoẻ scheduler](http://127.0.0.1:18080/health) trước khi trigger.
+**Airflow UI.** Có thể chạy DAG trực tiếp từ Airflow sau `make up`. Mở [Airflow](http://127.0.0.1:18080/), đăng nhập với tài khoản local do Airflow tạo, bật DAG `configstream` và chọn Trigger DAG. Tham số `copies` nhận giá trị từ 1 đến 1.000. Chạy tuần tự trên một node, tránh kích hoạt đồng thời bằng dòng lệnh và giao diện. Trên macOS, mỗi task dùng tiến trình Python mới. [Cấu hình riêng cho UI](../infra/airflow/sitecustomize.py) tắt đổi tên tiến trình bằng thư viện native để tránh lỗi sau `fork`. Kiểm tra [sức khoẻ scheduler](http://127.0.0.1:18080/health) trước khi trigger.
 
 **Sự cố thật trên máy.** Mở [Experiments](http://127.0.0.1:13000/experiments/) → **Negative findings**. Ở [lần chạy 358d5674ba](../frontend/public/research/guard.json), Spark đã ghi MinIO và đang khởi động lại. Ba mẫu swap-out cuối trên máy chủ đạt 21,80, 16,63 và 26,20 MiB/s. Cả ba đều vượt ngưỡng 16 MiB/s nên [bộ giám sát](../infra/k8s/scripts/safety.py) dừng job của lần chạy này. Elasticsearch được bật lại, API sẵn sàng và Airflow bỏ qua các bước xuất dữ liệu. Phân biệt lần dừng này với lỗi driver chủ đích màu cam. Chỉ số swap tính trên toàn máy, không thể quy nguyên nhân cho riêng Spark.
 

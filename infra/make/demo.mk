@@ -1,4 +1,8 @@
 # Local examples and dashboard
+.PHONY: up status down
+up status down:
+	@$(PY) -m infra.demo $@
+
 .PHONY: generator processing-demo kafka-stateful-demo demo-ui demo-live monitor
 generator:
 	@$(PY) -m generator.main --assets 5 --events 10 --seed 42 --no-sleep

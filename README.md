@@ -88,12 +88,20 @@ make rpki-data
 (cd frontend && npm ci)
 ```
 
-1. Start `make demo-live` and `make airflow-ui` in separate terminals. In [Airflow](http://127.0.0.1:18080/), enable `rpki_history` and `configstream`.
+On the prepared Mac, run these commands from the project root.
+
+| Command | Action |
+| --- | --- |
+| `make up` | Start K3s, Airflow, the dashboard and monitoring in the background. Open the dashboard when ready. |
+| `make status` | Check services and see local links and the active DAG. |
+| `make down` | Stop managed services and the demo VM when idle. Keep the volumes and checkpoints. |
+
+1. Run `make up`. On first use, enable `rpki_history` and `configstream` in [Airflow](http://127.0.0.1:18080/).
 2. In [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki), choose 1,000 offsets per batch. Check **Replace executor** to test recovery. Select **Run pipeline** once.
 3. Follow the Kafka backlog and Spark counts. Select **Airflow** for the task graph or **Run details** for the XCom ID. **Open RPKI States** shows the verified daily balances.
 4. In [Router recovery](http://127.0.0.1:13000/operations/?flow=router), choose a delivery count and select **Run pipeline**. After the driver restarts, use **Open live history** to inspect the two versions and one change.
 
-The local dashboard submits one DAG at a time. Spark temporarily pauses search on the demo node. **Replay flow** only walks through saved results. For [Grafana](http://127.0.0.1:13001/d/configstream) start `make monitor`. Use `make rpki-layers` during Trino and `make rpki-show` after success to cross-check MinIO.
+The local dashboard submits one DAG at a time. Spark temporarily pauses search on the demo node. **Replay flow** only walks through saved results. Follow the backlog in [Grafana](http://127.0.0.1:13001/d/configstream). Use `make rpki-layers` during Trino and `make rpki-show` after success to cross-check MinIO.
 
 <details>
 <summary>Development and test commands</summary>

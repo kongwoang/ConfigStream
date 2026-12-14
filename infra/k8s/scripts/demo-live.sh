@@ -16,7 +16,6 @@ for attempt in {1..60}; do
     sleep 2
 done
 kubectl wait node/"$vm" --for=condition=Ready --timeout=90s
-kubectl wait -n cs-infra pod/minio-0 pod/configstream-single-0 --for=condition=Ready --timeout=240s
 # Lima may restore stale Ready conditions before the API listens again.
 echo "Waiting for FastAPI and Elasticsearch on K3s..."
 deadline=$((SECONDS + 240))
@@ -28,6 +27,7 @@ until kubectl --request-timeout=4s get --raw /api/v1/namespaces/cs-app/services/
     fi
     sleep 2
 done
+kubectl wait -n cs-infra pod/minio-0 pod/configstream-single-0 --for=condition=Ready --timeout=240s
 kubectl port-forward -n cs-app svc/api 18800:8000 --address 127.0.0.1 > .cache/demo-forward.log 2>&1 &
 forward=$!
 trap 'kill "$forward" 2>/dev/null || true' EXIT

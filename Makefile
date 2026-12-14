@@ -16,7 +16,8 @@ help:
 	  'ConfigStream  |  make <target>' \
 	  '  Quick start   setup  processing-demo  demo-ui' \
 	  '  K3s setup     setup-full  lakehouse-setup  rpki-data' \
-	  '  Live demo     demo-live  monitor  airflow-ui    (separate terminals)' \
+	  '  Live demo     up  status  down    (prepared K3s Mac)' \
+	  '  Services      demo-live  monitor  airflow-ui    (individual terminals)' \
 	  '  RPKI          rpki-demo  rpki-layers  rpki-show' \
 	  '  Load tests    rpki-load  rpki-scale  rpki-plans  rpki-cohort' \
 	  '  Recovery      rpki-restart-kafka  rpki-restart-minio  rpki-restore' \
