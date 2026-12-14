@@ -28,7 +28,7 @@ def stage_result(log, stage):
     return matches[0]
 
 
-def submit(run_id, image, directory, mode, stage, *, observe=None):
+def submit(run_id, image, directory, mode, stage, *, observe=None, scale=None):
     validate_live_campaign(directory)
     name = f"cs-demo-{run_id}"
     print(f"Submitting {mode} on {VM}", flush=True)
@@ -48,6 +48,7 @@ def submit(run_id, image, directory, mode, stage, *, observe=None):
             name,
             "--campaign-directory",
             str(directory),
+            *(["--scale", str(scale)] if scale else []),
         ],
         check=True,
     )

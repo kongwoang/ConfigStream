@@ -1,5 +1,6 @@
-"""Trace one successful local Airflow run to its Parquet files without replaying it."""
+"""Inspect Spark output during the SQL task or verify a completed Airflow run."""
 
+import argparse
 import json
 import os
 import re
@@ -12,19 +13,22 @@ DB = Path(".cache/airflow/airflow.db")
 GRAPH = "http://127.0.0.1:18080/dags/rpki_history/grid?"
 
 
-def selected_run(db, name=None):
+def selected_run(db, name=None, *, live=False):
+    state = "running" if live else "success"
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         row = conn.execute(
             """
             SELECT d.run_id, x.value FROM dag_run d JOIN xcom x USING (dag_id, run_id)
-            WHERE d.dag_id='rpki_history' AND d.state='success'
+            WHERE d.dag_id='rpki_history' AND d.state=:state
               AND x.task_id='kafka_spark_k3s' AND x.key='return_value'
               AND (:name IS NULL OR d.run_id=:name)
             ORDER BY d.end_date DESC LIMIT 1
             """,
-            {"name": name},
+            {"name": name, "state": state},
         ).fetchone()
     if not row:
+        if live:
+            raise ValueError("Wait for kafka_spark_k3s to finish, or use make rpki-show after SQL")
         raise ValueError("No successful rpki_history run with an XCom result")
     run = json.loads(row[1])
     if not isinstance(run, str) or not re.fullmatch("[0-9a-f]{10}", run):
@@ -61,14 +65,23 @@ def inspect_layers(lake, mart):
 def main():
     from rpki_demo import RUNS, dedicated_cluster, minio
 
-    dag, run = selected_run(DB, os.getenv("RPKI_RUN"))
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--live", action="store_true", help="Read Spark output while SQL runs")
+    live = parser.parse_args().live
+    dag, run = selected_run(DB, os.getenv("RPKI_RUN"), live=live)
     print(GRAPH + urlencode(dict(dag_run_id=dag, tab="graph")))
-    print(f"Airflow  {dag}   success")
+    print(f"Airflow  {dag}   {'running, mart still unverified' if live else 'success'}")
     print(f"  kafka_spark_k3s  ->  XCom {run}  ->  iceberg_trino_dbt")
-    mart = json.loads((RUNS / f"demo-{run}" / "mart.json").read_text())
+    directory = RUNS / f"demo-{run}"
+    dedicated_cluster()
+    if live:
+        spark = json.loads((directory / "rpki.json").read_text())["spark"]
+        with minio(run) as lake:
+            inspect_layers(lake, dict(messages=spark["offsets"], **spark))
+        return
+    mart = json.loads((directory / "mart.json").read_text())
     if mart.get("airflow_run", dag) != dag:
         raise ValueError("Saved mart belongs to a different Airflow run")
-    dedicated_cluster()
     with minio(run) as lake:
         inspect_layers(lake, mart)
     print(f"Silver  excluded {mart['retries']} retries before expanding chunks into rows")

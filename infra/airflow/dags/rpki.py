@@ -25,7 +25,8 @@ with DAG(
    Only verified daily totals reach the dashboard.
 
 Open the first task's **XCom** tab. Its return value identifies the MinIO prefix
-`closure-demo-<id>/`. After success, run `make rpki-show` to check the stored row counts.
+`closure-demo-<id>/`. During SQL, use `make rpki-layers` to check the stored row counts.
+After success, use `make rpki-show` to compare the verified result with the dashboard.
 """,
     catchup=False,
     max_active_runs=1,
