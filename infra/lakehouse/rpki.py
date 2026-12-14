@@ -18,7 +18,7 @@ ORACLE = Path("workloads/results/milestone/rpki-oracle.json")
 MART = "iceberg.lab.rpki_daily"
 
 
-def build(lake, directory, result):
+def build(lake, directory, result, *, run_id):
     """Task 2. Attach the Spark files, verify the SQL mart, then save the dashboard data."""
     spark, seed = result["spark"], result["seed"]
     pending = seed["messages"]
@@ -36,6 +36,7 @@ def build(lake, directory, result):
 
     report = run(directory, inspect)
     report.update(
+        run_id=run_id,
         verified_at=datetime.now(UTC).isoformat(),
         messages=seed["messages"],
         retries=seed["retries"],

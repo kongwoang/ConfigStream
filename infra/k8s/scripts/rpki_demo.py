@@ -87,7 +87,7 @@ def mart(run_id):
     directory = RUNS / f"demo-{run_id}"
     result = json.loads((directory / "rpki.json").read_text())
     with minio(run_id) as lake:
-        verified = build(lake, directory, result)
+        verified = build(lake, directory, result, run_id=run_id)
     temporary = directory / "rpki.tmp"
     temporary.write_text(json.dumps(verified, indent=2) + "\n")
     temporary.replace(RUNS / "rpki-run.json")

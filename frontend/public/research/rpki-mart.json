@@ -1,6 +1,6 @@
 {
   "trino": "483",
-  "query_id": "20261214_103923_00015_wwdnt",
+  "query_id": "20261214_135720_00015_hgp88",
   "tests": 5,
   "daily": [
     {
@@ -93,68 +93,45 @@
     15,
     14
   ],
-  "verified_at": "2026-12-14T10:39:23.761386+00:00",
+  "verified_at": "2026-12-14T13:58:04.974581+00:00",
   "messages": 5085,
   "retries": 14,
   "silver": 5062923,
   "gold": 367204,
-  "limit": 500,
+  "limit": 1000,
   "batches": [
     {
-      "messages": 500,
-      "ms": 7188,
-      "pending": 4585
-    },
-    {
-      "messages": 500,
-      "ms": 643,
+      "messages": 1000,
+      "ms": 7864,
       "pending": 4085
     },
     {
-      "messages": 500,
-      "ms": 517,
-      "pending": 3585
-    },
-    {
-      "messages": 500,
-      "ms": 476,
+      "messages": 1000,
+      "ms": 11901,
       "pending": 3085
     },
     {
-      "messages": 500,
-      "ms": 528,
-      "pending": 2585
-    },
-    {
-      "messages": 500,
-      "ms": 487,
+      "messages": 1000,
+      "ms": 809,
       "pending": 2085
     },
     {
-      "messages": 500,
-      "ms": 509,
-      "pending": 1585
-    },
-    {
-      "messages": 500,
-      "ms": 437,
+      "messages": 1000,
+      "ms": 661,
       "pending": 1085
     },
     {
-      "messages": 500,
-      "ms": 393,
-      "pending": 585
-    },
-    {
-      "messages": 500,
-      "ms": 880,
+      "messages": 1000,
+      "ms": 1238,
       "pending": 85
     },
     {
       "messages": 85,
-      "ms": 294,
+      "ms": 745,
       "pending": 0
     }
   ],
-  "spark_seconds": 53.55
+  "spark_seconds": 66.4,
+  "airflow_run": "k3s-executor-20261214c",
+  "run_id": "74bfee5a4c"
 }

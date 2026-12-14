@@ -20,6 +20,10 @@ const mart = z.object({
   verified_at: z.iso.datetime({ offset: true }),
   query_id: z.string(),
   airflow_run: z.string().optional(),
+  run_id: z
+    .string()
+    .regex(/^[a-f0-9]{10}$/)
+    .optional(),
   tests: amount.min(5),
   messages: amount,
   retries: amount,
@@ -46,7 +50,12 @@ type Days = Catalog["rpki_days"];
 function matches(data: z.infer<typeof mart>, days: Days) {
   let pending = data.messages;
   return (
-    data.batches.every((b) => (pending -= b.messages) === b.pending) &&
+    data.messages === recorded.messages &&
+    data.retries === recorded.retries &&
+    data.gold === recorded.gold &&
+    data.batches.every(
+      (b) => b.messages > 0 && (pending -= b.messages) === b.pending,
+    ) &&
     pending === 0 &&
     data.silver === days.reduce((n, d) => n + d.members, 0) &&
     data.daily.every(
@@ -59,17 +68,12 @@ function matches(data: z.infer<typeof mart>, days: Days) {
   );
 }
 
-export function RpkiMart({
-  days,
-  selected,
-  onSelect,
-}: {
-  days: Days;
-  selected: string;
-  onSelect: (date: string) => void;
-}) {
+export type Mart = z.infer<typeof mart>;
+
+export function useMart(days: Days, report: boolean) {
   const [source, setSource] = useState<unknown>(null);
   useEffect(() => {
+    if (report) return;
     const controller = new AbortController();
     async function refresh() {
       try {
@@ -88,9 +92,42 @@ export function RpkiMart({
       clearInterval(timer);
       controller.abort();
     };
-  }, []);
+  }, [report]);
   const parsed = mart.safeParse(source ?? recorded);
-  if (!parsed.success || !matches(parsed.data, days)) {
+  return {
+    data: parsed.success && matches(parsed.data, days) ? parsed.data : null,
+    latest: source != null,
+  };
+}
+
+export function AirflowLink({ run }: { run?: string }) {
+  const graph = new URLSearchParams({ tab: "graph" });
+  if (run) graph.set("dag_run_id", run);
+  return (
+    <a
+      href={"http://127.0.0.1:18080/dags/rpki_history/grid?" + graph}
+      target="_blank"
+      rel="noreferrer"
+      className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+    >
+      Open local Airflow graph <ExternalLink aria-hidden className="size-4" />
+    </a>
+  );
+}
+
+export function RpkiMart({
+  days,
+  selected,
+  onSelect,
+  report,
+}: {
+  days: Days;
+  selected: string;
+  onSelect: (date: string) => void;
+  report: boolean;
+}) {
+  const { data, latest } = useMart(days, report);
+  if (!data) {
     return (
       <p role="alert">
         Trino result rejected. The independent daily observations remain
@@ -98,10 +135,7 @@ export function RpkiMart({
       </p>
     );
   }
-  const data = parsed.data;
   const chosen = data.daily[days.findIndex((d) => d.date === selected)];
-  const graph = new URLSearchParams({ tab: "graph" });
-  if (data.airflow_run) graph.set("dag_run_id", data.airflow_run);
   const stages = [
     ["Bronze · Spark", count(data.messages), "Kafka deliveries"],
     ["Silver · Spark", count(data.silver), "daily rows"],
@@ -114,7 +148,7 @@ export function RpkiMart({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle>How did the routing authorizations change?</CardTitle>
           <Badge variant="outline">
-            {source ? "Latest verified mart" : "Recorded mart"}
+            {latest ? "Latest verified mart" : "Report run"}
           </Badge>
         </div>
         <CardDescription>
@@ -125,42 +159,41 @@ export function RpkiMart({
       <CardContent className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
           <span>Airflow · rpki_history</span>
-          {source != null && (
+          {latest ? (
+            <AirflowLink run={data.airflow_run} />
+          ) : (
             <a
-              href={"http://127.0.0.1:18080/dags/rpki_history/grid?" + graph}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-1 font-medium text-teal-800 hover:underline"
+              className="text-primary hover:underline"
+              href="/operations/?run=report"
             >
-              Open local Airflow graph{" "}
-              <ExternalLink aria-hidden className="size-4" />
+              View report pipeline →
             </a>
           )}
         </div>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="col-span-2 border-b-2 border-teal-600 pb-1 text-xs font-medium md:col-span-3">
+          <div className="col-span-2 border-b-2 border-chart-1 pb-1 text-xs font-medium md:col-span-3">
             1 · kafka_spark_k3s · Write Parquet to MinIO
           </div>
-          <div className="col-span-2 border-b-2 border-orange-500 pb-1 text-xs font-medium max-md:row-start-4 md:col-span-1">
+          <div className="col-span-2 border-b-2 border-chart-2 pb-1 text-xs font-medium max-md:row-start-4 md:col-span-1">
             2 · iceberg_trino_dbt · Verify and publish
           </div>
           {stages.map(([label, value, unit], i) => (
             <div
               key={label}
               className={
-                "relative rounded-lg border bg-muted/35 p-3" +
+                "relative rounded-lg border border-primary/25 bg-primary/5 p-3" +
                 (i >= 2 ? " max-md:col-span-2" : "")
               }
             >
               <div className="text-xs font-medium">{label}</div>
-              <div className="my-1 text-xl font-semibold tabular-nums text-teal-800">
+              <div className="my-1 text-xl font-semibold tabular-nums text-primary">
                 {value}
               </div>
               <div className="text-xs text-muted-foreground">{unit}</div>
               {i < 3 && (
                 <ArrowRight
                   aria-hidden
-                  className="absolute top-1/2 -right-4 hidden size-5 -translate-y-1/2 rounded-full bg-background md:block"
+                  className="absolute top-1/2 -right-4 hidden size-5 -translate-y-1/2 rounded-full bg-background text-primary md:block"
                 />
               )}
             </div>
@@ -172,8 +205,8 @@ export function RpkiMart({
             <span>Baseline observation</span>
           ) : (
             <div className="flex gap-4 font-medium tabular-nums">
-              <span className="text-teal-800">+{chosen.added} added</span>
-              <span className="text-orange-800">−{chosen.removed} removed</span>
+              <span className="text-primary">+{chosen.added} added</span>
+              <span className="text-warning">−{chosen.removed} removed</span>
               <span>Net {chosen.added! - chosen.removed!}</span>
             </div>
           )}
@@ -194,7 +227,7 @@ export function RpkiMart({
                   : `September ${day}, ${added} added, ${removed} removed`
               }
               onClick={() => onSelect(days[i].date)}
-              className="min-w-0 flex-1 cursor-pointer rounded-sm text-xs tabular-nums hover:bg-muted aria-pressed:bg-muted aria-pressed:font-bold"
+              className="min-w-0 flex-1 cursor-pointer rounded-sm text-xs tabular-nums hover:bg-muted aria-pressed:bg-primary/10 aria-pressed:font-bold aria-pressed:text-primary"
             >
               <span className="flex h-24 items-end justify-center border-b border-foreground/30">
                 <span

@@ -54,7 +54,7 @@ With Node.js 24, explore the saved runs locally.
 make demo-ui
 ```
 
-- Open [Operations](http://127.0.0.1:13000/operations/) and select **Replay flow** to follow a router update through a driver restart.
+- Open [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki&run=report) or [Router recovery](http://127.0.0.1:13000/operations/?flow=router&run=report) to follow the runs in the report. Select **Replay flow** or pick a step to inspect its input, output and code.
 - Open [RPKI States](http://127.0.0.1:13000/rpki/) and select a day to see how many routing permissions appeared or disappeared.
 
 [![RPKI data flow from Kafka through the Bronze, Silver and Gold layers on MinIO to the verified Trino mart and Next.js dashboard](docs/images/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)

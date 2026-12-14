@@ -33,11 +33,11 @@ export function SectionCards({ cards }: { cards: MetricCard[] }) {
               <>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-teal-600"
+                    className="h-full rounded-full bg-chart-1"
                     style={{ width: card.baselinePercent + "%" }}
                   />
                 </div>
-                <span className="font-medium text-teal-800">
+                <span className="font-medium text-primary">
                   {card.baselinePercent.toFixed(1)}% of R1 storage
                 </span>
               </>

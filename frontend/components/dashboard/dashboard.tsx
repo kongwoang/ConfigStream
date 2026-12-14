@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadCatalog, probeHealth } from "@/lib/api/client";
+import { RpkiFlow } from "@/components/dashboard/rpki-flow";
 import { RpkiMart } from "@/components/dashboard/rpki-mart";
 import { RecoveryRun } from "@/components/dashboard/recovery-run";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
@@ -160,6 +161,10 @@ export function Dashboard({ screen }: { screen: Screen }) {
 }
 
 function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
+  // Content mounts after the browser validates the evidence catalog.
+  const params = new URLSearchParams(window.location.search);
+  const report = params.get("run") === "report";
+  const router = params.get("flow") === "router";
   const [selectedDay, setSelectedDay] = useState(
     catalog.rpki_days.at(-1)?.date ?? "",
   );
@@ -816,14 +821,55 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
   }
   return (
     <>
-      {(screen === "operations" || screen === "overview") && (
-        <div className="space-y-5 px-4 lg:px-6">
-          <RecoveryRun compact={screen === "overview"} />
+      {screen === "overview" && (
+        <div className="space-y-4 px-4 lg:px-6">
+          <RpkiFlow days={catalog.rpki_days} compact />
+          <RecoveryRun compact />
+        </div>
+      )}
+      {screen === "operations" && (
+        <div className="space-y-4 px-4 lg:px-6">
+          <nav
+            aria-label="Pipeline views"
+            className="flex flex-wrap items-center justify-between gap-3"
+          >
+            <div className="inline-flex rounded-lg bg-muted p-1">
+              {["RPKI pipeline", "Router recovery"].map((label, i) => (
+                <Button
+                  key={label}
+                  asChild
+                  size="sm"
+                  variant="ghost"
+                  className="aria-[current=page]:bg-card aria-[current=page]:text-primary aria-[current=page]:shadow-xs"
+                >
+                  <a
+                    aria-current={router === (i === 1) ? "page" : undefined}
+                    href={`/operations/?flow=${i === 1 ? "router" : "rpki"}${report ? "&run=report" : ""}`}
+                  >
+                    {label}
+                  </a>
+                </Button>
+              ))}
+            </div>
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={`/operations/?flow=${router ? "router" : "rpki"}${report ? "" : "&run=report"}`}
+              >
+                {report ? "Use latest run" : "Use report run"}
+              </a>
+            </Button>
+          </nav>
+          {router ? (
+            <RecoveryRun report={report} />
+          ) : (
+            <RpkiFlow days={catalog.rpki_days} report={report} />
+          )}
         </div>
       )}
       {screen === "rpki" && (
         <div className="px-4 lg:px-6">
           <RpkiMart
+            report={report}
             days={catalog.rpki_days}
             selected={selectedDay}
             onSelect={setSelectedDay}

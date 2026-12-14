@@ -1,6 +1,9 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
+/* Keep controls in the same light palette, including on dark-mode devices. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -18,18 +21,20 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--muted);
   --color-accent-foreground: var(--foreground);
-  --color-destructive: oklch(0.577 0.245 27.325);
+  --color-destructive: var(--danger);
+  --color-processing: var(--processing);
+  --color-warning: var(--warning);
   --color-border: var(--border);
   --color-input: var(--border);
-  --color-ring: oklch(0.556 0 0);
+  --color-ring: var(--primary);
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--foreground);
   --color-sidebar-primary: var(--primary);
   --color-sidebar-primary-foreground: white;
-  --color-sidebar-accent: var(--muted);
-  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-accent: var(--highlight);
+  --color-sidebar-accent-foreground: var(--primary);
   --color-sidebar-border: var(--border);
-  --color-sidebar-ring: oklch(0.556 0 0);
+  --color-sidebar-ring: var(--primary);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -37,17 +42,22 @@
   --font-sans: var(--font-geist-sans);
 }
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --primary: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.45 0 0);
-  --border: oklch(0.922 0 0);
-  --sidebar: oklch(0.985 0 0);
+  color-scheme: light;
+  --background: #ffffff;
+  --card: #ffffff;
+  --foreground: #172c3b;
+  --muted-foreground: #526677;
+  --muted: #f1f5f8;
+  --border: #dbe4eb;
+  --sidebar: #f7f9fb;
+  --primary: #086b67;
+  --highlight: #e0f3ef;
+  --processing: #205cb0;
+  --warning: #9b4a06;
+  --danger: #b42336;
+  --chart-1: #0b837e;
+  --chart-2: #b5550a;
   --radius: 0.625rem;
-  --chart-1: #087e83;
-  --chart-2: #ba570c;
 }
 @layer base {
   * {

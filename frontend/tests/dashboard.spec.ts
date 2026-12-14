@@ -380,8 +380,10 @@ test("replay shows a verified readback and detects a changed manifest", async ({
   await page.route("**/demo-run.json", (route) =>
     route.fulfill({ json: data }),
   );
-  await page.goto("/operations/");
-  await expect(page.getByText("K3s replay · Recovery verified")).toBeVisible();
+  await page.goto("/operations/?flow=router");
+  await expect(
+    page.getByText("Router recovery · Recovery verified"),
+  ).toBeVisible();
   await expect(page.getByText("3,000 deliveries")).toBeVisible();
   await page.getByText("Compare commit evidence").click();
   await expect(
@@ -390,7 +392,7 @@ test("replay shows a verified readback and detects a changed manifest", async ({
   data.stages[3].commit.manifest_sha256 = "0".repeat(64);
   await page.reload();
   await expect(
-    page.getByText("K3s replay · Inconsistent result"),
+    page.getByText("Router recovery · Inconsistent result"),
   ).toBeVisible();
   await expect(page.getByText(/Manifest SHA-256 matched/)).toHaveCount(0);
 });
@@ -414,7 +416,7 @@ test("resource pressure interrupts recovery and blocks publication", async ({
     route.fulfill({ json: failed }),
   );
   await page.goto("/");
-  const preview = page.getByRole("link", { name: /Explore the pipeline/ });
+  const preview = page.getByRole("link", { name: /Explore router recovery/ });
   await expect(preview).toContainText("Run stopped");
   await expect(preview.locator('[data-phase="failed"]')).toContainText(
     "Spark recovery",
@@ -445,7 +447,7 @@ test("flow can pause, inspect recovery and open the correct run", async ({
     await readFile("public/research/lakehouse.json", "utf8"),
   );
   await page.route("**/demo-run.json", (route) => route.fulfill({ json: run }));
-  await page.goto("/operations/");
+  await page.goto("/operations/?flow=router");
   await expect(
     page.getByRole("link", { name: "Open live history" }),
   ).toBeVisible();
@@ -495,4 +497,81 @@ test("Trino mart selects a day and rejects a corrupted balance", async ({
   data.daily[2].added++;
   await page.reload();
   await expect(page.getByText(/Trino result rejected/)).toBeVisible();
+});
+
+test("report runs share the light flow and open the implementation of every step", async ({
+  page,
+}) => {
+  const { readFile } = await import("node:fs/promises");
+  await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+  await page.route("**/*-run.json", (r) => r.fulfill({ status: 503 }));
+  await page.goto("/operations/");
+  await page.getByRole("link", { name: "Use report run" }).click();
+  const flow = page.getByRole("region", { name: "Pipeline flow" });
+  await expect(flow).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  for (const [name, run, queries] of [
+    [
+      "RPKI pipeline",
+      "74bfee5a4c",
+      [
+        "RIPE NCC",
+        "Kafka",
+        "Bronze",
+        "Silver",
+        "Gold",
+        "Iceberg",
+        "Trino + dbt",
+        "Dashboard",
+      ],
+    ],
+    [
+      "Router recovery",
+      "982af2e972",
+      [
+        "Kafka",
+        "Spark Streaming",
+        "MinIO",
+        "Spark recovery",
+        "Iceberg + DuckDB",
+        "Trino + dbt",
+        "Elasticsearch",
+        "FastAPI + UI",
+      ],
+    ],
+  ] as const) {
+    await page.getByRole("link", { name, exact: true }).click();
+    await expect(flow).toContainText(run);
+    const steps = flow.getByRole("listitem");
+    await expect(steps).toHaveCount(8);
+    for (const [i, title] of queries.entries()) {
+      const step = steps.nth(i).getByRole("button");
+      await expect(step).toContainText(title);
+      await step.click();
+      await expect(step).toHaveAttribute("aria-pressed", "true");
+      const href = await flow
+        .getByRole("link", { name: /View code/ })
+        .getAttribute("href");
+      const [file, line] = href!.split("/blob/final/")[1].split("#L");
+      const source = await readFile("../" + file, "utf-8");
+      const entry = source
+        .split("\n")
+        [Number(line) - 1].match(/(?:def|function) (\w+)/)?.[1];
+      if (file.endsWith(".sql"))
+        await expect(flow).toContainText(file.split("/").at(-1)!);
+      else {
+        expect(entry).toBeTruthy();
+        await expect(flow).toContainText(entry + "()");
+      }
+    }
+    await flow.getByRole("button", { name: "Replay flow" }).click();
+    await flow.getByRole("button", { name: "Pause" }).click();
+    await expect(flow).toContainText("Step 1 of 8");
+    await flow.getByRole("button", { name: "Resume" }).click();
+    await flow.getByRole("button", { name: "Exit" }).click();
+  }
+  await page.getByRole("link", { name: "RPKI pipeline", exact: true }).click();
+  await flow.getByRole("link", { name: "Open RPKI States" }).click();
+  await expect(page.getByText(/Trino query/)).toContainText(
+    "20261214_135720_00015_hgp88",
+  );
 });

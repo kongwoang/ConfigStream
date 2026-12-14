@@ -6,6 +6,15 @@
 
 **Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
 
+## Hai luồng trong báo cáo
+
+Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy.
+
+| Mở bản ghi | Đối chiếu trên màn hình |
+| --- | --- |
+| [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki&run=report) · `74bfee5a4c` | Bước 01–05 thuộc `kafka_spark_k3s`. Bước 06–08 thuộc `iceberg_trino_dbt`. Chọn Gold để xem phép OR, rồi mở RPKI States để đối chiếu 14 ngày. |
+| [Router recovery](http://127.0.0.1:13000/operations/?flow=router&run=report) · `982af2e972` | Bước 01–04 kiểm chứng việc khôi phục. Bước 05–08 kiểm tra bảng, chạy dbt, lập chỉ mục và đọc lại. Bản ghi báo cáo không truy vấn thiết bị trên cụm hiện tại. |
+
 ## Demo chính với dữ liệu RPKI thật
 
 **Trình bày trong 5 phút.** Mở bằng ví dụ router, phân biệt nhận lại v1 với tạo mới v3. Chuyển sang quyền định tuyến và đặt câu hỏi nếu cùng quyền xuất hiện ở hai ngày, có được xoá một bản không. Trên slide 6 chỉ ra khoá của gói Kafka khác với khoá của quyền định tuyến. Slide 7 mở Airflow. Slide 8 giải thích vì sao hàng đợi tăng ở mức 800 tin/giây. Chốt bằng lỗi RIS, cách đọc lại 604 tệp với cùng heap 2 GiB và cơ chế khôi phục router.
@@ -146,7 +155,7 @@ make demo-live
 make lakehouse-demo DEMO_COPIES=1000
 ```
 
-Mở [Operations](http://127.0.0.1:13000/operations/). Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Saved run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
+Mở [Router recovery](http://127.0.0.1:13000/operations/?flow=router). Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Report run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
 
 | Bước trong [DAG Airflow](../infra/airflow/dags/configstream.py) | Khi demo, mở phần này |
 | --- | --- |
@@ -176,7 +185,7 @@ Chạy từ thư mục gốc của nhánh `final`. Sau khi chuyển nhánh lần
 make demo-live
 ```
 
-Lệnh build dashboard, bật VM riêng `configstream-k8s` nếu đang tắt và chờ dịch vụ sẵn sàng. Khi thấy `Static dashboard ready`, mở [Operations](http://127.0.0.1:13000/operations/), bấm **Check API now**. Qua [Infrastructure History](http://127.0.0.1:13000/history/) tìm `k8s-owned-router` và mở v1, v2. Trở lại Operations. Bản ghi ở đầu trang hiển thị mã lần chạy và giờ UTC.
+Lệnh build dashboard, bật VM riêng `configstream-k8s` nếu đang tắt và chờ dịch vụ sẵn sàng. Khi thấy `Static dashboard ready`, mở [Operations](http://127.0.0.1:13000/operations/), bấm **Check API now**. Qua [Infrastructure History](http://127.0.0.1:13000/history/) tìm `k8s-owned-router` và mở v1, v2. Trở lại Operations và chọn **Router recovery**. Bản ghi ở đầu trang hiển thị mã lần chạy và giờ UTC.
 
 Terminal thứ hai chạy một trong hai mức tải. Mỗi bản sao có ba bản tin. Chạy tuần tự.
 

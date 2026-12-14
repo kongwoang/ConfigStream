@@ -83,7 +83,14 @@ def test_recorded_rpki_mart_agrees_with_source_days_and_batch_limits():
     evidence = ROOT / "workloads/results/milestone"
     days = json.loads((evidence / "rpki-oracle.json").read_text())
     recorded = json.loads((ROOT / "frontend/public/research/rpki-mart.json").read_text())
-    assert recorded["daily"] == days and len(days) == 14
+    report = json.loads((evidence / "rpki-k3s.json").read_text())
+    assert recorded["run_id"] == report["run"]
+    assert recorded["airflow_run"] == report["airflow"]["id"]
+    assert recorded["query_id"] == report["mart"]["query_id"]
+    assert recorded["daily"] == report["mart"]["daily"] == days and len(days) == 14
+    assert recorded["messages"] == report["spark"]["offsets"]
+    assert recorded["silver"] == report["spark"]["silver"]
+    assert recorded["gold"] == report["spark"]["gold"]
     assert days[0]["added"] is None and days[0]["removed"] is None
     for old, new in zip(days[:-1], days[1:], strict=True):
         assert old["active"] + new["added"] - new["removed"] == new["active"]
