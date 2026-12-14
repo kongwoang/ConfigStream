@@ -338,13 +338,14 @@ export function RecoveryRun({
         preview={
           compact
             ? {
-                href: "/operations/?flow=router",
+                href:
+                  "/operations/?flow=router" + (report ? "&run=report" : ""),
                 label: "Explore router recovery",
               }
             : undefined
         }
         title={"Router recovery · " + state}
-        meta={`${full ? "Airflow · configstream" : "Spark on K3s"} · ${source} ${run.run_id}`}
+        meta={`${full ? "Airflow · configstream" : "Spark on K3s"} · ${source}${full && run.iceberg ? "" : " " + run.run_id}`}
         xcom={full && run.iceberg ? run.run_id : undefined}
         timestamp={run.updated_at}
         nodes={nodes}
@@ -362,63 +363,68 @@ export function RecoveryRun({
         }
       />
       {!compact && run.stages.length > 0 && (
-        <section className="rounded-xl border bg-card p-5 text-sm shadow-sm">
-          <h2 className="font-semibold">K3s stage duration</h2>
-          <p className="mb-4 mt-1 text-xs text-muted-foreground">
-            Elapsed time per job, including pod startup and scheduling
-          </p>
-          {run.stages.map((stage, i) => (
-            <div
-              key={stage.stage}
-              className="my-2 grid grid-cols-[108px_1fr_68px] items-center gap-2 text-xs"
-            >
-              <span>
-                {
-                  [
-                    "Kafka producer",
-                    "Driver fault",
-                    "Stream restart",
-                    "Batch readback",
-                  ][i]
-                }
-              </span>
-              <div className="h-2 overflow-hidden rounded-full bg-muted">
-                <div
-                  className={
-                    i === 1
-                      ? "h-full rounded-full bg-chart-2"
-                      : "h-full rounded-full bg-chart-1"
+        <details className="rounded-lg border bg-card px-4 text-sm">
+          <summary className="cursor-pointer py-3 font-medium hover:text-primary">
+            Recovery timing and checks
+          </summary>
+          <section className="border-t py-4">
+            <h2 className="font-semibold">K3s stage duration</h2>
+            <p className="mb-4 mt-1 text-xs text-muted-foreground">
+              Elapsed time per job, including pod startup and scheduling
+            </p>
+            {run.stages.map((stage, i) => (
+              <div
+                key={stage.stage}
+                className="my-2 grid grid-cols-[108px_1fr_68px] items-center gap-2 text-xs"
+              >
+                <span>
+                  {
+                    [
+                      "Kafka producer",
+                      "Driver fault",
+                      "Stream restart",
+                      "Batch readback",
+                    ][i]
                   }
-                  style={{ width: (100 * stage.seconds) / max + "%" }}
-                />
-              </div>
-              <span className="text-right tabular-nums">
-                {stage.seconds.toFixed(2)} s
-              </span>
-            </div>
-          ))}
-          <div className="mt-4 space-y-2 border-t pt-3">
-            {valid && (
-              <p>
-                Manifest SHA-256 matched before and after restart.{" "}
-                {batch.offsets?.toLocaleString("en-US")} distinct Kafka offsets
-                checked.
-              </p>
-            )}
-            {fault && (
-              <details>
-                <summary className="cursor-pointer">
-                  Compare commit evidence
-                </summary>
-                <div className="mt-2 font-mono text-xs break-all">
-                  <p>Query {fault.query_id}</p>
-                  <p>Before · {fault.manifest_sha256}</p>
-                  <p>After · {batch?.commit?.manifest_sha256 ?? "Pending"}</p>
+                </span>
+                <div className="h-2 overflow-hidden rounded-full bg-muted">
+                  <div
+                    className={
+                      i === 1
+                        ? "h-full rounded-full bg-chart-2"
+                        : "h-full rounded-full bg-chart-1"
+                    }
+                    style={{ width: (100 * stage.seconds) / max + "%" }}
+                  />
                 </div>
-              </details>
-            )}
-          </div>
-        </section>
+                <span className="text-right tabular-nums">
+                  {stage.seconds.toFixed(2)} s
+                </span>
+              </div>
+            ))}
+            <div className="mt-4 space-y-2 border-t pt-3">
+              {valid && (
+                <p>
+                  Manifest SHA-256 matched before and after restart.{" "}
+                  {batch.offsets?.toLocaleString("en-US")} distinct Kafka
+                  offsets checked.
+                </p>
+              )}
+              {fault && (
+                <details>
+                  <summary className="cursor-pointer">
+                    Compare commit evidence
+                  </summary>
+                  <div className="mt-2 font-mono text-xs break-all">
+                    <p>Query {fault.query_id}</p>
+                    <p>Before · {fault.manifest_sha256}</p>
+                    <p>After · {batch?.commit?.manifest_sha256 ?? "Pending"}</p>
+                  </div>
+                </details>
+              )}
+            </div>
+          </section>
+        </details>
       )}
     </>
   );

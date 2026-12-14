@@ -155,7 +155,10 @@ export function RpkiFlow({
       meta={`Airflow · rpki_history · ${latest ? "Latest verified mart" : "Report run"}`}
       preview={
         compact
-          ? { href: "/operations/", label: "Explore RPKI pipeline" }
+          ? {
+              href: report ? "/operations/?run=report" : "/operations/",
+              label: "Explore RPKI pipeline",
+            }
           : undefined
       }
       xcom={data.run_id}

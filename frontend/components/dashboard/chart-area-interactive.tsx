@@ -41,10 +41,8 @@ export function ChartAreaInteractive({
   return (
     <Card className="@container/card">
       <CardHeader className="gap-3 has-data-[slot=card-action]:grid-cols-1 sm:has-data-[slot=card-action]:grid-cols-[1fr_auto]">
-        <CardTitle>RIS source-time activity</CardTitle>
-        <CardDescription>
-          rrc00 · September 1, 2026 · native occurrences per minute (UTC)
-        </CardDescription>
+        <CardTitle>Routing events per minute</CardTitle>
+        <CardDescription>RIS rrc00 · September 1, 2026 · UTC</CardDescription>
         <CardAction className="col-start-1 row-start-auto sm:col-start-2 sm:row-start-1">
           <Select value={range} onValueChange={setRange}>
             <SelectTrigger aria-label="RIS time window" className="w-40">
@@ -127,8 +125,8 @@ export function ChartAreaInteractive({
           </AreaChart>
         </ChartContainer>
         <p className="mt-4 text-xs text-muted-foreground">
-          The stacked areas show historical routing events. Their combined
-          height gives the total for each minute, excluding parser errors.
+          Each minute includes announcements and withdrawals. Repeated messages
+          at distinct source positions count separately.
         </p>
       </CardContent>
     </Card>

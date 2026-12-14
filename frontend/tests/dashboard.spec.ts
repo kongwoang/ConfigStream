@@ -54,9 +54,7 @@ for (const [path, title] of routes) {
     await expect(
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
-    await expect(page.locator("footer")).toContainText(
-      "Verified evidence export",
-    );
+    await expect(page.locator("[data-screen]")).toBeVisible();
     const result = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
       .analyze();
@@ -72,6 +70,7 @@ test("mobile sidebar changes route and closes sheet", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "Toggle Sidebar" }).click();
+  await page.getByRole("dialog").getByText("More analysis").click();
   await page
     .getByRole("dialog")
     .getByRole("link", { name: "DNS Measurements" })
@@ -89,7 +88,7 @@ test("mobile sidebar changes route and closes sheet", async ({ page }) => {
 test("tablet overview retains bounded layout", async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await page.goto("/");
-  await expect(page.locator("footer")).toBeVisible();
+  await expect(page.locator("[data-screen]")).toBeVisible();
   expect(
     await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
@@ -98,6 +97,8 @@ test("tablet overview retains bounded layout", async ({ page }) => {
 });
 test("complete table filtering, sorting and pagination", async ({ page }) => {
   await page.goto("/rpki/");
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByText("Daily records").click();
   await expect(
     page.getByRole("heading", { name: "Complete daily observations" }),
   ).toBeVisible();
@@ -117,11 +118,10 @@ test("complete table filtering, sorting and pagination", async ({ page }) => {
 });
 test("source day and source-minute range filters work", async ({ page }) => {
   await page.goto("/rpki/");
-  await page.getByLabel("RPKI observation day").click();
-  await page.getByRole("option", { name: "2026-09-01", exact: true }).click();
-  await expect(
-    page.getByText("No previous selected day", { exact: true }),
-  ).toHaveCount(2);
+  await page.getByRole("button", { name: "September 1, baseline" }).click();
+  await expect(page.getByText("Baseline observation")).toBeVisible();
+  await expect(page.getByText("Sep 1 · 360,226 active")).toBeVisible();
+  await expect(page.getByText(/Net -?\d/)).toHaveCount(0);
   await page.goto("/ris/");
   await page.getByLabel("RIS time window").click();
   await page.getByRole("option", { name: "First 5 minutes" }).click();
@@ -226,7 +226,8 @@ test("owned source identity detail and keyboard close", async ({
 }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/ris/");
-  await page.getByRole("tab", { name: "Owned occurrence identities" }).click();
+  await page.getByText("Event records").click();
+  await page.getByRole("tab", { name: "Event identities" }).click();
   await page
     .getByRole("button", { name: /announcement.*192/ })
     .first()
@@ -287,15 +288,17 @@ test("DNS qualifiers and unexecuted H3 remain explicit", async ({ page }) => {
       /Differing observed addresses do not prove authoritative DNS edits/,
     ),
   ).toBeVisible();
+  await page.getByText("Measurement details").click();
   await expect(page.getByText(/ENTITY COVERAGE UNKNOWN/).first()).toBeVisible();
   expect(await page.locator("main").innerText()).not.toMatch(
     /4,091 DNS configuration changes|676 DNS deletions/,
   );
   await page.goto("/experiments/");
-  await expect(
-    page.getByText(/RIS H3 physical 1× replay remains NOT_RUN/),
-  ).toBeVisible();
   await page.getByRole("tab", { name: "Negative findings" }).click();
+  await page.getByText("Other findings").click();
+  await expect(
+    page.getByText(/did not replay the full RIS hour/),
+  ).toBeVisible();
   await expect(
     page.getByText("2,207,468 additional bytes", { exact: true }),
   ).toBeVisible();
@@ -350,11 +353,12 @@ test("navigation and console remain clean", async ({ page }) => {
   });
   await page.goto("/");
   for (const [, title] of routes.slice(1)) {
+    if (title === "RIS Events") await page.getByText("More analysis").click();
     await page.getByRole("link", { name: title, exact: true }).click();
     await expect(
       page.getByRole("heading", { name: title, exact: true }),
     ).toBeVisible();
-    await expect(page.locator("footer")).toBeVisible();
+    await expect(page.locator("[data-screen]")).toBeVisible();
   }
   expect(errors).toEqual([]);
 });
@@ -385,6 +389,7 @@ test("replay shows a verified readback and detects a changed manifest", async ({
     page.getByText("Router recovery · Recovery verified"),
   ).toBeVisible();
   await expect(page.getByText("3,000 deliveries")).toBeVisible();
+  await page.getByText("Recovery timing and checks").click();
   await page.getByText("Compare commit evidence").click();
   await expect(
     page.getByText("Before · " + data.stages[1].manifest_sha256),
@@ -491,9 +496,10 @@ test("Trino mart selects a day and rejects a corrupted balance", async ({
     .getByRole("button", { name: "September 3, 825 added, 298 removed" })
     .click();
   await expect(page.getByText("Net 527")).toBeVisible();
-  await expect(page.getByLabel("RPKI observation day")).toContainText(
-    "2026-09-03",
-  );
+  await expect(
+    page.getByRole("button", { name: /September 3,/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByText("Sep 3 · 361,033 active")).toBeVisible();
   data.daily[2].added++;
   await page.reload();
   await expect(page.getByText(/Trino result rejected/)).toBeVisible();
@@ -540,7 +546,9 @@ test("report runs share the light flow and open the implementation of every step
     ],
   ] as const) {
     await page.getByRole("link", { name, exact: true }).click();
-    await expect(flow).toContainText(run);
+    await expect(flow.getByText(new RegExp(run)).first()).not.toBeVisible();
+    await flow.getByText("Run details").click();
+    await expect(flow.getByText(new RegExp(run)).first()).toBeVisible();
     const steps = flow.getByRole("listitem");
     await expect(steps).toHaveCount(8);
     for (const [i, title] of queries.entries()) {
@@ -574,4 +582,35 @@ test("report runs share the light flow and open the implementation of every step
   await expect(page.getByText(/Trino query/)).toContainText(
     "20261214_135720_00015_hgp88",
   );
+  await page.getByRole("link", { name: "Overview", exact: true }).click();
+  await expect(
+    page.getByRole("link", { name: "Explore router recovery" }),
+  ).toHaveAttribute("href", "/operations/?flow=router&run=report");
+  await page.getByRole("link", { name: "RPKI States", exact: true }).click();
+  await expect(page.getByText("Report run", { exact: true })).toBeVisible();
+});
+
+test("presentation keeps both complete flows on one laptop screen", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /Explore/ })).toHaveCount(2);
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "RIS Events" })).toHaveCount(0);
+  await page.getByText("Data sources").click();
+  await expect(page.getByText(/Verified evidence export/)).toBeVisible();
+  for (const key of ["rpki", "router"]) {
+    await page.goto("/operations/?flow=" + key + "&run=report");
+    const flow = page.getByRole("region", { name: "Pipeline flow" });
+    await expect(flow.getByRole("listitem")).toHaveCount(8);
+    await expect(
+      page.getByRole("button", { name: "Check API now" }),
+    ).toHaveCount(0);
+    await page.evaluate(() => document.fonts.ready);
+    for (const step of await flow.getByRole("listitem").all()) {
+      await step.getByRole("button").click();
+      await expect(flow).toBeInViewport({ ratio: 1 });
+    }
+  }
 });

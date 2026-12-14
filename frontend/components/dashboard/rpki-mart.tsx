@@ -130,8 +130,7 @@ export function RpkiMart({
   if (!data) {
     return (
       <p role="alert">
-        Trino result rejected. The independent daily observations remain
-        available below.
+        Trino result rejected. Check the independent daily records below.
       </p>
     );
   }
@@ -200,11 +199,13 @@ export function RpkiMart({
           ))}
         </div>
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <strong>Daily changes · Sep {chosen.day}</strong>
+          <strong>
+            Sep {chosen.day} · {count(chosen.active)} active
+          </strong>
           {chosen.day === 1 ? (
             <span>Baseline observation</span>
           ) : (
-            <div className="flex gap-4 font-medium tabular-nums">
+            <div className="flex flex-wrap gap-3 font-medium tabular-nums">
               <span className="text-primary">+{chosen.added} added</span>
               <span className="text-warning">−{chosen.removed} removed</span>
               <span>Net {chosen.added! - chosen.removed!}</span>

@@ -72,10 +72,7 @@ export function InfrastructureHistory({ commit }: { commit: string }) {
   return (
     <div className="space-y-6">
       <p className="text-sm text-muted-foreground">
-        Live configuration metadata API. The default asset is the accepted owned
-        Kubernetes fixture: two versions and one adjacent diff. TerraDS
-        aggregates describe the accepted selection; its private full history is
-        not exposed here. Git revisions do not establish deployment history.
+        Live router history from Elasticsearch via FastAPI.
       </p>
       <form
         className="flex flex-wrap items-end gap-3"
@@ -156,27 +153,29 @@ export function InfrastructureHistory({ commit }: { commit: string }) {
                 commit={commit}
                 serverPage
               />
-              <div className="flex items-center justify-end gap-3">
-                <span className="text-xs text-muted-foreground">
-                  Server page {cursors.length} · at most 10 records per request
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={cursors.length === 1}
-                  onClick={() => setCursors(cursors.slice(0, -1))}
-                >
-                  Previous server page
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={!page?.has_more || !page.next_cursor}
-                  onClick={() => setCursors([...cursors, page!.next_cursor])}
-                >
-                  Next server page
-                </Button>
-              </div>
+              {(cursors.length > 1 || page?.has_more) && (
+                <div className="flex flex-wrap items-center justify-end gap-3">
+                  <span className="text-xs text-muted-foreground">
+                    Page {cursors.length}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={cursors.length === 1}
+                    onClick={() => setCursors(cursors.slice(0, -1))}
+                  >
+                    Previous server page
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={!page?.has_more || !page.next_cursor}
+                    onClick={() => setCursors([...cursors, page!.next_cursor])}
+                  >
+                    Next server page
+                  </Button>
+                </div>
+              )}
             </>
           )}
         </TabsContent>

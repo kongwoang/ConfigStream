@@ -92,12 +92,16 @@ export function PipelineFlow({
   }
   if (preview) {
     return (
-      <a href={preview.href} className={styles.preview}>
+      <a
+        href={preview.href}
+        className={styles.preview}
+        aria-label={preview.label}
+      >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
           <span className="font-semibold">{title}</span>
           <span className={styles.meta}>{meta}</span>
           <span className="ml-auto text-sm font-medium text-primary">
-            {preview.label} →
+            Explore →
           </span>
         </div>
         <ol>
@@ -123,9 +127,7 @@ export function PipelineFlow({
           </h2>
           <p className={styles.meta}>
             {cursor !== null && "Walkthrough · "}
-            {meta} ·{" "}
-            {new Date(timestamp).toISOString().slice(0, 19).replace("T", " ")}{" "}
-            UTC
+            {meta}
           </p>
         </div>
         {complete && (
@@ -149,26 +151,8 @@ export function PipelineFlow({
           </div>
         )}
       </header>
-      {nodes.length === 8 && (
-        <div className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 border-y py-2.5 text-xs text-muted-foreground">
-          {[...new Set(nodes.map((node) => node.task))].map((task, i) => (
-            <span className="inline-flex items-center gap-2" key={task}>
-              {i > 0 && <ArrowRight size={13} aria-hidden />}
-              <code
-                className={
-                  task === info.task ? "font-semibold text-primary" : undefined
-                }
-              >
-                {task}
-              </code>
-            </span>
-          ))}
-          {xcom && <span className="ml-auto font-mono">XCom · {xcom}</span>}
-          {children}
-        </div>
-      )}
       <ol className={styles.map}>
-        {nodes.map(({ name, icon: Icon, metric, runtime }, i) => {
+        {nodes.map(({ name, icon: Icon, metric }, i) => {
           const phase = phases[i];
           return (
             <li key={name} data-phase={phase}>
@@ -194,7 +178,6 @@ export function PipelineFlow({
                   )}
                 </span>
                 <strong>{name}</strong>
-                <small>{runtime}</small>
                 <span>{status(i, metric)}</span>
               </button>
               {i < last && (
@@ -227,12 +210,9 @@ export function PipelineFlow({
           >
             View code ↗
           </a>
-          {picked !== null && (
+          {picked !== null && !complete && (
             <button onClick={() => setPicked(null)}>Follow flow</button>
           )}
-        </div>
-        <div className="mt-1 break-words font-mono text-xs text-muted-foreground">
-          {info.task} · {info.entry}
         </div>
         {phases[focus] === "failed" ? (
           <p role="alert" className="text-destructive">
@@ -259,18 +239,30 @@ export function PipelineFlow({
               ))}
             </div>
             <p>{info.text}</p>
-            {focus <= current && info.proof && <code>{info.proof}</code>}
           </>
         )}
       </div>
-      <div className={styles.legend}>
-        <span>Completed</span>
-        <span>Processing</span>
-        {fault !== undefined && <span>Injected fault</span>}
-        {stopped && <span data-failed>Stopped</span>}
+      <div className={styles.controls}>
+        <details className="min-w-0 open:w-full">
+          <summary className="cursor-pointer font-medium text-primary">
+            Run details
+          </summary>
+          <div className="mt-3 space-y-2 font-mono wrap-anywhere">
+            <p>
+              {new Date(timestamp).toISOString().slice(0, 19).replace("T", " ")}{" "}
+              UTC {xcom && <span> · XCom · {xcom}</span>}
+            </p>
+            <p>{[...new Set(nodes.map((node) => node.task))].join(" → ")}</p>
+            <p className="text-primary">
+              {info.name} · {info.task} · {info.entry}
+            </p>
+            {focus <= current && info.proof && <p>{info.proof}</p>}
+          </div>
+        </details>
+        {children}
         {action && cursor === null && (
           <Button asChild size="sm">
-            <a href={action.href}>
+            <a className="ml-auto" href={action.href}>
               {action.label} <ArrowUpRight />
             </a>
           </Button>

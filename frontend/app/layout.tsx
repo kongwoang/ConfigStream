@@ -3,10 +3,10 @@ import { GeistSans } from "geist/font/sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ConfigStream · Research evidence",
+  title: "ConfigStream",
   icons: { icon: "/favicon.svg" },
   description:
-    "Verified infrastructure history, scoped states, native occurrences and uncertain measurements.",
+    "Follow routing authorizations and router configuration changes through ConfigStream.",
 };
 export default function RootLayout({
   children,

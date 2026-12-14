@@ -87,7 +87,7 @@ export function DataTable({
         </Button>
       ),
     },
-    { accessorKey: "unit", header: "Native unit / value" },
+    { accessorKey: "unit", header: "Value" },
     {
       accessorKey: "status",
       header: "Status",
@@ -97,19 +97,7 @@ export function DataTable({
         </Badge>
       ),
     },
-    { accessorKey: "scope", header: "Selected scope" },
-    {
-      accessorKey: "source",
-      header: "Evidence / semantic role",
-      cell: ({ row }) => (
-        <div className="space-y-1">
-          {row.original.role && <div>{row.original.role}</div>}
-          <div className="text-xs text-muted-foreground">
-            {row.original.source}
-          </div>
-        </div>
-      ),
-    },
+    { accessorKey: "scope", header: "Scope" },
   ];
   const table = useReactTable({
     data: status === "all" ? data : data.filter((row) => row.status === status),
@@ -129,12 +117,6 @@ export function DataTable({
       <div className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
           <h2 className="text-base font-semibold">{title}</h2>
-          <p className="text-xs text-muted-foreground">
-            {data.length} {serverPage ? "API records" : "approved records"} ·{" "}
-            {serverPage
-              ? "current server page; use asset/date filters above to search history; sorting is page-local"
-              : "filters cover the complete bounded export"}
-          </p>
         </div>
         {!serverPage && (
           <div>
@@ -146,32 +128,28 @@ export function DataTable({
               className="w-48"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Filter approved records"
+              placeholder="Filter records"
             />
           </div>
         )}
-        <Select value={status} onValueChange={setStatus}>
-          <SelectTrigger
-            aria-label={`Status filter for ${title}`}
-            className="w-40"
-            disabled={statuses.length < 2}
-            title={
-              statuses.length < 2
-                ? "Only one recorded status is present in this export"
-                : undefined
-            }
-          >
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">All statuses</SelectItem>
-            {statuses.map((item) => (
-              <SelectItem key={item} value={item}>
-                {item}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {statuses.length > 1 && (
+          <Select value={status} onValueChange={setStatus}>
+            <SelectTrigger
+              aria-label={`Status filter for ${title}`}
+              className="w-40"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All statuses</SelectItem>
+              {statuses.map((item) => (
+                <SelectItem key={item} value={item}>
+                  {item}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
       </div>
       <div className="overflow-x-auto rounded-lg border">
         <Table>
@@ -212,44 +190,42 @@ export function DataTable({
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No matching evidence. Missing observations do not establish
-                  empty state.
+                  No matching evidence.
                 </TableCell>
               </TableRow>
             )}
           </TableBody>
         </Table>
       </div>
-      <p className="text-xs text-muted-foreground sm:hidden">
-        Scroll the table horizontally for scope and evidence columns.
-      </p>
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>
-          {table.getFilteredRowModel().rows.length} records · Page{" "}
-          {table.getState().pagination.pageIndex + 1} of{" "}
-          {Math.max(1, table.getPageCount())}
-        </span>
-        <div className="flex gap-2">
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={`Previous page of ${title}`}
-            disabled={!table.getCanPreviousPage()}
-            onClick={() => table.previousPage()}
-          >
-            <IconChevronLeft />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon-sm"
-            aria-label={`Next page of ${title}`}
-            disabled={!table.getCanNextPage()}
-            onClick={() => table.nextPage()}
-          >
-            <IconChevronRight />
-          </Button>
+      {!serverPage && table.getPageCount() > 1 && (
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            {table.getFilteredRowModel().rows.length} records · Page{" "}
+            {table.getState().pagination.pageIndex + 1} of{" "}
+            {Math.max(1, table.getPageCount())}
+          </span>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={`Previous page of ${title}`}
+              disabled={!table.getCanPreviousPage()}
+              onClick={() => table.previousPage()}
+            >
+              <IconChevronLeft />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon-sm"
+              aria-label={`Next page of ${title}`}
+              disabled={!table.getCanNextPage()}
+              onClick={() => table.nextPage()}
+            >
+              <IconChevronRight />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
       <Sheet
         open={detail !== null}
         onOpenChange={(open) => {

@@ -10,6 +10,8 @@
 
 Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy.
 
+Mở **Run details** để chỉ task Airflow, XCom và hàm của bước đang chọn. Trong **RPKI States**, bấm vào cột ngày để xem số quyền thay đổi. **Daily records** mở bảng đối chiếu. Menu **More analysis** chứa RIS, DNS và Experiments.
+
 | Mở bản ghi | Đối chiếu trên màn hình |
 | --- | --- |
 | [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki&run=report) · `74bfee5a4c` | Bước 01–05 thuộc `kafka_spark_k3s`. Bước 06–08 thuộc `iceberg_trino_dbt`. Chọn Gold để xem phép OR, rồi mở RPKI States để đối chiếu 14 ngày. |
@@ -185,7 +187,7 @@ Chạy từ thư mục gốc của nhánh `final`. Sau khi chuyển nhánh lần
 make demo-live
 ```
 
-Lệnh build dashboard, bật VM riêng `configstream-k8s` nếu đang tắt và chờ dịch vụ sẵn sàng. Khi thấy `Static dashboard ready`, mở [Operations](http://127.0.0.1:13000/operations/), bấm **Check API now**. Qua [Infrastructure History](http://127.0.0.1:13000/history/) tìm `k8s-owned-router` và mở v1, v2. Trở lại Operations và chọn **Router recovery**. Bản ghi ở đầu trang hiển thị mã lần chạy và giờ UTC.
+Lệnh build dashboard, bật VM riêng `configstream-k8s` nếu đang tắt và chờ dịch vụ sẵn sàng. Khi thấy `Static dashboard ready`, mở [Operations](http://127.0.0.1:13000/operations/), bấm **Check API now**. Qua [Infrastructure History](http://127.0.0.1:13000/history/) tìm `k8s-owned-router` và mở v1, v2. Trở lại Operations và chọn **Router recovery**. Mở **Run details** để xem mã lần chạy và giờ UTC.
 
 Terminal thứ hai chạy một trong hai mức tải. Mỗi bản sao có ba bản tin. Chạy tuần tự.
 
@@ -196,7 +198,7 @@ make k8s-demo DEMO_COPIES=1000
 
 1. **Kafka** tạo topic riêng, gửi 3.000 bản tin của hai phiên bản. Dashboard kiểm tra tiến trình khoảng hai giây một lần.
 2. **Spark driver** dừng có chủ đích sau khi ghi manifest. Trong kết quả `after_commit`, chỉ vào `driver_phase=Failed` và `checkpoint_ack=false`. Launcher có thể vẫn báo `Complete`.
-3. **Restart** đọc lại checkpoint. So sánh `query_id` trước và sau, mở **Compare commit evidence** để xem SHA-256.
+3. **Restart** đọc lại checkpoint. So sánh `query_id` trước và sau, mở **Recovery timing and checks** → **Compare commit evidence** để xem SHA-256.
 4. **Spark batch** đọc lại Parquet. Điều kiện đạt gồm 3.000 offset riêng, đúng hai phiên bản, một diff v1 → v2, một dòng đổi và `checkpoint_ack=true`. Chờ `Recovery verified`, kiểm tra API lần nữa.
 
 Trong lúc Spark chạy, Elasticsearch tạm dừng để giữ ngân sách 6 GiB RAM. Dữ liệu trên PVC được giữ lại. Thẻ replay đọc kết quả thật của lần chạy từ `.cache/phase20-k8s-closure/demo-run.json`. Trang History đọc chỉ mục có sẵn sau khi dịch vụ phục hồi. Dữ liệu thử tải cách ly trong topic, prefix và checkpoint mới. Các Job, topic và bằng chứng vẫn được giữ sau demo.
