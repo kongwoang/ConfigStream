@@ -2,11 +2,18 @@
 
 import os
 import shutil
+import subprocess
 import threading
 from pathlib import Path
 from time import monotonic
 
-from experiments.benchmarks.metrics import command
+
+def command(arguments: list[str]) -> str | None:
+    try:
+        result = subprocess.run(arguments, capture_output=True, text=True, timeout=10)
+        return (result.stdout + result.stderr).strip() if result.returncode == 0 else None
+    except (OSError, subprocess.TimeoutExpired):
+        return None
 
 
 def tree_rss(table: str, root: int):

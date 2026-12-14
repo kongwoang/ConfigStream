@@ -1,7 +1,12 @@
+import io
+import lzma
 from collections import Counter
+from unittest.mock import Mock, call
 
 import pytest
 
+from lake.config import LakeConfig
+from spark import rpki_job
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 from spark.competency.rpki_plans import daily_changes, expected
@@ -56,3 +61,36 @@ def test_bronze_distinguishes_application_retries_from_missing_offsets(spark):
     gap = spark.createDataFrame([deliveries[0], deliveries[2], deliveries[2]], columns)
     with pytest.raises(ValueError, match="offset coverage"):
         verify_offsets(gap, 3, retries=1)
+
+
+def test_seed_retries_only_first_chunk_of_each_day(monkeypatch):
+    lake = LakeConfig("test", "test")
+    config = SparkConfig(lake=lake)
+    row = b"AS64496,192.0.2.0/24,24"
+    archive = lzma.compress(b"URI,ASN,IP Prefix,Max Length\n" + (b"test," + row + b"\n") * 1001)
+    storage = Mock()
+    storage.get_object.side_effect = lambda **kw: {"Body": io.BytesIO(archive)}
+    kafka = Mock()
+    kafka.publish_bytes.side_effect = lambda *args: setattr(
+        kafka, "delivered", kafka.publish_bytes.call_count
+    )
+    monkeypatch.setattr(rpki_job, "s3_client", lambda lake: storage)
+    monkeypatch.setattr(rpki_job, "producer", lambda config, timeout: kafka)
+
+    assert rpki_job.seed(config) == {"rows": 14014, "messages": 42, "retries": 14}
+    assert kafka.flush.call_count == 14
+    for day in range(1, 15):
+        first = call(config.snapshots_topic, f"{day}:0".encode(), b"\n".join([row] * 1000))
+        last = call(config.snapshots_topic, f"{day}:1".encode(), row)
+        assert kafka.publish_bytes.call_args_list[3 * (day - 1) : 3 * day] == [first, first, last]
+        assert storage.get_object.call_args_list[day - 1] == call(
+            Bucket=lake.bucket, Key=f"source/{day}.xz"
+        )
+
+
+def test_rejects_changed_archive_header(monkeypatch):
+    storage = Mock()
+    storage.get_object.return_value = {"Body": io.BytesIO(lzma.compress(b"URI,ASN,Max Length\n"))}
+    monkeypatch.setattr(rpki_job, "s3_client", lambda lake: storage)
+    with pytest.raises(ValueError, match="Unexpected RPKI schema"):
+        list(rpki_job.chunks(LakeConfig("test", "test"), 1))

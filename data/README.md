@@ -16,3 +16,15 @@ Offsets 0 and 1 are a retry. The first authorization returns on day 3, so its ma
 The [SQLite reference](../workloads/results/milestone/rpki-oracle.json) projects daily membership
 and adjacent additions/removals from the independent Phase 17 oracle on the dev branch.
 Day 1 has no predecessor. The mart is compared with this reference only after SQL execution.
+
+## Other datasets
+
+| Dataset | Code in this branch | Input |
+| --- | --- | --- |
+| TerraDS | [GraphFrames and MLlib](../src/analytics/terrads.py) | [Repository and version ledgers](../workloads/results/terrads/) |
+| [RIPE RIS](../workloads/results/dataset-feasibility/bgp.json) | [Reconcile retries with a sorted reference](../src/analytics/ris.py) | [Synthetic test](../tests/spark/test_ris_reconciliation.py) and [recorded recovery](../workloads/results/phase18-finalization/) |
+| [OpenINTEL](../workloads/results/dataset-feasibility/dns.json) | [Compare observed DNS address sets](../src/analytics/dns.py) | [Synthetic test](../tests/spark/test_dns_history.py) and [recorded results](../workloads/results/phase19/acceptance.json) |
+
+Only RPKI uses the live K3s replay. For the original data preparation and full offline runs,
+see [workloads](https://github.com/kongwoang/ConfigStream/tree/dev/workloads)
+and [benchmarks](https://github.com/kongwoang/ConfigStream/tree/dev/benchmarks) on `dev`.

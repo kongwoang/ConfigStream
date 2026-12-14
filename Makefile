@@ -30,22 +30,16 @@ bootstrap:
 	test -x "$(UV)" || ($(PYTHON) -m venv .tools/uv && .tools/uv/bin/python -m pip install --no-cache-dir 'uv==0.12.21')
 
 setup: bootstrap
-	"$(UV)" sync --locked --extra kafka --extra ris --extra dns
+	"$(UV)" sync --locked --extra kafka
 
-setup-full: bootstrap
+setup-full api-setup: bootstrap
 	"$(UV)" sync --locked --all-extras
 
-spark-setup: bootstrap
-	"$(UV)" sync --locked --extra kafka --extra ris --extra spark --extra lake
-
-lake-setup: bootstrap
+spark-setup lake-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake
 
 search-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake --extra search
-
-api-setup: bootstrap
-	"$(UV)" sync --locked --extra kafka --extra spark --extra lake --extra search --extra api
 
 check: lint test
 

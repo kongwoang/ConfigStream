@@ -7,7 +7,7 @@ WORKDIR /opt/configstream
 COPY pyproject.toml uv.lock README.md ./
 COPY src src
 COPY src/processing/default_rules.yaml rules/default.yaml
-RUN uv python install 3.12.13 && uv sync --locked --extra kafka --extra spark --extra lake --extra search --extra api --extra ris --extra dns \
+RUN uv python install 3.12.13 && uv sync --locked --all-extras --no-dev \
     && rm -rf .venv/lib/python3.12/site-packages/pyspark/jars \
     && ln -s /opt/spark/jars .venv/lib/python3.12/site-packages/pyspark/jars
 RUN /opt/spark/bin/spark-submit --master 'local[1]' \

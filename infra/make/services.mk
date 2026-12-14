@@ -92,12 +92,9 @@ api-run:
 api-integration-test:
 	$(PY) -m pytest -m api_integration tests/api_integration
 
-.PHONY: analytics-run analytics-inspect benchmark-smoke
+.PHONY: analytics-run analytics-inspect
 analytics-run:
 	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main $(ANALYTICS_ARGS)
 
 analytics-inspect:
 	CONFIGSTREAM_LAKE_ENABLED=true $(PY) -m analytics.main --inspect $(ANALYTICS_ARGS)
-
-benchmark-smoke:
-	$(PY) -m experiments.benchmarks.main --benchmark-id smoke --assets 500 --versions-per-asset 20 $(BENCHMARK_ARGS)

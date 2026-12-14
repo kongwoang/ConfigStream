@@ -8,10 +8,10 @@ from hashlib import sha256
 from pathlib import Path
 from time import perf_counter
 
-from experiments.benchmarks.resources import ResourceSampler
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 from spark.competency.examples import FIXTURE, run_examples, stream_modes, verify
+from spark.competency.resources import ResourceSampler
 
 
 def main():

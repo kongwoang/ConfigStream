@@ -2,7 +2,7 @@
 
 [Hướng dẫn chạy](../../docs/milestone-demo.md) · [Kết quả phục hồi](../../workloads/results/milestone/) · [Quy trình dựng cụm](https://github.com/kongwoang/ConfigStream/blob/dev/docs/kubernetes-deployment.md) · [Triển khai dashboard](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase20v-kubernetes-deployment.md)
 
-Cụm dùng VM Lima ARM64 `configstream-k8s`, 3 CPU, 6 GiB RAM và đĩa 64 GiB. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Để dựng lại môi trường từ đầu, xem quy trình của nhánh `dev` và dùng đúng phiên bản image đã ghi nhận.
+Cụm dùng [cấu hình Lima ARM64](platform/lima.yaml) cho `configstream-k8s`, 3 CPU, 6 GiB RAM và đĩa 64 GiB. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Quy trình trên `dev` mô tả cả lần thử 7 GiB trước đây. Với `final`, dùng [bootstrap.py](platform/bootstrap.py) và các công cụ trong [platform/](platform/) cho cấu hình 6 GiB.
 
 | Namespace | Thành phần |
 | --- | --- |

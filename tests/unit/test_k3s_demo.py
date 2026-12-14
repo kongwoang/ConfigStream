@@ -106,8 +106,9 @@ def test_k3s_bundle_preserves_python_imports():
             "spark/rpki_load.py",
         ):
             assert bundle.read(path) == (ROOT / "src" / path).read_bytes()
-        assert "analytics/terrads.py" not in bundle.namelist()
-        assert not any(p.startswith("experiments/") for p in bundle.namelist())
+        assert not any(
+            name.startswith(("analytics/", "spark/competency/")) for name in bundle.namelist()
+        )
         assert all(
             name.endswith(".py") and not name.startswith("src/") for name in bundle.namelist()
         )

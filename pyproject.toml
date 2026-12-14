@@ -12,8 +12,6 @@ dependencies = ["pydantic>=2.10,<3", "PyYAML==6.0.2"]
 
 [project.optional-dependencies]
 kafka = ["confluent-kafka>=2.6,<3"]
-ris = ["mrtparse==2.2.0"]
-dns = ["pyarrow==19.0.1"]
 spark = ["pyspark==4.0.2", "pandas==2.2.3", "pyarrow==19.0.1", "protobuf==5.29.5"]
 lake = ["boto3==1.40.45"]
 search = ["elasticsearch==9.5.1"]
@@ -24,9 +22,8 @@ dev = ["pytest>=8,<10", "ruff>=0.9,<1"]
 
 [tool.hatch.build.targets.wheel]
 packages = [
-    "src/analytics", "src/api", "src/experiments", "src/generator", "src/lake",
-    "src/messaging", "src/processing", "src/schemas", "src/search",
-    "src/spark",
+    "src/analytics", "src/api", "src/generator", "src/lake",
+    "src/messaging", "src/processing", "src/schemas", "src/search", "src/spark",
 ]
 
 [tool.pytest.ini_options]

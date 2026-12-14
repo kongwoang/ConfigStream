@@ -3,7 +3,6 @@ from dataclasses import replace
 
 from analytics.config import AnalyticsConfig
 from analytics.jobs import asset_summary, change_frequency, diff_magnitude, fleet_activity
-from experiments.replay.observed import load_dataset
 from lake.config import LakeConfig
 from messaging.serialization import serialize_record
 from processing.rules import load_rules
@@ -16,7 +15,7 @@ from spark.streaming.validation import classify_records
 
 
 def test_native_terraform_history_pairing_and_analytics(terraform_fixture, tmp_path):
-    snapshots, _, _ = load_dataset(terraform_fixture[0])
+    snapshots = terraform_fixture
     source = tmp_path / "source"
     source.mkdir()
     ordered = sorted(snapshots, key=lambda item: (item.asset_id, -item.version))

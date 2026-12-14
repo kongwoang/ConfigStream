@@ -2,7 +2,6 @@ import pytest
 
 from analytics.config import AnalyticsConfig
 from analytics.jobs import asset_summary, change_frequency, diff_magnitude, fleet_activity
-from experiments.replay.observed import load_dataset
 from processing.diff import process_snapshot_pair
 from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
@@ -19,7 +18,7 @@ def session(tmp_path_factory):
 
 
 def test_observed_spark_counts_windows_and_diff_magnitude(session, observed_fixture):
-    snapshots, _, _ = load_dataset(observed_fixture[0])
+    snapshots = observed_fixture
     pairs = [
         (previous, current)
         for previous in snapshots

@@ -1,1 +1,1 @@
-"""Historical batch analytics over committed lake history, not serving indices."""
+"""Batch analytics for configuration history, TerraDS, RIPE RIS and OpenINTEL."""

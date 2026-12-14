@@ -68,7 +68,7 @@ make demo-ui
 | 3. Transform | [Spark job](src/spark/rpki_job.py) | Follow `run()` through `write_bronze()`, `canonical()` and `membership()`. |
 | 4. Publish | [Iceberg and Trino](infra/lakehouse/rpki.py) → [dbt SQL](infra/lakehouse/dbt/models/rpki_daily.sql) | Verify daily totals before updating the [dashboard](frontend/components/dashboard/rpki-mart.tsx). |
 
-[Local experiments](src/experiments/) and [cluster setup](infra/k8s/platform/) are separate from the replay.
+See [datasets](data/README.md#other-datasets) for TerraDS, RIPE RIS and OpenINTEL.
 
 <details>
 <summary>Preview the dashboard</summary>
