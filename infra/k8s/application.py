@@ -3,6 +3,8 @@
 import argparse
 import json
 import os
+import socket
+from contextlib import suppress
 from datetime import UTC, datetime
 from hashlib import sha256
 from pathlib import Path
@@ -57,6 +59,10 @@ def run(mode):
     streaming = mode in {"stream", "fail-stream"}
     session = create_session(config, from_submit=True, kafka=streaming)
     try:
+        if os.getenv("CONFIGSTREAM_WORKLOAD") == "rpki-load":
+            from spark import rpki_load
+
+            return emit("load", **rpki_load.run(session, config))
         if rpki:
             return emit("rpki", **rpki_job.run(session, config))
         if streaming:
@@ -69,6 +75,13 @@ def run(mode):
             batch(session, config, mode)
     finally:
         session.stop()
+        # A blocked JVM accept() can outlive the Python driver on this Lima kernel.
+        # Wake that listener after shutdown without overriding the job's exit status.
+        gateway = session.sparkContext._gateway
+        port = gateway.gateway_parameters.port
+        gateway.shutdown()
+        with suppress(OSError):
+            socket.create_connection(("127.0.0.1", port), timeout=1).close()
 
 
 def fixture_id(config):

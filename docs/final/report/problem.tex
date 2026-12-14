@@ -135,14 +135,14 @@ Fourteen RPKI files expand from 63.8 MB to 909.4 MB of CSV \cite{survey}. An ana
 RIS places a different demand on the processor. At collector \texttt{rrc00}, 2,291,545 update messages expanded into 4,725,156 events between 00:00 and 01:00 UTC. We recorded 57 parser exclusions separately \cite{risstudy}. At the peak, the minute count reached 2.31 times the average (Figure~\ref{fig:ris-minute}). A replayable log lets processing fall behind and catch up. Partitioning lets us check smaller groups. In this case the first attempt to verify all events exhausted a 2 GiB Java heap (Section~\ref{sec:cost}).
 
 \lead{Would a simpler program be enough?}
-For a fixed extract, often yes. In a separate local comparison on 360,226 already prepared RPKI records, direct Arrow writing took a median 6.30 seconds, Spark batch 16.84 and Spark reading a queued Kafka backlog 25.42. Each ran three times with exact checks. These timings include startup and verification but exclude source parsing and the full history logic \cite{pilot}. For the IT4043E project \cite{course}, we therefore tested which operations benefit from partitioned scans and which results survive a restart.
+For a fixed extract, often yes. In a separate local comparison on 360,226 already prepared RPKI records, direct Arrow writing took a median 6.30 seconds, Spark batch 16.84 and Spark reading a queued Kafka backlog 25.42. Each ran three times with exact checks. These timings include startup and verification but exclude source parsing and the full history logic \cite{pilot}. For IT4043E \cite{course} we chose Spark for replay and recovery. A date filter cut the scan from 14 files to 7 (Table~\ref{tab:plans}). A checkpoint let the router job resume (Section~\ref{sec:recover}). Retained RIS batches saved a second ingestion after a memory failure (Section~\ref{sec:cost}).
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}p{.16\linewidth}Y Y@{}}
 \toprule
 Workload & What ran on the data & Where it ran\\
 \midrule
-RPKI & Kafka, streaming and batch Spark, MinIO and daily SQL results. & K3s with one executor. Airflow, PyIceberg, Trino, dbt and the dashboard gateway ran on the host.\\
+RPKI & Kafka, streaming and batch Spark, MinIO and daily SQL results. & K3s runs one Spark executor, then a Trino pod. Airflow, PyIceberg, dbt and the gateway run on the host.\\
 \addlinespace
 Router & A forced restart, lake checks and a read through the search API. & The same node with Elasticsearch and FastAPI. SQL ran on the host.\\
 \addlinespace

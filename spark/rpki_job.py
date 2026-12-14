@@ -3,6 +3,7 @@
 import csv
 import io
 import lzma
+import os
 from itertools import batched
 
 from pyspark.sql import functions as F
@@ -81,10 +82,25 @@ def membership(silver):
     )
 
 
+def fault_window(rows):
+    """Only the drill pauses the first attempt of one real Bronze task."""
+    from time import sleep
+
+    from pyspark import TaskContext
+
+    attempt = TaskContext.get().attemptNumber()
+    print(f"RPKI_BRONZE_ATTEMPT {attempt}", flush=True)
+    if attempt == 0:
+        sleep(15)
+    yield from rows
+
+
 def run(spark, config):
     lake = config.lake
 
     def store(frame, batch):
+        if batch == 1 and os.getenv("RPKI_LOSE_EXECUTOR") == "true":
+            frame = spark.createDataFrame(frame.rdd.mapPartitions(fault_window), frame.schema)
         frame.write.parquet(lake.uri(f"bronze/part-{batch}"))
 
     source = read_snapshots(spark, config).selectExpr(

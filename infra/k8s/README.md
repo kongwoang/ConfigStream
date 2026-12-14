@@ -9,8 +9,8 @@ and [original deployment results](../../docs/phase20-k8s-acceptance.md).
 - [demo_cluster.py](scripts/demo_cluster.py) prepares isolated inputs and restores search.
 - [submit.py](scripts/submit.py) launches each [application](application.py) on K3s.
 
-- `platform/lima.yaml`: original approved3CPU/6GiB/48GiB, no source mounts.
-- `platform/lima-closure.yaml`: accepted3CPU/7GiB/48GiB demonstration profile.
+- `platform/lima.yaml`: 3 CPUs, 6 GiB RAM, 64 GiB disk for Spark and the temporary Trino image, no source mounts.
+- `platform/lima-closure.yaml`: earlier 3 CPU, 7 GiB RAM, 48 GiB disk demonstration profile.
 - `base/`: namespaces/RBAC, MinIO and owned evidence PVC.
 - `overlays/local/`: RF1 Strimzi KRaft and topic.
 - `overlays/closure/`: isolated owned pipeline configuration.

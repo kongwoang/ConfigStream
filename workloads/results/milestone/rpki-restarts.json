@@ -1,0 +1,29 @@
+{
+  "scope": "One idle service at a time on the same K3s node. No deletion of PVCs. ready_s is wall time from delete request to Ready.",
+  "kafka": "SHA-256 of 5085 ordered offset, key and payload records from partition zero",
+  "minio": "SHA-256 of 14 concatenated source files in day order. Each also matched the pinned SHA-256.",
+  "checks": [
+    {
+      "service": "kafka",
+      "run": "74bfee5a4c",
+      "pod": "configstream-single-0",
+      "previous": "186084e1-0d1c-48b6-a1b9-861b9daeef54",
+      "replacement": "f9f1b086-e1a6-4055-be71-c5f5b41c0e64",
+      "pvc": "ed8fc1e1-ab78-40c6-b711-ec6f3d891eaa",
+      "ready_s": 22.79,
+      "before": "8e837ba43e5a2b999d7f5f46cc8f2cb1ce604d90a28a184e3983f0cf58615b59",
+      "after": "8e837ba43e5a2b999d7f5f46cc8f2cb1ce604d90a28a184e3983f0cf58615b59"
+    },
+    {
+      "service": "minio",
+      "run": "74bfee5a4c",
+      "pod": "minio-0",
+      "previous": "3cb31214-c013-4e9d-8737-96f869dd8dc4",
+      "replacement": "29251ac8-8e4e-4ea3-8c7a-92b50823127a",
+      "pvc": "2b7cedbb-e2e4-432c-ad5b-c97f974b54b0",
+      "ready_s": 2.66,
+      "before": "9e7b6de19272181109e1568a1cfcc9c9d565bf1520bf45a007d5753f12dbc1b2",
+      "after": "9e7b6de19272181109e1568a1cfcc9c9d565bf1520bf45a007d5753f12dbc1b2"
+    }
+  ]
+}

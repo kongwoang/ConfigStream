@@ -43,7 +43,7 @@ datasources:
     url: http://127.0.0.1:19090
     isDefault: true
     jsonData:
-      timeInterval: 5s
+      timeInterval: 1s
 YML
 cat > "$dir/provisioning/dashboards/configstream.yml" <<YML
 apiVersion: 1

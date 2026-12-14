@@ -20,6 +20,10 @@ help:
 	  '  make demo-live            Start the prepared K3s VM, API tunnel and dashboard' \
 	  '  make rpki-show            Trace Airflow to Bronze, Silver, Gold and the mart' \
 	  '  make rpki-demo            Replay 14 days on K3s and publish the Trino mart' \
+	  '  make rpki-restart-kafka   Restart the idle demo broker and verify the replay' \
+	  '  make rpki-restart-minio   Restart idle MinIO and verify archive hashes' \
+	  '  make rpki-load            Send paced Kafka pulses to Spark Bronze on K3s' \
+	  '  make rpki-cohort          Check daily ASN counts, buckets and cache locally' \
 	  '  make rpki-plans           Compare joins, scans and partition counts locally' \
 	  '  make rpki-restore         Recover RPKI archives from one surviving HDFS replica' \
 	  '  make k8s-demo             Replay 3 x DEMO_COPIES deliveries and verify recovery' \

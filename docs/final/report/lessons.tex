@@ -55,14 +55,14 @@ RPKI run & \multicolumn{3}{c}{Last samples (MiB/s)} & Outcome\\
 \caption{Same 6 GiB VM and 1,000-message limit. Each run had a fresh topic and checkpoint.}
 \label{tab:guard}
 \end{table}
-Prometheus sampled the gateway every five seconds. Grafana displayed the remaining messages falling from 5,085 to zero. This is the seeded count less Spark's reported progress. It can skip short batches. Rules cover gateway loss, a two-minute backlog and failed router recovery.}
+Five-second sampling missed short batches. We switched Prometheus to one second for Figure~\ref{fig:pace}. Alerts cover gateway loss, two minutes of backlog and failed router recovery.}
 {Use Spark progress for individual batches and the chart for the overall trend. Local logs remain separate.}
 
 \lesson{Scaling}
-{Would more partitions or fewer, larger micro-batches help on one node?}
+{How do batch size and arrival rate affect a single executor?}
 {More partitions allow smaller tasks but add scheduling work. Raising the offset limit reduces the number of triggers and can increase peak memory use.}
-{Locally, four partitions took 237 ms versus 272 ms for eight. On K3s, raising the limit from 500 to 2,000 cut trigger time from 12.352 to 8.000 seconds. The full Spark stage took 53.55 and 49.68 seconds.}
-{A preloaded topic tests replay speed. Sustained rates and horizontal scaling remain unmeasured.}
+{Raising the offset limit from 500 to 2,000 cut total trigger time from 12.352 to 8.000 s. With a 500-offset cap per second, the median queue after ten seconds reached 413 at 500 messages/s and 3,365 at 800 (Table~\ref{tab:paced}).}
+{A cap controls batch size at the cost of waiting time. We have yet to test multiple executors.}
 
 \clearpage
 \lesson{Data Quality \& Testing}
@@ -81,7 +81,7 @@ Prometheus sampled the gateway every five seconds. Grafana displayed the remaini
 \lesson{Fault Tolerance}
 {A driver can stop after publication, an analyst can write a duplicate, or a storage process can disappear. Each failure damages a different part of the system.}
 {Replaying Kafka recovers processing state while the log survives. An Iceberg rollback reverses an incorrect table write but depends on retained files. A separate archive copy costs space and lets us reconstruct the source if the working files are unavailable.}
-{For the router, the same query ID, batch number and manifest digest survived the restart. All 3,000 offsets remained distinct. For the SQL drill, the damaged table returned from 15 rows to the exact 14 originals. For storage, we encrypted 63,816,988 bytes from MinIO and verified two HDFS block locations per archive \cite{hdfs}. We stopped one DataNode and marked it dead. With one location left, we restored the files to a fresh MinIO prefix. All fourteen SHA-256 values matched the source inventory.}
+{For the router, the same query ID, batch number and manifest digest survived the restart. All 3,000 offsets remained distinct. For RPKI, Spark retried a lost executor task. Kafka and MinIO reused their volumes (Section~\ref{sec:pods}). We rolled back 15 SQL rows to the original 14. For storage, we encrypted 63,816,988 bytes from MinIO and verified two HDFS block locations per archive \cite{hdfs}. We stopped one DataNode and marked it dead. With one location left, we restored the files to a fresh MinIO prefix. All fourteen SHA-256 values matched the source inventory.}
 {The HDFS test ran two DataNodes in one temporary JVM. It exercised replica reads and restoration of the source archives. The key expired with the drill. This cannot demonstrate recovery from the loss of the host or a complete restore of the catalog, checkpoint and index.}
 
 \lead{Returning to the operator's question}

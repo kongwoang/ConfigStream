@@ -13,6 +13,7 @@
 \foreach \top/\bot in {-.12/-2.98,-3.10/-4.72,-4.84/-6.46}{
  \fill[ink!5,rounded corners=2pt] (0,\top)rectangle(16.13,\bot);}
 \node[group] at (.12,-.98){cs-processing};
+\node[io,minimum width=2.72cm,minimum height=.70cm] at (1.68,-2.38){\textbf{Trino pod}};
 \node[pod] (submit) at (5.24,-.98){\textbf{Launcher Job}\\\texttt{spark-submit}};
 \node[process] (driver) at (9.66,-.98){\textbf{Driver pod}\\plan the work};
 \node[process] (exec) at (14.08,-.98){\textbf{Executor pod}\\run tasks};
@@ -30,6 +31,6 @@
 \node[pod] (ui) at (14.08,-5.65){\textbf{Dashboard}\\history view};
 \draw[arrow](index)--(api);\draw[arrow](api)--(ui);
 \end{tikzpicture}
-\caption{Placement on the teaching machine. The three rows are Kubernetes namespaces. Dashed lines show a shared volume. The serving row shows the system with search running.}
+\caption{Placement on the teaching machine. Each row is a namespace. Spark uses the shared volume. After Spark exits, a temporary Trino pod reads the RPKI files from MinIO. Search pauses during replay.}
 \label{fig:cluster}
 \end{figure}

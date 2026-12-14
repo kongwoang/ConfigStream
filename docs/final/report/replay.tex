@@ -19,7 +19,7 @@ Step and entry point & Transformation & Verified output\\
 \textbf{Mart}\newline \texttt{rpki\_daily.sql} & Count identical histories. In Trino, expand each pattern across a calendar and compare the day with its predecessor using \texttt{lag}. & 14 days and 13 transitions. Day one has no change estimate.\\
 \bottomrule
 \end{tabularx}
-\caption{The first three steps are in \pathref{src/spark/rpki_job.py}. The model is in \pathref{infra/lakehouse/dbt/models/}. PyIceberg registers the three sets of Spark Parquet files in place.}
+\caption{The first three steps are in \pathref{src/spark/rpki_job.py}. The model is in \pathref{infra/lakehouse/dbt/models/rpki_daily.sql}. PyIceberg registers the three sets of Spark Parquet files in place.}
 \label{tab:map}
 \end{table}
 
@@ -35,28 +35,28 @@ An Airflow directed acyclic graph (DAG) defines which task can run next \cite{ai
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{airflow.png}
-\caption{The Airflow scheduler completed the selected run in 120.17 seconds \cite{replaystudy}. Green marks successful tasks. The three columns on the left are separate runs.}
+\caption{The \href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/milestone/rpki-k3s.json}{selected scheduler run} took 218.33 seconds including coordination and a deliberate executor loss. Green marks successful tasks. Each column on the left represents one run.}
 \label{fig:dag}
 \end{figure}
 
-\lead{Task 1. Kafka and Spark on K3s (103.99 seconds)}
-We manually triggered \texttt{rpki\_history} with a limit of 1,000 messages per micro-batch. The host scheduler launched \texttt{kafka\_spark\_k3s}. Its runner checked the archives, sent the chunks to Kafka and submitted Spark in cluster mode. Spark streamed six batches to Bronze, then read those files to build Silver and Gold (Table~\ref{tab:map}). A conflicting chunk stops the task before it can report success.
+\lead{Task 1. Kafka and Spark on K3s (120.70 seconds)}
+We manually triggered \texttt{rpki\_history} with a limit of 1,000 messages per micro-batch. The host scheduler launched \texttt{kafka\_spark\_k3s}. Its runner checked the archives, sent the chunks to Kafka and submitted Spark in cluster mode. Spark streamed six batches to Bronze, then read those files to build Silver and Gold (Table~\ref{tab:map}). An executor disappeared during the second batch. Its replacement finished the interrupted task.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{airflow-xcom.png}
-\caption{The first task returns \texttt{750f6cf835} through Airflow's XCom mechanism. This short ID locates the data under \texttt{closure-demo-750f6cf835/} on MinIO.}
+\caption{The first task returns \texttt{74bfee5a4c} through Airflow's XCom mechanism. This short ID locates the data under \texttt{closure-demo-74bfee5a4c/} on MinIO.}
 \label{fig:xcom}
 \end{figure}
 
-\lead{Task 2. Iceberg, Trino and dbt (12.25 seconds)}
-In \pathref{infra/airflow/dags/rpki.py}, \verb|replay >> publish| makes the second task wait for the first to succeed. The task \texttt{iceberg\_trino\_dbt} retrieves the ID, registers the existing Parquet files in Iceberg and checks all three counts. Trino then runs the dbt model. The dashboard keeps its previous result until the checks pass.
+\lead{Task 2. Iceberg, Trino and dbt (92.06 seconds)}
+In \pathref{infra/airflow/dags/rpki.py}, \verb|replay >> publish| makes the second task wait for the first to succeed. The task \texttt{iceberg\_trino\_dbt} retrieves the ID, registers the existing Parquet files in Iceberg and checks all three counts. A temporary Trino pod runs the dbt model. The dashboard keeps its previous result until the checks pass.
 
 \lead{Where can a failed run resume?}
 The SQL task succeeded on its first attempt here. Its policy allows one retry after ten seconds using the same files. If Spark fails while writing Silver, the SQL task stays blocked. Restarting the first task creates a new replay with its own storage prefix. This DAG has no separate retry for Silver.
 
 \clearpage
 \section{What did the dashboard actually read?}
-The scheduler run in Figure~\ref{fig:dag} and a local \texttt{airflow dags test} run (128.34 seconds) produced the same daily values. The chart shows the scheduler run. Green groups the three layers written by Spark. Orange marks the SQL result.
+The chart shows the run in Figure~\ref{fig:dag}. Its daily values match the earlier runs with Trino on the host (Table~\ref{tab:load}). Green groups the three layers written by Spark. Orange marks the SQL result.
 
 On the demo machine, \texttt{make rpki-show} follows the XCom ID to MinIO. The Parquet footers in six Bronze, two Silver and twelve Gold files gave the counts in Table~\ref{tab:map}. The command also matched this run's saved mart to the dashboard export, including its Trino query ID.
 
@@ -128,14 +128,14 @@ The producer filled one Kafka partition before Spark started. We varied the maxi
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
 \toprule
-Limit & Batches & Trigger time & Messages/s & Spark stage & Airflow run\\
+Limit & Batches & Trigger time & Messages/s & Spark stage & DAG test\\
 \midrule
 500 & 11 & 12.352 s & 411.67 & 53.55 s & Manual\\
 1,000 & 6 & 10.237 s & 496.73 & 49.71 s & 128.34 s\\
 2,000 & 3 & 8.000 s & 635.62 & 49.68 s & 117.66 s\\
 \bottomrule
 \end{tabularx}
-\caption{One successful trial per setting in this comparison. Messages/s divides Kafka messages by total non-empty trigger time. Each message holds up to 1,000 rows. The first run used the two tasks manually, including an SQL retry.}
+\caption{One successful trial per setting in this comparison. Messages/s divides Kafka messages by total non-empty trigger time. Each message holds up to 1,000 rows. Trino ran on the host. The 500 trial used manual tasks. The other two used \texttt{airflow dags test}. A separate scheduler run at 1,000 took 120.17 s.}
 \label{tab:load}
 \end{table}
 
@@ -151,6 +151,6 @@ The first trigger took 6.719 seconds at the middle setting. The remaining five t
 Subtracting the six batch counts from the initial backlog gives 4,085, 3,085, 2,085, 1,085, 85 and finally zero messages remaining. The gateway samples driver progress, then Prometheus scrapes the gateway. Intermediate values fell between samples. We used Spark's per-batch progress for Table~\ref{tab:load} and the chart to confirm that the backlog drained.
 
 \lead{Why we kept a failed attempt}
-An earlier run at 1,000 messages per trigger stopped under host swap pressure. We retained its readings in Table~\ref{tab:guard}. The completed trials used the same VM without the idle Airflow UI. Because these trials changed neither executor count nor a continuous producer rate, the results describe this replay only.
+An earlier run at 1,000 messages per trigger stopped under host swap pressure. We retained its readings in Table~\ref{tab:guard}. The completed trials used the same VM without the idle Airflow UI. Section~\ref{sec:pace} tests a producer sending messages while Spark is running.
 
 \clearpage

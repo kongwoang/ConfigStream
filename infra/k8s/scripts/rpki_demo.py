@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import re
 import subprocess
 from contextlib import contextmanager
@@ -52,7 +53,26 @@ def backlog(directory, pending):
     file.replace(RUNS / "rpki-progress.json")
 
 
-def observe(directory, run_id, total):
+def interrupt_executor(run_id, directory):
+    """Delete only the executor that signals a running task in this isolated replay."""
+    marker = directory / "lost-executor.json"
+    if marker.exists():
+        return
+    labels = f"configstream-owned=phase20k,demo-run={run_id},demo-stage=stream,spark-role=executor"
+    pods = get("pods", "-n", PROCESSING, "-l", labels)["items"]
+    if len(pods) != 1 or pods[0]["status"]["phase"] != "Running":
+        return
+    meta = pods[0]["metadata"]
+    name = meta["name"]
+    log = kubectl("logs", "-n", PROCESSING, name, "--tail=60")
+    if "RPKI_BRONZE_ATTEMPT 0" not in log:
+        return
+    marker.write_text(json.dumps(dict(pod=name, uid=meta["uid"], time=time())))
+    print(f"Removing {name} during Bronze batch 1", flush=True)
+    kubectl("delete", "-n", PROCESSING, "pod", name, "--grace-period=1", "--wait=false")
+
+
+def observe(directory, run_id, total, drill):
     try:
         pods = get("pods", "-n", PROCESSING, "-l", f"demo-run={run_id},spark-role=driver")["items"]
         if len(pods) != 1 or pods[0]["status"]["phase"] not in ("Running", "Succeeded"):
@@ -62,11 +82,19 @@ def observe(directory, run_id, total):
         )
     except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
         return
+    if total is None:
+        lag = re.findall(r"^RPKI_LAG (\d+)$", log, re.MULTILINE)
+        if lag:
+            backlog(directory, int(lag[-1]))
+        return
+    if drill:
+        interrupt_executor(run_id, directory)
     read = re.findall(r"^RPKI_READ (\d+)$", log, re.MULTILINE)
     backlog(directory, total - int(read[-1]) if read else total)
 
 
-def cluster(limit):
+def cluster(limit, load=False):
+    drill = not load and os.getenv("RPKI_LOSE_EXECUTOR") == "true"
     run_id = uuid4().hex[:10]
     versions = json.loads(Path("infra/k8s/versions.json").read_text())
     image = "configstream-k8s:" + versions["accepted_application_source_sha"]
@@ -74,7 +102,23 @@ def cluster(limit):
         with minio(run_id) as lake:
             stage(lake)
         with serving_capacity(True):
-            source = prepare(run_id, 1, rpki_limit=limit)
+            source = prepare(run_id, 1, rpki_limit=limit, lose_executor=drill, load=load)
+            if load:
+                try:
+                    result = submit(
+                        run_id,
+                        image,
+                        directory,
+                        "stream",
+                        "load",
+                        observe=lambda: observe(directory, run_id, None, False),
+                    )
+                    validate_live_campaign(directory)
+                    result.update(source=source, limit=limit)
+                    (directory / "load.json").write_text(json.dumps(result, indent=2))
+                finally:
+                    backlog(directory, None)
+                return
             seed = submit(run_id, image, directory, "seed", "kafka")
             backlog(directory, seed["messages"])
             try:
@@ -84,7 +128,7 @@ def cluster(limit):
                     directory,
                     "stream",
                     "rpki",
-                    observe=lambda: observe(directory, run_id, seed["messages"]),
+                    observe=lambda: observe(directory, run_id, seed["messages"], drill),
                 )
             except BaseException:
                 backlog(directory, None)
@@ -94,6 +138,12 @@ def cluster(limit):
         if seed["rows"] != spark["silver"] or seed["messages"] != spark["offsets"]:
             raise ValueError("RPKI replay lost records")
         result = dict(limit=limit, source=source, seed=seed, spark=spark)
+        if drill:
+            lost = json.loads((directory / "lost-executor.json").read_text())
+            replacements = [p for p in spark["executors"] if p != lost["pod"]]
+            if len(replacements) != 1:
+                raise RuntimeError("Expected one replacement executor")
+            result["recovery"] = dict(lost=lost, replacement=replacements[0])
         (directory / "rpki.json").write_text(json.dumps(result, indent=2))
     print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
     print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
@@ -120,9 +170,12 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, choices=(500, 1000, 2000), default=500)
     parser.add_argument("--mart")
+    parser.add_argument("--load", action="store_true")
     args = parser.parse_args()
     dedicated_cluster()
-    if args.mart:
+    if args.load:
+        cluster(500, load=True)
+    elif args.mart:
         mart(args.mart)
     else:
         cluster(args.limit)

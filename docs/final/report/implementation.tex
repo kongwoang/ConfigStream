@@ -17,17 +17,18 @@ Keeping every version in memory would make the stream grow with the archive. Spa
 
 \clearpage
 \section{Where the work runs on Kubernetes}
-Kubernetes schedules applications in units called \textbf{pods}. We use K3s, a lightweight Kubernetes distribution, to run these units on one ARM64 machine. Separating the processes lets us stop a Spark driver and observe what survives. The pods still share one machine's memory and disk.
+Kubernetes schedules processes in units called \textbf{pods}. Our lightweight K3s deployment runs on one ARM64 machine. Separate pods let us stop one process at a time, but they all share the same physical memory and disk.
 
 \input{report_assets/cluster}
 
 \lead{From a command to a running transformation}
-The host creates a Kafka topic, a storage path and a checkpoint for the run. Each run has its own locations so earlier tests cannot supply the answer. The host packages the Python modules and mounts them with the entry point and rules. The launcher invokes \texttt{spark-submit} in cluster mode \cite{k8s}. Kubernetes starts a driver pod, which requests an executor pod. The driver plans the computation and the executor processes the records. The same source archive reaches both.
-
-The distinction matters in a failure test. A successful launcher confirms that submission finished. We look at the driver log, the matching executor and the resulting files to establish what Spark actually did.
+Each replay gets a fresh Kafka topic, MinIO prefix and checkpoint. A launcher Job calls \texttt{spark-submit} in cluster mode \cite{k8s}. The driver plans the work and requests an executor. Both pods mount the same Python archive. To verify completion we check the driver's exit status, its executor and the output files. The launcher alone can return success even when the driver fails.
 
 \lead{Sharing 6 GiB of memory}
-The runner checks that Elasticsearch will keep its volume, then pauses it during the isolated replay. This frees memory at the cost of temporarily losing live search. A monitor samples host memory, swap activity and free disk space as well as available memory in the VM. The runner restores search and waits for the API readiness probe before reporting success. Appendix~\ref{app:run} gives the submission command and memory settings.
+The runner retains the Elasticsearch volume and pauses search during Spark processing. It monitors memory, swap and disk space, then restores search and checks API readiness. Once Spark releases its memory, a temporary Trino pod runs SQL with a 768 MiB heap. A loopback tunnel connects the dbt client to the pod. Airflow stays on the host to keep its scheduler and UI outside the VM's memory budget. The demo depends on the host for orchestration.
+
+\lead{Making space for the Trino image}
+The image pull left less than 20 GiB free. K3s evicted pods including the API. We expanded the disk from 48 to 64 GiB, restored the images and checked all four volume claim IDs. CPU and RAM stayed fixed.
 
 \clearpage
 \input{replay}
@@ -112,28 +113,29 @@ Trino reads a copy of the profile files through its Hive connector \cite{trino}.
 
 \clearpage
 \section{What can an analyst learn from the history?}
-An engineer investigating an unusual burst of edits needs a baseline. For each time window we count versions, differences and alerts. A file with no changes during an interval still contributes a zero. Dropping those quiet intervals would make the normal level of activity look higher.
-
-The comparison uses earlier windows only. Suppose a file normally changes once each day and changes eight times today. Including today in the baseline would make the burst appear less unusual. We compare the count with the previous mean and variation. When all previous counts are identical, we check for an increase directly. Both rules require enough history and a minimum count. A flag is a reason to investigate, never proof of an incident.
+To spot a burst of edits, we count versions, differences and alerts in time windows. Quiet windows contribute zeros. We compare each count with the mean and variation of earlier windows only. Including a burst in its own baseline would hide part of the increase. A constant baseline requires a separate increase test. Both checks require enough history and a minimum count. A flag gives the analyst a reason to investigate.
 
 \lead{Checking the batch results}
-The Terraform replay matched 10,188 versions and 3,683 adjacent pairs without missing, duplicate or unexpected identities. Of those pairs, 159 had identical text after normalization. An edit in version control can therefore count as a revision while contributing zero changed lines. The eight batch outputs include 6,505 file summaries, one per history. The operator can start with a fleet-wide increase, narrow it down to an asset and inspect its version history.
+The Terraform replay matched all 10,188 revisions and 3,683 adjacent pairs. Of these pairs, 159 had identical normalized text. An edit in version control can contribute zero changed lines. The batch job produced 6,505 file summaries that let an analyst trace a rise in activity to individual files.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.26\linewidth}Y@{}}
 \toprule
 Spark technique & What we checked and why\\
 \midrule
-Complex aggregation & A running count increased from four to eight. Pivoting action counts into columns and back preserved the totals. A custom aggregate measured the fraction of unknown observations.\\
+Complex aggregation & Pivot and unpivot preserved 1,400 daily counts for 100 RPKI networks. A grouped Python aggregate measured each network's peak minus its minimum, including days with zero permissions.\\
 Advanced transformations & A Python user-defined function (UDF) and built-in expressions produced the same six cleaned values. The execution plan showed where Spark called Python.\\
-Join operations & Sending a small lookup table to workers and sorting both inputs produced the same joined rows. Filtering before multiple joins retained four expected announcements.\\
-Performance optimization & A partition filter reduced files read from two to one. The plan confirmed bucketing, which groups records into files by key, and reuse of a cached result.\\
+Join operations & Broadcast and sort-merge plans agreed on the 100-network RPKI watchlist. A window compared each count with the preceding observation (Table~\ref{tab:plans}).\\
+Performance optimization & Partition pruning skipped seven files. Two tables bucketed by ASN avoided a shuffle at the join. We cached the 1,400 daily counts for reuse.\\
 Stream processing & The main stream appends new pairs. In a small aggregate example, update mode emitted one changed group and complete mode returned both groups.\\
 Advanced analytics & Prior-window statistics flag unusual activity. GraphFrames checks ancestry and MLlib describes workload differences.\\
 \bottomrule
 \end{tabularx}
-\caption{Six Spark techniques. The small examples isolate behavior. Table~\ref{tab:plans} tests join choice, windows and file selection on real authorizations.}
+\caption{The local RPKI cohort starts from 5,062,923 observations. The UDF and output-mode comparisons use small controlled inputs.}
 \end{table}
+
+\lead{What did the cohort check cost?}
+The \href{https://github.com/kongwoang/ConfigStream/blob/final/src/spark/competency/rpki_cohort.py}{cohort job} used eight ASN buckets per table. The plan showed two bucketed scans and no exchange at the join. The first collection took 1,120 ms. Filling the cache took 376 ms and three cached reads took 348, 331 and 325 ms. These timings exclude bucket creation and mix cache effects with warm-up. Independent archive counts matched every cell and all 100 ranges.
 
 \clearpage
 \section{Memory and storage at larger scale}\label{sec:cost}
@@ -150,3 +152,5 @@ An RPKI observation lists which networks are authorized to announce which addres
 \input{report_assets/storage}
 
 All three layouts reproduced all fourteen sets in independent SQLite checks. We used the median of three build medians, each with three warm reads after building each layout. The operating-system cache was uncontrolled. The smallest layout saves about 17.5\% once we count shared archives, metadata and retained working files. This excludes deployed Kafka and checkpoint costs. We would use it for historical analysis and measure fresh reads separately before choosing it for a latency-sensitive service.
+
+\input{experiments}

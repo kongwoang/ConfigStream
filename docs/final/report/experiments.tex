@@ -1,0 +1,63 @@
+\clearpage
+\section{When do new messages outpace Bronze?}\label{sec:pace}
+The earlier replay started with a full queue. This time Spark was already reading while a producer sent messages to the same partition. With a one-second trigger and a 500-offset limit, even a fast batch must leave work for the next trigger if more than 500 messages arrive in a second.
+
+\lead{Nine bursts on one executor}
+We cycled through 100 real chunks from day one. Each carried 1,000 projected records. After ten warm-up messages, we sent ten-second bursts at three rates. We rotated the order across three rounds and waited for the queue to empty between bursts. The application wrote and reread 45,010 distinct offsets, from 0 through 45,009. Repeated payloads tested delivery and storage. They added no new observations to the daily history.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}r r Y r@{}}
+\toprule
+Target (msg/s) & Actual (msg/s) & Pending after 10 s, in run order & Drain time (s)\\
+\midrule
+200 & 199.96 & 303, 176, 152 & 1.01\\
+500 & 499.83 & 570, 413, 396 & 1.01\\
+800 & 799.71 & 3,000, 3,365, 3,414 & 6.86\\
+\bottomrule
+\end{tabularx}
+\caption{Median actual send rate and median time to catch up across three trials. Each second we subtracted Spark's latest completed end offset from acknowledged sends. We checked for an empty queue every 0.2 seconds after sending stopped.}
+\label{tab:paced}
+\end{table}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{paced.png}
+\caption{Grafana with one-second Prometheus scrapes. Each high peak corresponds to an 800-message/s burst. The right panel still shows the previous verified mart because this test stops at Bronze.}
+\label{fig:pace}
+\end{figure}
+
+\lead{Why did a queue remain at 200 messages per second?}
+The sampled backlog includes messages in a running batch. At 200 and 500 messages/s, this ordinary delay could explain hundreds of pending messages. At 800, the producer exceeded the configured budget by about 300 per second. The median backlog reached 3,365 after ten seconds. All three bursts at this rate took over six more seconds to drain.
+
+This test locates a limit we set in software. It cannot establish the node's maximum capacity. The nine bursts shared one warmed process, and the producer ran in the driver pod. A longer test would need a separate producer, more rate settings and a comparison with the cap raised.
+
+\clearpage
+\section{What survived a pod replacement?}\label{sec:pods}
+A processing task can run again on a new executor. A storage service needs its files back. We tested these two cases separately on the same node.
+
+\lead{An executor disappeared during a write}
+We enabled \texttt{lose\_executor} for the run in Figure~\ref{fig:dag}. The first attempt of one Bronze task signalled its start and waited for up to 15 seconds. The runner checked the run ID and executor role before deleting that pod. The driver stayed alive. The driver reported the loss. The replacement logged the retry. These are shortened log lines.
+
+\begin{lstlisting}
+13:55:20  Lost executor 1
+13:55:23  Running task 0.1 in stage 1.0 (TID 2)
+13:55:28  Finished task 0.1 in stage 1.0 (TID 2)
+\end{lstlisting}
+\noindent Times are UTC. The second micro-batch took 11.901 seconds including the drill. Spark accounted for every offset from 0 to 5,084 once in Bronze. Silver and Gold matched Table~\ref{tab:map}, and the Trino query reproduced all fourteen days. The router test in Section~\ref{sec:recover} covers the different case of a lost driver.
+
+\lead{Two runs that reached Gold but failed}
+The two red bars in Figure~\ref{fig:dag} record earlier attempts. Each driver printed the expected counts but its JVM stayed alive. A thread dump showed the Py4J listener still waiting for a connection. We stopped each stalled driver manually. Airflow blocked the SQL task both times. Explicitly closing the gateway alone did not solve the problem. After stopping Spark, the job now closes the gateway and wakes the listener with a local connection. The third driver exited successfully.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l r Y@{}}
+\toprule
+Idle pod replaced & Ready again & Check after the new pod attached the same volume\\
+\midrule
+Kafka broker & 22.79 s & All 5,085 records in order. The hash of offsets, keys and payloads matched the original.\\
+MinIO & 2.66 s & All fourteen source files matched their original SHA-256 values. The stored Parquet counts also matched the dashboard export.\\
+\bottomrule
+\end{tabularx}
+\caption{One deletion per service with no active jobs. Time runs from the deletion request to Kubernetes readiness. The data checks ran afterwards.}
+\label{tab:restart}
+\end{table}
+
+\lead{Which failure remains untested?}
+Each replacement received a new pod ID and retained the old volume claim. The broker and object store were briefly unavailable. Losing the host disk would remove the local volumes as well. A successful pod restart gives no evidence about that failure.

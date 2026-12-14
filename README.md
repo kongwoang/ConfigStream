@@ -20,7 +20,9 @@ Start `make demo-live` and run `make rpki-demo RPKI_LIMIT=1000` in another termi
 produce the daily mart for [RPKI States](http://127.0.0.1:13000/rpki/).
 Follow the [Airflow walkthrough](docs/milestone-demo.md#demo-airflow-trong-60-giây) to inspect the graph and XCom.
 After a successful run, `make rpki-show` compares the Parquet row counts on MinIO with the saved mart and checks the current dashboard export.
-See [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
+[Trino runs on K3s](infra/trino/pod.yaml) after Spark exits. Airflow, PyIceberg and the dbt client run on the host.
+See the [executor drill](workloads/results/milestone/rpki-k3s.json), [Kafka and MinIO restarts](workloads/results/milestone/rpki-restarts.json),
+[rate trials](workloads/results/milestone/rpki-load.json), [bucketed join](workloads/results/milestone/rpki-cohort.json), [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
 [HDFS replica drill](workloads/results/milestone/rpki-replica.json).
 
 Run `make help` for the main commands. On the prepared teaching Mac, run `make demo-live`, open
@@ -114,7 +116,7 @@ The teaching stack has run on **one local ARM64 K3s node**. Spark launches nativ
 | Namespace | Deployed components |
 | --- | --- |
 | `cs-infra` | Strimzi/Kafka (replication factor 1), MinIO and persistent storage |
-| `cs-processing` | Fixture producers, Spark drivers/executors, checkpoint/evidence PVC |
+| `cs-processing` | Producers, Spark drivers and executors, temporary RPKI Trino pod, checkpoint PVC |
 | `cs-app` | Elasticsearch, read-only FastAPI and the Nginx-served static dashboard |
 
 Services provide internal access; local port-forwarding exposes the demo.

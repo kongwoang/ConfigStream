@@ -62,7 +62,7 @@ def submit(run_id, image, directory, mode, stage, *, observe=None):
             observe()
         if monotonic() - started > 930:
             raise TimeoutError(job)
-        sleep(4)
+        sleep(1 if observe else 4)
     return read_stage(directory, run_id, mode, job, stage, terminal, started)
 
 

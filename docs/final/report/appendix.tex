@@ -1,70 +1,61 @@
 \chapter{Reproduction and Evidence}\label{app:run}
-\lead{Running the examples}
-Use the \href{https://github.com/kongwoang/ConfigStream/tree/final}{\texttt{final} branch} and run commands from the repository root. The project pins Python 3.12. Spark requires Java 21 and the dashboard uses Node.js 24. For a local example comparing two files, run \texttt{make setup} followed by \texttt{make processing-demo}. The full tests and the optional local analytical workflow use the following targets.
-
+\lead{Reproduce the main run}
+Use the \href{https://github.com/kongwoang/ConfigStream/tree/final}{\texttt{final} branch}, Python 3.12, Java 21 and Node.js 24. Run \texttt{make setup} and \texttt{make processing-demo} for a small example. The cluster demo requires the prepared Lima VM, runtime images, credentials, persistent volumes and dashboard dependencies. Follow the \href{https://github.com/kongwoang/ConfigStream/blob/final/docs/milestone-demo.md}{demo guide}. Start each long-running service in its own terminal.
 \begin{lstlisting}
-make setup-full
-make check && make api-test && make spark-test
-make terrads-analytics-test
-make lakehouse-setup && make airflow-demo
-\end{lstlisting}
-
-The Kubernetes exercise uses the prepared Lima VM with the pinned runtime, credentials and persistent volumes. Install dashboard dependencies with \texttt{npm ci} inside \pathref{frontend/}. Follow \href{https://github.com/kongwoang/ConfigStream/blob/final/docs/milestone-demo.md}{the demo guide} for startup and shutdown. Wait for the dashboard before using a second terminal.
-
-\begin{lstlisting}
-# Terminal 1
 make demo-live
-# Terminal 2
-make rpki-demo RPKI_LIMIT=1000
-make lakehouse-demo DEMO_COPIES=1000
+make monitor
+make airflow-ui
 \end{lstlisting}
+Trigger \texttt{rpki\_history} in Airflow. Choose 1,000 offsets per trigger. Set \texttt{lose\_executor} only for the recovery drill. After the DAG succeeds, \texttt{make rpki-show} checks the stored files against the selected result. For a run without the scheduler, use \texttt{make rpki-demo RPKI\_LIMIT=1000}.
 
 \lead{Where to read the implementation}
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{.31\linewidth}Y@{}}
+\begin{tabularx}{\linewidth}{@{}p{.30\linewidth}Y@{}}
 \toprule
-Operation & Entry points on the \texttt{final} branch\\
+Operation & Click a path to open the code on \texttt{final}\\
 \midrule
-Read Kafka and check IDs & \pathref{src/spark/streaming/kafka_source.py} and \pathref{src/spark/streaming/identity.py}\\
-Order and compare & \pathref{src/processing/state.py}, \pathref{src/processing/diff.py} and \pathref{rules/default.yaml}\\
-Publish and verify & \pathref{src/spark/streaming/sinks/lake.py} and \pathref{src/spark/ris.py}\\
-Submit and interrupt & \pathref{infra/k8s/scripts/submit.py} and \pathref{infra/k8s/application.py}\\
-Coordinate and test & \pathref{infra/airflow/dags/configstream.py} and \pathref{infra/lakehouse/dbt/}\\
+Airflow task order & \pathref{infra/airflow/dags/rpki.py} calls \pathref{infra/k8s/scripts/rpki_demo.py}.\\
+Submit to Kubernetes & \pathref{infra/k8s/scripts/submit.py} builds the command. \pathref{infra/k8s/application.py} selects the job.\\
+Kafka to Bronze & \pathref{src/spark/streaming/kafka_source.py} and \texttt{run} in \pathref{src/spark/rpki_job.py}\\
+Silver and Gold & \texttt{canonical} selects the first matching chunk. \texttt{membership} combines day bits in \pathref{src/spark/rpki_job.py}.\\
+Register and recover & \pathref{infra/lakehouse/rpki.py} registers Parquet files and rolls back a test table.\\
+Run Trino on K3s & \pathref{infra/trino/cluster.py} creates the temporary server from \pathref{infra/trino/pod.yaml}.\\
+Build the daily mart & \pathref{infra/lakehouse/dbt/models/rpki_daily.sql}\\
+Measure and interrupt & \pathref{src/spark/rpki_load.py} and \pathref{infra/k8s/scripts/rpki_restart.py}\\
+Compare router versions & \pathref{src/processing/state.py}, \pathref{src/processing/diff.py} and \pathref{src/spark/streaming/sinks/lake.py}\\
 Index and query & \pathref{src/search/sink.py} and \pathref{src/api/service.py}\\
-Analyze and reconcile & \pathref{src/analytics/terrads.py}, \pathref{infra/airflow/dags/terrads.py} and \pathref{infra/trino/profiles.sql}\\
+Analyze TerraDS & \pathref{src/analytics/terrads.py} and \pathref{infra/trino/profiles.sql}\\
 \bottomrule
 \end{tabularx}
 \end{table}
-
-The \href{https://github.com/kongwoang/ConfigStream/tree/dev}{\texttt{dev} branch} keeps the research scripts, original measurement records and editable report. Its Python packages sit at the repository root.
+The \href{https://github.com/kongwoang/ConfigStream/tree/dev}{\texttt{dev} branch} keeps the editable report and research scripts. Its Python packages sit at the repository root.
 
 \clearpage
 \begingroup\small\lead{Cluster submission}
-The router driver and executor use the same mounted source bundle on runtime image \texttt{d24e7c4}. This excerpt omits generated flags. The experiment covers that bundle on the pinned image.
+This command shows the RPKI stream on the mounted source bundle. The launcher supplies image, labels and resources. The router drill uses \texttt{fail-stream} before resubmitting with \texttt{stream}.
 
 \begin{lstlisting}
 /opt/spark/bin/spark-submit \
   --master k8s://https://kubernetes.default.svc:443 \
-  --deploy-mode cluster \
-  --py-files local:///demo/source.zip \
-  local:///demo/application.py fail-stream
+  --deploy-mode cluster --py-files local:///demo/source.zip \
+  local:///demo/application.py stream
 \end{lstlisting}
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}l Y Y@{}}
+\begin{tabularx}{\linewidth}{@{}l Y Y Y@{}}
 \toprule
-Setting & K3s recovery exercise & Local analytical check\\
+Setting & RPKI on K3s & Router on K3s & TerraDS on host\\
 \midrule
-Spark & Cluster mode, one executor, one shuffle partition & Spark \texttt{local[2]}, Java 21, Scala 2.13\\
-Memory & 512 MiB heap per driver and executor, RocksDB limit 96 MiB & Separate Trino JVM, Java 25, 768 MiB heap after Spark exits\\
-Inputs & One topic per run, earliest offsets, 48 h watermark delay, 87,600 h state timeout & Two repository CSV ledgers, SHA-256 recorded, isolated Parquet output\\
-Lifecycle & AvailableNow trigger, persistent checkpoint, no automatic Job retry & Manual Airflow DAG test, temporary Hive catalog and loopback endpoint\\
+Spark & Cluster, 1 executor, 12 shuffle partitions & Cluster, 1 executor, 1 shuffle partition & \texttt{local[2]}, Java 21, Scala 2.13\\
+Heap & 512 MiB each for driver and executor & 512 MiB each, RocksDB cap 96 MiB & Separate 768 MiB Trino JVM after Spark\\
+Input & 1 Kafka partition, 500, 1,000 or 2,000 offsets per trigger & 48 h watermark, 87,600 h timeout & Two CSV ledgers with recorded hashes\\
+Lifecycle & AvailableNow, then batch and a 768 MiB Trino pod & AvailableNow with persistent checkpoint & DAG test, temporary Hive catalog\\
 \bottomrule
 \end{tabularx}
-\caption{Test settings separate the cluster path from the local SQL path.}
+\caption{The RPKI limits set \texttt{maxOffsetsPerTrigger} for complete replays. The separate rate test uses a one-second trigger and a 500-offset cap.}
 \end{table}
 
-The default watermark delay is ten minutes and the timeout is thirty minutes. The extended K3s values isolate replay from expiry. A separate local streaming test used a ten-second watermark and a thirty-second timeout to check state expiry, late records and unresolved gaps. For TerraDS we transformed the features with $\log(1+x)$, centered and scaled them, then fit K-means with seed 42 and at most 30 iterations. The squared-Euclidean silhouette was 0.434268 for our chosen three groups.
+The router defaults are a ten-minute watermark delay and thirty-minute state timeout. The longer K3s settings isolate recovery. A separate local test used ten and thirty seconds respectively to check expiry, late records and gaps. For TerraDS we standardized $\log(1+x)$ features and fit K-means with seed 42 and at most 30 iterations. Three groups gave a squared-Euclidean silhouette of 0.434268.
 
 \lead{How Spark selects pairs}
 The loop in \pathref{src/processing/state.py} skips gaps and previously emitted pairs.
@@ -78,9 +69,7 @@ for previous, current in zip(snapshots, snapshots[1:], strict=False):
 
 \lead{Checking the evidence}
 \newcommand{\resultlink}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/#1}{#2}}
-The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, Spark plans and SQL checks. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{integrated run} records all five tasks. Table~\ref{tab:guard} uses measured host samples from the RPKI replay.
-
-The \resultlink{milestone/rpki-cluster.json}{K3s replay measurements}, \resultlink{milestone/rpki-plans.json}{physical plans} and \resultlink{milestone/rpki-replica.json}{archive recovery} correspond to \texttt{make rpki-demo}, \texttt{make rpki-plans} and \texttt{make rpki-restore}. Run \texttt{make monitor} in a separate terminal to follow progress.
+The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include \resultlink{milestone/rpki-k3s.json}{executor and Trino logs}, \resultlink{milestone/rpki-restarts.json}{pod and volume IDs}, \resultlink{milestone/rpki-load.json}{nine rate trials}, the \resultlink{milestone/rpki-cohort.json}{bucketed join}, \resultlink{milestone/rpki-cluster.json}{earlier replays}, \resultlink{milestone/rpki-plans.json}{physical plans} and \resultlink{milestone/rpki-replica.json}{archive recovery}. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{router run} records all five tasks.
 
 For source-level checks, see the \resultlink{terrads/replay-validation.json}{Terraform replay}, \resultlink{phase17-closure/acceptance.json}{RPKI reconstruction}, \resultlink{phase20/rpki-representations.json}{storage comparison}, \resultlink{phase18-finalization/root-cause-analysis.json}{routing failure analysis}, \resultlink{phase18-finalization/full-hour-validation.json}{full-hour recovery} and \resultlink{phase19/acceptance.json}{DNS validation}. Each link opens the measured result for that experiment.
 \endgroup

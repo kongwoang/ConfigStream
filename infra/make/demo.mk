@@ -66,7 +66,7 @@ airflow-ui:
 	AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1 AIRFLOW__WEBSERVER__WEB_SERVER_PORT=18080 \
 	.tools/airflow/bin/airflow standalone
 
-.PHONY: rpki-data rpki-demo rpki-show rpki-plans
+.PHONY: rpki-data rpki-demo rpki-show rpki-plans rpki-cohort rpki-load
 RPKI_LIMIT ?= 500
 
 rpki-data:
@@ -78,6 +78,16 @@ rpki-demo: rpki-data
 
 rpki-show:
 	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.airflow.show_rpki
+
+.PHONY: rpki-restart-kafka rpki-restart-minio
+rpki-restart-kafka rpki-restart-minio:
+	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.k8s.scripts.rpki_restart $(@:rpki-restart-%=%)
+
+rpki-load: rpki-data
+	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.k8s.scripts.rpki_demo --load
+
+rpki-cohort: rpki-data
+	$(PY) -m spark.competency.rpki_cohort
 
 rpki-plans: rpki-data
 	$(PY) -m spark.competency.rpki_plans
