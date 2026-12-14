@@ -56,7 +56,7 @@ SQL succeeded on its first attempt. Airflow allows one retry after ten seconds u
 
 \clearpage
 \section{What did the dashboard actually read?}
-Choose \textbf{Use report run} in Pipeline \& Operations to inspect the same results as Figures~\ref{fig:architecture} and~\ref{fig:dag}. Open RPKI States to see the 14 days. Their values match the earlier host trials (Table~\ref{tab:load}).
+Choose \textbf{Use report run} in Pipeline \& Operations, then open RPKI States. The chart follows the RPKI branch in Figure~\ref{fig:architecture} and uses the run in Figure~\ref{fig:dag}. Its 14 daily totals match the earlier host trials (Table~\ref{tab:load}).
 
 On the demo machine, \texttt{make rpki-show} follows the XCom ID to MinIO. The Parquet footers in six Bronze, two Silver and twelve Gold files gave the counts in Table~\ref{tab:map}. The command also matched this run's saved mart to the dashboard export, including its Trino query ID.
 

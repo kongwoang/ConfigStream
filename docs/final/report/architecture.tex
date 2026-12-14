@@ -1,21 +1,61 @@
 \chapter{Architecture and Design}
-\section{Two pipelines in one Lambda architecture}
-The streaming layer captures deliveries, the batch layer checks history and the serving layer provides daily routing balances or a searchable record of router changes.
-
-\lead{RPKI pipeline \hfill \texttt{rpki\_history} / \texttt{74bfee5a4c}}
-On the host, Airflow runs \texttt{kafka\_spark\_k3s} (01--05). XCom passes the run ID to \texttt{iceberg\_trino\_dbt} (06--08) so it can find the files on MinIO.
+\section{One lake, two ways to serve results}
+A network operator asks which line changed on a router. An analyst asks which networks gained or lost permission to announce a prefix. ConfigStream uses a \textbf{Lambda architecture} for both questions. Spark streams incoming records into a lake. Batch jobs read that history and the serving layer delivers the answer as a device lookup or a daily chart.
 
 \begin{figure}[H]\centering
-\includegraphics[width=.96\linewidth]{rpki-stages.png}
-\caption{Choose \textbf{Use report run} in Pipeline \& Operations. Each stage below links to its code.}
+\begin{tikzpicture}[
+  box/.style={rounded corners=2pt,draw=ink!75,fill=ink!5,minimum height=1.25cm,
+    text width=3.02cm,align=center,font=\small},
+  alt/.style={box,draw=sea!90,fill=sea!7},
+  edge/.style={-{Stealth[length=2mm]},line width=.85pt,draw=ink},
+  lab/.style={font=\footnotesize,fill=white,text=ink,inner sep=1.2pt}]
+\node[box] (producer) at (0,0) {\textbf{Producer}\\K3s};
+\node[box] (k) at (4.1,0) {\textbf{Kafka}\\K3s};
+\node[box,fill=ink,text=white] (s) at (8.2,0) {\textbf{Spark stream}\\K3s};
+\node[alt] (lake) at (12.3,0) {\textbf{MinIO}\\K3s};
+\node[box] (es) at (8.2,-2.4) {\textbf{Elasticsearch}\\K3s};
+\node[box] (api) at (4.1,-2.4) {\textbf{FastAPI}\\K3s};
+\node[box] (web) at (0,-2.4) {\textbf{Dashboard}\\host gateway};
+\node[alt,fill=sea,text=white] (batch) at (12.3,-5.1) {\textbf{Spark batch}\\K3s};
+\node[alt] (tables) at (8.2,-5.1) {\textbf{PyIceberg}\\host};
+\node[alt] (sum) at (4.1,-5.1) {\textbf{Trino}\\K3s or host};
+\node[box] (dbt) at (0,-5.1) {\textbf{dbt client}\\host};
+\draw[edge](producer)--(k);\draw[edge](k)--(s);\draw[edge](s)--(lake);
+\draw[edge,dashed](s)--node[lab,right,xshift=2pt]{optional sink}(es);
+\draw[edge](es)--(api);\draw[edge](api)--(web);
+\draw[edge](lake)--node[lab,pos=.7]{read history}(batch);
+\draw[edge](batch)--(tables);\draw[edge](tables)--(sum);
+\draw[edge](dbt)--(sum);
+\draw[draw=ink,line width=.85pt] (sum.north)--(4.1,-3.82);
+\draw[edge,sea] (4.1,-3.82)--node[lab,above,text=sea]{RPKI daily totals}(0,-3.82)--(web.south);
+\draw[edge] (4.1,-3.82)--node[lab,above]{Router metadata}(8.2,-3.82)--(es.south);
+\fill[ink] (4.1,-3.82) circle (1.6pt);
+\draw[edge,dashed](12.3,-2.4)--node[lab,above]{rebuild}(es.east);
+\fill[ink](12.3,-2.4) circle (1.5pt);
+\end{tikzpicture}
+\caption{The two Airflow runs follow the solid arrows. After dbt checks the results, the publisher sends router metadata to Elasticsearch or writes daily RPKI totals to JSON. The dashed arrows show two optional indexing paths.}
 \label{fig:architecture}
 \end{figure}
+
+\section{Why keep a log, a lake and an index?}
+\textbf{Kafka keeps deliveries available for replay.} Each delivery has a position, or offset, within its partition. Sending the same router snapshot twice creates two offsets. Spark uses the offsets to track what it has read and the snapshot ID to decide whether a version is new.
+
+\textbf{MinIO keeps the history.} Spark stores every RPKI delivery in Bronze, removes retries in Silver and combines daily permissions in Gold. PyIceberg registers all three sets of Parquet files in place. Trino reads them directly on K3s. For the router run, Spark verifies the recovered data and Trino queries the resulting tables from the host. Both runs share a single disk.
+
+\textbf{Elasticsearch serves router lookups.} FastAPI reads the index for a single device. The recovery run pauses search until Spark finishes and indexes only records that pass the SQL checks. Outside this run, Spark can \href{https://github.com/kongwoang/ConfigStream/blob/final/src/spark/streaming/outputs.py}{index each batch} or \href{https://github.com/kongwoang/ConfigStream/blob/final/src/search/reindex.py}{rebuild the index} from committed files. The RPKI chart reads verified JSON and remains available during an API outage.
+
+\clearpage
+\section*{Following a run from Airflow to the dashboard}
+Choose \textbf{Use report run} in Pipeline \& Operations to follow the numbered steps below. Each stage name links to the code that implements it.
+
+\lead{RPKI pipeline \hfill \texttt{rpki\_history} / \texttt{74bfee5a4c}}
+On the host, the \href{https://github.com/kongwoang/ConfigStream/blob/final/infra/airflow/dags/rpki.py}{RPKI DAG} submits Spark to K3s in \texttt{kafka\_spark\_k3s} (01--05). XCom passes the run ID to \texttt{iceberg\_trino\_dbt} (06--08) to locate the files on MinIO.
 
 \newcommand{\stepcode}[3]{\href{https://github.com/kongwoang/ConfigStream/blob/final/#3}{\textbf{#1\enspace #2}}}
 \begingroup\footnotesize
 \renewcommand{\arraystretch}{1.08}
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\linewidth}{@{}p{.22\linewidth}Y >{\raggedright\arraybackslash}p{.265\linewidth}@{}}
+\begin{tabularx}{\linewidth}{@{}p{.255\linewidth}Y >{\raggedright\arraybackslash}p{.265\linewidth}@{}}
 \toprule
 Stage & Input and transformation & Checked output\\
 \midrule
@@ -33,25 +73,18 @@ Stage & Input and transformation & Checked output\\
 \addlinespace[2pt]
 \stepcode{07}{Trino + dbt}{infra/lakehouse/dbt/models/rpki_daily.sql\#L1} & Expand masks over a calendar. Check \texttt{lag} results against SQLite. & 14 daily balances, five tests passed\\
 \addlinespace[2pt]
-\stepcode{08}{Dashboard}{frontend/components/dashboard/rpki-mart.tsx\#L73} & Read verified JSON and compare daily values with the reference. & Day 14: 256 additions, 453 removals\\
+\stepcode{08}{Dashboard}{frontend/components/dashboard/rpki-mart.tsx\#L73} & Read verified JSON and compare daily values with the reference. & 256 additions and 453 removals on day 14\\
 \bottomrule
 \end{tabularx}
 \endgroup
 
-\clearpage
 \lead{Router recovery \hfill \texttt{configstream} / \texttt{982af2e972}}
-Airflow runs steps 01--04 together in \texttt{kafka\_spark\_recovery}. The driver stops after the manifest reaches MinIO in step 03. Its replacement must reuse the same commit before any results can reach search.
-
-\begin{figure}[H]\centering
-\includegraphics[width=\linewidth]{router-stages.png}
-\caption{The amber stage identifies the Spark driver that fails. Step 04 verifies recovery. The final check reads the device through the API and compares its IDs with Trino.}
-\label{fig:router-flow}
-\end{figure}
+The first Airflow task, \texttt{kafka\_spark\_recovery} (01--04), stops the driver after MinIO commits the files. Its replacement must verify the same batch before the run can continue.
 
 \begingroup\footnotesize
 \renewcommand{\arraystretch}{1.08}
 \setlength{\tabcolsep}{4pt}
-\begin{tabularx}{\linewidth}{@{}p{.255\linewidth}Y >{\raggedright\arraybackslash}p{.245\linewidth}@{}}
+\begin{tabularx}{\linewidth}{@{}p{.255\linewidth}Y >{\raggedright\arraybackslash}p{.265\linewidth}@{}}
 \toprule
 Stage & Input and transformation & Checked output\\
 \midrule
@@ -63,23 +96,18 @@ Stage & Input and transformation & Checked output\\
 \addlinespace[2pt]
 \stepcode{04}{Spark recovery}{infra/k8s/application.py\#L178} & Resume the same query, verify the manifest and read back every offset. & Same SHA-256 and one change\\
 \addlinespace[2pt]
-\stepcode{05}{Iceberg + DuckDB}{infra/lakehouse/tables.py\#L113} & Check offsets in DuckDB and compact two Iceberg snapshot files. & One file retaining both versions\\
+\stepcode{05}{Iceberg + DuckDB}{infra/lakehouse/tables.py\#L113} & Check offsets in DuckDB and compact two Iceberg data files. & One file retaining both versions\\
 \addlinespace[2pt]
 \stepcode{06}{Trino + dbt}{infra/lakehouse/dbt/models/asset_summary.sql\#L1} & Read Iceberg, aggregate by device and check keys and adjacency. & One summary, nine tests passed\\
 \addlinespace[2pt]
 \stepcode{07}{Elasticsearch}{infra/lakehouse/pipeline.py\#L35} & Index verified metadata by stable snapshot and change IDs. & Two snapshots and one difference\\
 \addlinespace[2pt]
-\stepcode{08}{FastAPI + UI}{infra/lakehouse/pipeline.py\#L46} & Query the published asset through the gateway and verify the IDs. & Timeout changed from 10 to 20\\
+\stepcode{08}{FastAPI + UI}{infra/lakehouse/pipeline.py\#L46} & Query the published asset through the gateway and verify the IDs. & Timeout rose from 10 to 20\\
 \bottomrule
 \end{tabularx}
 \endgroup
 
-The \href{https://github.com/kongwoang/ConfigStream/blob/final/infra/airflow/dags/configstream.py}{router DAG} passes the run ID to \texttt{iceberg\_and\_duckdb} (05), \texttt{trino\_dbt\_build} (06), \texttt{publish\_elasticsearch} (07) and \texttt{verify\_dashboard} (08). Checks gate publication.
-
-\section{Why keep a log, a lake and an index?}
-\textbf{Kafka} assigns an offset to every delivery and retains the input for replay. \textbf{MinIO} keeps the Parquet history on shared object storage. Spark workers use S3A to read it. All files share one local disk.
-
-\textbf{Elasticsearch} serves router lookups through FastAPI. The batch path can rebuild that index from the lake. RPKI charts read the verified export even during an API outage.
+The \href{https://github.com/kongwoang/ConfigStream/blob/final/infra/airflow/dags/configstream.py}{router DAG} passes the run ID through XCom to \texttt{iceberg\_and\_duckdb} (05), \texttt{trino\_dbt\_build} (06), \texttt{publish\_elasticsearch} (07) and \texttt{verify\_dashboard} (08).
 
 \clearpage
 \section{What happens if Spark stops halfway?}
