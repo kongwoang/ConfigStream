@@ -7,6 +7,7 @@ from pathlib import Path
 
 from lake.config import LakeConfig, lake_enabled
 from messaging.config import SNAPSHOTS_TOPIC, KafkaConfig, validate_snapshot_topic
+from processing.rules import DEFAULT_RULES
 from search.config import SearchConfig, boolean
 
 SPARK_VERSION = "4.0.2"
@@ -58,7 +59,7 @@ class SparkConfig:
     watermark_delay: str = "10 minutes"
     state_timeout: str = "30 minutes"
     max_versions_per_asset: int = 32
-    rules_file: Path = Path("rules/default.yaml")
+    rules_file: Path = DEFAULT_RULES
     lake: LakeConfig | None = None
     search: SearchConfig | None = None
     driver_memory: str = "1g"
@@ -119,7 +120,7 @@ class SparkConfig:
             watermark_delay=values.get("SPARK_WATERMARK_DELAY", "10 minutes"),
             state_timeout=values.get("SPARK_STATE_TIMEOUT", "30 minutes"),
             max_versions_per_asset=int(values.get("SPARK_MAX_VERSIONS_PER_ASSET", "32")),
-            rules_file=Path(values.get("CONFIGSTREAM_RULES_FILE", "rules/default.yaml")),
+            rules_file=Path(values.get("CONFIGSTREAM_RULES_FILE", DEFAULT_RULES)),
             lake=LakeConfig.from_env(values) if enabled else None,
             search=SearchConfig.from_env(values)
             if boolean(values, "CONFIGSTREAM_SEARCH_ENABLED")

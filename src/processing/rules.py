@@ -11,6 +11,8 @@ from pydantic import Field, ValidationError, field_validator
 from schemas import Alert, ConfigDiff, Severity
 from schemas.base import NonBlankString, SchemaModel
 
+DEFAULT_RULES = Path(__file__).with_name("default_rules.yaml")
+
 
 class RuleConfigurationError(ValueError):
     """Rules must be valid before query startup."""
@@ -40,7 +42,7 @@ class RuleFile(SchemaModel):
     rules: list[Rule]
 
 
-def load_rules(path: str | Path) -> tuple[Rule, ...]:
+def load_rules(path: str | Path = DEFAULT_RULES) -> tuple[Rule, ...]:
     try:
         document = RuleFile.model_validate(yaml.safe_load(Path(path).read_text(encoding="utf-8")))
     except (OSError, yaml.YAMLError, ValidationError):

@@ -1,25 +1,26 @@
 # Local services and their integration tests.
+COMPOSE := $(DOCKER) compose -f infra/docker/compose.yaml
 KAFKA_CONSUME_MAX_MESSAGES ?= 1
 .PHONY: kafka-up kafka-down kafka-topics kafka-status kafka-demo integration-test
 .PHONY: kafka-consume-assets kafka-consume-events kafka-consume-snapshots kafka-consume-alerts
 
 kafka-up:
-	$(DOCKER) compose up -d --wait --wait-timeout 180 kafka
+	$(COMPOSE) up -d --wait --wait-timeout 180 kafka
 
 kafka-down:
-	$(DOCKER) compose down
+	$(COMPOSE) down
 
 kafka-topics:
 	$(PY) -m messaging.topics
 
 kafka-status:
-	$(DOCKER) compose ps
+	$(COMPOSE) ps
 
 kafka-demo:
 	$(PY) -m generator.main --assets 3 --events 8 --rate 100 --seed 42 --no-sleep --sink kafka
 
 kafka-consume-assets kafka-consume-events kafka-consume-snapshots kafka-consume-alerts:
-	$(DOCKER) compose exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
+	$(COMPOSE) exec -T kafka /opt/kafka/bin/kafka-console-consumer.sh \
 		--bootstrap-server kafka:29092 --topic config.$(patsubst kafka-consume-%,%,$@) \
 		--from-beginning --timeout-ms 10000 --max-messages $(KAFKA_CONSUME_MAX_MESSAGES) \
 		--property print.key=true
@@ -40,10 +41,10 @@ lake-env:
 
 lake-up:
 	$(PY) -m lake.main --check-config
-	$(DOCKER) compose --profile lake up -d --build --wait --wait-timeout 180
+	$(COMPOSE) --profile lake up -d --build --wait --wait-timeout 180
 
 lake-down:
-	$(DOCKER) compose --profile lake down
+	$(COMPOSE) --profile lake down
 
 lake-init:
 	$(PY) -m lake.main
@@ -61,10 +62,10 @@ lake-integration-test:
 .PHONY: search-reindex search-integration-test
 search-up:
 	$(PY) -m lake.main --check-config
-	$(DOCKER) compose --profile lake --profile search up -d --build --wait --wait-timeout 240
+	$(COMPOSE) --profile lake --profile search up -d --build --wait --wait-timeout 240
 
 search-down:
-	$(DOCKER) compose --profile lake --profile search down
+	$(COMPOSE) --profile lake --profile search down
 
 search-init:
 	$(PY) -m search.main init

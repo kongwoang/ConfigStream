@@ -6,7 +6,7 @@ ENV UV_PYTHON_INSTALL_DIR=/opt/python UV_LINK_MODE=copy UV_NO_CACHE=1
 WORKDIR /opt/configstream
 COPY pyproject.toml uv.lock README.md ./
 COPY src src
-COPY rules rules
+COPY src/processing/default_rules.yaml rules/default.yaml
 RUN uv python install 3.12.13 && uv sync --locked --extra kafka --extra spark --extra lake --extra search --extra api --extra ris --extra dns \
     && rm -rf .venv/lib/python3.12/site-packages/pyspark/jars \
     && ln -s /opt/spark/jars .venv/lib/python3.12/site-packages/pyspark/jars

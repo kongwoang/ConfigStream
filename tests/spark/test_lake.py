@@ -57,9 +57,7 @@ def batch_outputs(session):
             current.asset_id,
             timestamp,
             "{}",
-            serialize_record(
-                evaluate_rules(result.diff, current.event_time, load_rules("rules/default.yaml"))[0]
-            ),
+            serialize_record(evaluate_rules(result.diff, current.event_time, load_rules())[0]),
         ),
         (
             "invalid",

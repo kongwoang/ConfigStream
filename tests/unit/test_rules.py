@@ -36,7 +36,7 @@ def test_default_rules(snapshot_factory, old, new, rule_id, severity) -> None:
     previous = snapshot_factory(old)
     current = snapshot_factory(new, snapshot_id="snap-new", version=2)
     diff = process_snapshot_pair(previous, current).diff
-    rules = load_rules("rules/default.yaml")
+    rules = load_rules()
     alerts = evaluate_rules(diff, current.event_time, rules)
     assert alerts == evaluate_rules(diff, current.event_time, rules)
     if rule_id is None:
@@ -61,7 +61,7 @@ def test_multiple_matches_once_per_rule_and_operations(snapshot_factory) -> None
             "logging disabled\nlogging disabled\ntelnet enabled", snapshot_id="new", version=2
         ),
     ).diff
-    rules = load_rules("rules/default.yaml")
+    rules = load_rules()
     now = datetime(2026, 10, 5, tzinfo=UTC)
     assert len(evaluate_rules(diff, now, rules)) == 2
     for operation in ("removed", "any"):
@@ -97,7 +97,7 @@ def test_multiple_matches_once_per_rule_and_operations(snapshot_factory) -> None
     ],
 )
 def test_reject_invalid_rule(tmp_path, mutation) -> None:
-    rule = load_rules("rules/default.yaml")[0].model_dump(mode="json")
+    rule = load_rules()[0].model_dump(mode="json")
     path = tmp_path / "rules.yaml"
     path.write_text(yaml.safe_dump({"rules": [{**rule, **mutation}]}))
     with pytest.raises(RuleConfigurationError):
@@ -115,7 +115,7 @@ def test_invalid_yaml(tmp_path, document) -> None:
 
 
 def test_duplicate_ids_and_missing_file(tmp_path) -> None:
-    rule = load_rules("rules/default.yaml")[0].model_dump(mode="json")
+    rule = load_rules()[0].model_dump(mode="json")
     path = tmp_path / "rules.yaml"
     path.write_text(yaml.safe_dump({"rules": [rule, rule]}))
     with pytest.raises(RuleConfigurationError, match="Duplicate"):
@@ -130,6 +130,12 @@ def test_duplicate_ids_and_missing_file(tmp_path) -> None:
 def test_invalid_duration(value) -> None:
     with pytest.raises(ValueError):
         duration_ms(value)
+
+
+def test_default_rules_are_independent_of_the_working_directory(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    assert load_rules(SparkConfig.from_env({}).rules_file) == load_rules()
+    assert load_rules()[0].id == "logging-disabled"
 
 
 def test_state_configuration() -> None:
@@ -157,7 +163,7 @@ def test_alerts_deterministic_across_processes() -> None:
         "previous, current = demo_snapshots(); "
         "diff = process_snapshot_pair(previous, current).diff; "
         "print([alert.model_dump_json() for alert in "
-        "evaluate_rules(diff, current.event_time, load_rules('rules/default.yaml'))])"
+        "evaluate_rules(diff, current.event_time, load_rules())])"
     )
     outputs = [
         subprocess.check_output(
@@ -169,7 +175,7 @@ def test_alerts_deterministic_across_processes() -> None:
 
 
 def test_disabled_yaml_and_pattern_whitespace(tmp_path, snapshot_factory) -> None:
-    rule = load_rules("rules/default.yaml")[0].model_dump(mode="json")
+    rule = load_rules()[0].model_dump(mode="json")
     path = tmp_path / "disabled.yaml"
     path.write_text(yaml.safe_dump({"rules": [{**rule, "enabled": False}]}))
     diff = process_snapshot_pair(

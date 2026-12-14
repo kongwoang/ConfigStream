@@ -185,7 +185,7 @@ def test_real_kafka_alerts_out_of_order_and_process_restart(tmp_path) -> None:
         assert alert.created_at == current.event_time
     expected_alerts = []
     expected_diffs = []
-    rules = load_rules("rules/default.yaml")
+    rules = load_rules()
     for name, previous_index, current_index in (
         ("A", 0, 1),
         ("A", 1, 2),

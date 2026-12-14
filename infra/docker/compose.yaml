@@ -34,7 +34,7 @@ services:
     profiles: [lake]
     image: configstream-minio:RELEASE.2025-10-15T17-29-55Z
     build:
-      context: infra/docker/minio
+      context: ./minio
     ports:
       - "127.0.0.1:9000:9000"
       - "127.0.0.1:9001:9001"

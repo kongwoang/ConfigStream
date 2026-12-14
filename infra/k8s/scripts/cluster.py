@@ -122,7 +122,7 @@ def source_bundle():
     return {
         "source.zip": buffer.getvalue(),
         "application.py": (ROOT / "infra/k8s/application.py").read_bytes(),
-        "rules.yaml": (ROOT / "rules/default.yaml").read_bytes(),
+        "rules.yaml": (src / "processing/default_rules.yaml").read_bytes(),
     }
 
 

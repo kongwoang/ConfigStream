@@ -25,8 +25,10 @@ from lake.config import LakeConfig
 from messaging.config import KafkaConfig
 from messaging.kafka_producer import KafkaProducer
 from messaging.serialization import serialize_record
-from processing.rules import load_rules
+from processing.rules import DEFAULT_RULES, load_rules
 from spark.common.config import SparkConfig
+
+BENCHMARK_RULES = Path(__file__).with_name("rules.yaml")
 
 
 @dataclass(frozen=True)
@@ -185,9 +187,7 @@ def _execute(config: BenchmarkConfig, *, analytics: bool = True, history=None) -
             max_versions_per_asset=config.max_versions_per_asset,
             watermark_delay=config.watermark,
             console_rows=1,
-            rules_file=Path(
-                "rules/default.yaml" if history is not None else "workloads/rules.yaml"
-            ),
+            rules_file=DEFAULT_RULES if history is not None else BENCHMARK_RULES,
         )
         ensure_bucket(lake)
         if history is None and config.profile not in PROFILES:

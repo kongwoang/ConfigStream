@@ -3,7 +3,5 @@
 !uv.lock
 !README.md
 !src/**
-!rules/**
-!infra/k8s/**
+!infra/k8s/application.py
 **/__pycache__
-infra/k8s/private

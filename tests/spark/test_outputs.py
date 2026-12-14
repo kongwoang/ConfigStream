@@ -61,7 +61,7 @@ def test_processing_rejections_are_safe(condition, monkeypatch) -> None:
     else:
         row["content"] = 'password "synthetic-private-value\n'
         row["hash"] = sha256(row["content"].encode()).hexdigest()
-    processor = VersionProcessor(SparkConfig(), load_rules("rules/default.yaml"))
+    processor = VersionProcessor(SparkConfig(), load_rules())
     monkeypatch.setattr(processor, "_load", lambda asset: AssetVersionState(asset))
     save = Mock()
     monkeypatch.setattr(processor, "_save", save)

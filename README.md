@@ -98,6 +98,7 @@ make rpki-data
 | Command | What it does |
 | --- | --- |
 | `make help` | List available commands |
+| `make kafka-up` | Start Kafka with [Docker Compose](infra/docker/compose.yaml). See the [local environment example](infra/docker/.env.example) for Python settings. |
 | `make check` | Run lint, formatting checks and unit tests |
 | `make api-test` | Test the API after `make setup-full` |
 | `make spark-test` | Test Spark transformations with Java 21 after `make setup-full` |
