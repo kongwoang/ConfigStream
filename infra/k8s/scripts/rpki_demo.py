@@ -95,7 +95,9 @@ def cluster(limit):
             raise ValueError("RPKI replay lost records")
         result = dict(limit=limit, source=source, seed=seed, spark=spark)
         (directory / "rpki.json").write_text(json.dumps(result, indent=2))
-    print(run_id)
+    print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
+    print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
+    print(run_id)  # BashOperator returns the last line through XCom.
 
 
 def mart(run_id):
@@ -110,6 +112,7 @@ def mart(run_id):
     temporary = directory / "rpki.tmp"
     temporary.write_text(json.dumps(verified, indent=2) + "\n")
     temporary.replace(RUNS / "rpki-run.json")
+    print(f"Run {run_id} | Trino {verified['query_id']} | {verified['tests']} dbt tests passed")
     print("Verified 14 RPKI daily balances and published Trino mart")
 
 

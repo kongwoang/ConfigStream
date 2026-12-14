@@ -1,6 +1,7 @@
 """Publish the RPKI chart from an actual dbt table after independent checks."""
 
 import json
+import os
 import re
 import tempfile
 from datetime import UTC, datetime
@@ -101,6 +102,8 @@ def build(lake, directory, result):
         batches=spark["batches"],
         spark_seconds=spark["seconds"],
     )
+    if dag_run := os.environ.get("AIRFLOW_CTX_DAG_RUN_ID"):
+        report["airflow_run"] = dag_run
     (directory / "mart.json").write_text(json.dumps(report, indent=2) + "\n")
     (directory / "metadata.json").write_text(json.dumps(metadata))
     return report

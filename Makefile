@@ -18,6 +18,7 @@ help:
 	  '  make setup-full           Install all Python extras for Spark and the API' \
 	  '  make processing-demo      Normalize two snapshots and compute their diff' \
 	  '  make demo-live            Start the prepared K3s VM, API tunnel and dashboard' \
+	  '  make rpki-show            Trace Airflow to Bronze, Silver, Gold and the mart' \
 	  '  make rpki-demo            Replay 14 days on K3s and publish the Trino mart' \
 	  '  make rpki-plans           Compare joins, scans and partition counts locally' \
 	  '  make rpki-restore         Recover RPKI archives from one surviving HDFS replica' \

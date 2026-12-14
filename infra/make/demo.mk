@@ -66,7 +66,7 @@ airflow-ui:
 	AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1 AIRFLOW__WEBSERVER__WEB_SERVER_PORT=18080 \
 	.tools/airflow/bin/airflow standalone
 
-.PHONY: rpki-data rpki-demo rpki-plans
+.PHONY: rpki-data rpki-demo rpki-show rpki-plans
 RPKI_LIMIT ?= 500
 
 rpki-data:
@@ -75,6 +75,9 @@ rpki-data:
 rpki-demo: rpki-data
 	.tools/airflow/bin/airflow db migrate
 	.tools/airflow/bin/airflow dags test rpki_history --conf '{"limit":$(RPKI_LIMIT)}'
+
+rpki-show:
+	@PYTHONPATH=infra/k8s/scripts:src $(PY) -m infra.airflow.show_rpki
 
 rpki-plans: rpki-data
 	$(PY) -m spark.competency.rpki_plans

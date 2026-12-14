@@ -29,6 +29,8 @@ Trên máy đã chuẩn bị K3s, mở `make demo-live`, `make monitor` và `mak
 
 [Airflow](infra/airflow/dags/rpki.py) điều phối hai bước. [Spark trên K3s](src/spark/rpki_job.py) giữ 5.085 offset Kafka ở Bronze, loại 14 lần gửi lại, tách dòng ở Silver và tạo lịch sử 367.204 quyền ở Gold. [PyIceberg](infra/lakehouse/rpki.py) đăng ký tệp Parquet trên MinIO. [dbt chạy trên Trino](infra/lakehouse/dbt/models/rpki_daily.sql) tạo bảng 14 ngày cho dashboard. SQL chạy trên máy chủ sau khi Spark kết thúc.
 
+Mở [demo Airflow trong 60 giây](docs/milestone-demo.md#demo-airflow-trong-60-giây) để xem Graph, XCom và log. Sau khi DAG thành công, `make rpki-show` đối chiếu số dòng trên MinIO với kết quả Trino và kiểm tra dashboard đang hiển thị lần chạy nào.
+
 ## Demo thử lỗi router và đọc code
 
 | Thứ tự | Điểm cần chỉ trong code |
