@@ -39,18 +39,18 @@ def run(spark, config):
     messages = sum(batch["messages"] for batch in batches)
     bronze = spark.read.parquet(lake.uri("bronze/part-*"))
     verify_offsets(bronze, messages, retries=DAYS)
-
     canonical(bronze).write.parquet(lake.uri("silver"))
     silver = spark.read.parquet(lake.uri("silver"))
+    rows = silver.count()
+    print("RPKI_SILVER", rows, flush=True)
 
     membership(silver).write.parquet(lake.uri("gold"))
-    gold = spark.read.parquet(lake.uri("gold"))
     return dict(
         master=spark.sparkContext.master,
         batches=batches,
         offsets=messages,
-        silver=silver.count(),
-        gold=gold.count(),
+        silver=rows,
+        gold=spark.read.parquet(lake.uri("gold")).count(),
     )
 
 

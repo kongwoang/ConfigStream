@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from datetime import UTC, datetime
 from uuid import uuid4
 
@@ -69,6 +70,8 @@ def main():
     dedicated_cluster()
     run_id = uuid4().hex[:10]
     run = dict(run_id=run_id, runtime=IMAGE, stages=[], airflow=args.airflow)
+    if dag_run := os.getenv("AIRFLOW_CTX_DAG_RUN_ID"):
+        run["airflow_run"] = dag_run
     with monitor(run_id) as directory:
         publish(directory, run, "preparing")
         try:

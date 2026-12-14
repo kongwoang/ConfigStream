@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   Zap,
 } from "lucide-react";
+import { RunControls, useLiveRun } from "./live-run";
 import { PipelineFlow, type Station } from "./pipeline-flow";
 import saved from "@/public/research/lakehouse.json";
 
@@ -44,6 +45,7 @@ const schema = z.object({
   run_id: z.string().regex(/^[a-f0-9]{10}$/),
   updated_at: z.iso.datetime({ offset: true }),
   airflow: z.boolean().optional(),
+  airflow_run: z.string().optional(),
   failed_at: z
     .enum([
       "preparing",
@@ -225,7 +227,10 @@ function stations(run: Run): Station[] {
       proof: run.quality?.asset_id,
     },
     {
-      record: ["Indexed metadata", "Read via API", "1 changed line"],
+      record:
+        run.published_asset && batch?.exact_projection === "PASS"
+          ? ["v1 · timeout=10", "v2 · timeout=20", "1 changed line"]
+          : ["Indexed metadata", "Read via API", "1 changed line"],
       name: "FastAPI + UI",
       task: "verify_dashboard",
       runtime: "FastAPI on K3s → host",
@@ -246,6 +251,7 @@ export function RecoveryRun({
   compact?: boolean;
   report?: boolean;
 }) {
+  const live = useLiveRun("router", report);
   const [latest, setRun] = useState<Run | null>(null);
   useEffect(() => {
     if (
@@ -275,7 +281,27 @@ export function RecoveryRun({
       clearTimeout(timer);
     };
   }, [report]);
-  const run = latest ?? sample;
+  const newerStandalone =
+    latest &&
+    !latest.airflow_run &&
+    live.run?.end_date &&
+    Date.parse(latest.updated_at) >
+      Date.parse(live.run.end_date.replace(" ", "T") + "Z");
+  const tracking =
+    live.busy ||
+    (!newerStandalone &&
+      (live.failed || live.run?.id.startsWith("dashboard-")));
+  const waiting =
+    live.submitting || (tracking && latest?.airflow_run !== live.run?.id);
+  const run: Run = waiting
+    ? {
+        run_id: "",
+        status: "preparing",
+        airflow: true,
+        stages: [],
+        updated_at: "",
+      }
+    : (latest ?? sample);
   const [seed, fault, restart, batch] = run.stages;
   const valid =
     seed?.stage === "kafka" &&
@@ -305,34 +331,44 @@ export function RecoveryRun({
     run.iceberg.history.files[1] === 1 &&
     run.quality?.asset_id === run.published_asset &&
     run.quality.tests_passed >= 9;
-  const state =
-    run.status === "verified"
-      ? published
-        ? "Pipeline verified"
-        : valid && !run.iceberg
-          ? "Recovery verified"
-          : "Inconsistent result"
-      : run.status === "failed"
-        ? "Run stopped"
-        : progress[run.status];
+  const failed = live.failed && !newerStandalone;
+  const state = failed
+    ? "Run stopped"
+    : waiting && !live.busy
+      ? "Result unavailable"
+      : run.status === "verified"
+        ? published
+          ? "Pipeline verified"
+          : valid && !run.iceberg
+            ? "Recovery verified"
+            : "Inconsistent result"
+        : run.status === "failed"
+          ? "Run stopped"
+          : progress[run.status];
   const full = !!(run.airflow || run.iceberg || run.failed_at === "iceberg");
   const nodes = stations(run).slice(0, full ? 8 : 4);
-  const complete = state === "Recovery verified" || published;
+  const complete =
+    !failed && !live.busy && (state === "Recovery verified" || published);
   const stopped =
-    run.status === "failed" || (run.status === "verified" && !complete);
+    failed ||
+    run.status === "failed" ||
+    (run.status === "verified" && !complete && !live.busy);
   const step = stopped
     ? position[
         run.failed_at ?? (run.status === "verified" ? "batch" : "failed")
       ]
     : position[run.status];
-  const source = !latest
-    ? "Report run"
-    : complete || stopped
-      ? "Last run"
-      : "Stage updates";
+  const source = waiting
+    ? "Waiting for run data"
+    : !latest
+      ? "Report run"
+      : complete || stopped
+        ? "Last run"
+        : "Stage updates";
   const max = Math.max(1, ...run.stages.map((s) => s.seconds));
   return (
     <>
+      {!compact && <RunControls live={live} />}
       <PipelineFlow
         key={run.run_id}
         preview={
@@ -350,11 +386,13 @@ export function RecoveryRun({
         timestamp={run.updated_at}
         nodes={nodes}
         complete={complete}
+        queued={live.queued || waiting}
+        offline={live.offline}
         stopped={stopped}
         step={step}
         fault={fault ? 1 : undefined}
         action={
-          published && latest
+          complete && published && latest
             ? {
                 href: `/history/?asset=${run.published_asset}`,
                 label: "Open live history",

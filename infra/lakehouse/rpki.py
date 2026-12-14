@@ -8,6 +8,7 @@ from pathlib import Path
 
 import pyarrow as pa
 
+from infra.airflow.progress import progress
 from infra.lakehouse.quality import dbt_build, register
 from infra.lakehouse.tables import create_catalog
 from infra.trino.check import query
@@ -21,8 +22,7 @@ MART = "iceberg.lab.rpki_daily"
 def build(lake, directory, result, *, run_id):
     """Task 2. Attach the Spark files, verify the SQL mart, then save the dashboard data."""
     spark, seed = result["spark"], result["seed"]
-    pending = seed["messages"]
-    batches = []
+    pending, batches = seed["messages"], []
     for batch in spark["batches"]:
         pending -= batch["messages"]
         batches.append({**batch, "pending": pending})
@@ -30,6 +30,7 @@ def build(lake, directory, result, *, run_id):
         raise ValueError("Unaccounted Kafka messages")
 
     metadata = iceberg(lake)
+    progress(directory, "trino", tables=len(metadata))
 
     def inspect(output, endpoint):
         return verify_mart(output, endpoint, lake, metadata, spark)
@@ -46,8 +47,9 @@ def build(lake, directory, result, *, run_id):
         batches=batches,
         spark_seconds=spark["seconds"],
     )
-    if dag_run := os.environ.get("AIRFLOW_CTX_DAG_RUN_ID"):
-        report["airflow_run"] = dag_run
+    if "AIRFLOW_CTX_DAG_RUN_ID" in os.environ:
+        report["airflow_run"] = os.environ["AIRFLOW_CTX_DAG_RUN_ID"]
+    progress(directory, "publish", tests=report["tests"])
     (directory / "mart.json").write_text(json.dumps(report, indent=2) + "\n")
     (directory / "metadata.json").write_text(json.dumps(metadata))
     return report
@@ -66,10 +68,8 @@ def verify_mart(output, endpoint, lake, metadata, spark):
     query_id, rows = query(endpoint, f"SELECT * FROM {MART} ORDER BY day_id")
     fields = ("day", "active", "added", "removed")
     daily = [dict(zip(fields, row, strict=True)) for row in rows]
-    if (
-        daily != json.loads(ORACLE.read_text())
-        or sum(d["active"] for d in daily) != spark["silver"]
-    ):
+    total = sum(d["active"] for d in daily)
+    if daily != json.loads(ORACLE.read_text()) or total != spark["silver"]:
         raise ValueError("Trino and SQLite daily balances disagree")
     return dict(query_id=query_id, tests=passed, daily=daily, rollback=rollback(sql, rows))
 

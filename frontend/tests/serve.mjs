@@ -3,6 +3,9 @@ import { readFile } from "node:fs/promises";
 import { resolve, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
+const live = process.argv.includes("--live")
+  ? await import("../airflow.mjs")
+  : null;
 const root = fileURLToPath(new URL("../out/", import.meta.url));
 const types = {
   ".html": "text/html",
@@ -16,11 +19,22 @@ const types = {
 };
 createServer(async (request, response) => {
   try {
+    const url = new URL(request.url, "http://127.0.0.1");
+    const match = /^\/control\/(rpki|router)$/.exec(url.pathname);
+    if (match && live) return await live.control(request, response, match[1]);
+    if (match && request.method === "GET") {
+      response
+        .writeHead(200, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        })
+        .end("null");
+      return;
+    }
     if (!["GET", "HEAD"].includes(request.method)) {
       response.writeHead(405, { Allow: "GET, HEAD" }).end();
       return;
     }
-    const url = new URL(request.url, "http://127.0.0.1");
     if (
       ["/demo-run.json", "/rpki-run.json", "/metrics"].includes(url.pathname)
     ) {

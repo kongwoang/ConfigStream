@@ -88,9 +88,12 @@ make rpki-data
 (cd frontend && npm ci)
 ```
 
-1. Start `make demo-live`, `make monitor` and `make airflow-ui` in separate terminals.
-2. In [Airflow](http://127.0.0.1:18080/), enable `rpki_history` and select **Trigger DAG**. Set `limit=1000`. Enable `lose_executor` to test recovery during a Bronze write.
-3. Watch the queue in [Grafana](http://127.0.0.1:13001/d/configstream). Run `make rpki-layers` while Trino is running, then `make rpki-show` after the DAG succeeds.
+1. Start `make demo-live` and `make airflow-ui` in separate terminals. In [Airflow](http://127.0.0.1:18080/), enable `rpki_history` and `configstream`.
+2. In [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki), choose 1,000 offsets per batch. Check **Replace executor** to test recovery. Select **Run pipeline** once.
+3. Follow the Kafka backlog and Spark counts. Select **Airflow** for the task graph or **Run details** for the XCom ID. **Open RPKI States** shows the verified daily balances.
+4. In [Router recovery](http://127.0.0.1:13000/operations/?flow=router), choose a delivery count and select **Run pipeline**. After the driver restarts, use **Open live history** to inspect the two versions and one change.
+
+The local dashboard submits one DAG at a time. Spark temporarily pauses search on the demo node. **Replay flow** only walks through saved results. For [Grafana](http://127.0.0.1:13001/d/configstream) start `make monitor`. Use `make rpki-layers` during Trino and `make rpki-show` after success to cross-check MinIO.
 
 <details>
 <summary>Development and test commands</summary>

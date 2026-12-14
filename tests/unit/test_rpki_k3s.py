@@ -120,8 +120,8 @@ def test_replay_reconciles_the_seed_before_publication(monkeypatch, tmp_path):
     def submit(run_id, directory, mode, stage, **kwargs):
         calls.append((mode, stage))
         if mode == "seed":
-            return {"messages": 4, "rows": 3}
-        return {"offsets": offsets, "silver": 3}
+            return {"messages": 4, "rows": 3, "retries": 0}
+        return {"offsets": offsets, "silver": 3, "gold": 2}
 
     progress = []
     monkeypatch.setattr(demo, "submit", submit)
@@ -133,3 +133,32 @@ def test_replay_reconciles_the_seed_before_publication(monkeypatch, tmp_path):
     with pytest.raises(ValueError, match="lost records"):
         demo.replay("abc123def0", tmp_path, drill=False)
     assert progress[-2:] == [4, None]
+
+
+def test_airflow_progress_uses_current_run_and_actual_driver_counts(monkeypatch, tmp_path):
+    import json
+
+    directory = tmp_path / "demo-0123456789"
+    directory.mkdir()
+    output = tmp_path / "rpki-live.json"
+    monkeypatch.setenv("AIRFLOW_CTX_DAG_RUN_ID", "first")
+    demo.progress(directory, "bronze", messages=5085, read=0)
+    driver = dict(metadata=dict(name="driver"), status=dict(phase="Running"))
+    monkeypatch.setattr(demo, "get", lambda *args: {"items": [driver]})
+    monkeypatch.setattr(demo, "backlog", lambda folder, n: None)
+    log = "RPKI_READ 1000\nRPKI_READ 2000\n"
+    monkeypatch.setattr(demo, "kubectl", lambda *args, **kwargs: log)
+    demo.observe(directory, "0123456789", 5085, False)
+    assert json.loads(output.read_text())["read"] == 2000
+    log += "RPKI_READ 5085\n"
+    demo.observe(directory, "0123456789", 5085, False)
+    assert json.loads(output.read_text())["stage"] == "silver"
+    log += "RPKI_SILVER 5062923\n"
+    demo.observe(directory, "0123456789", 5085, False)
+    saved = json.loads(output.read_text())
+    assert saved["stage"] == "gold" and saved["silver"] == 5062923
+    assert saved["messages"] == saved["read"] == 5085
+    monkeypatch.setenv("AIRFLOW_CTX_DAG_RUN_ID", "second")
+    demo.progress(directory, "source")
+    new = json.loads(output.read_text())
+    assert new["airflow_run"] == "second" and "silver" not in new and "read" not in new

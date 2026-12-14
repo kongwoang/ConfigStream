@@ -10,6 +10,7 @@ from pathlib import Path
 from time import time
 from uuid import uuid4
 
+from infra.airflow.progress import progress
 from infra.k8s.scripts.cluster import (
     PROCESSING,
     RUNS,
@@ -32,8 +33,12 @@ def cluster(limit, load=False, *, scale=None):
     run_id = uuid4().hex[:10]
     drill = not load and os.getenv("RPKI_LOSE_EXECUTOR") == "true"
     with monitor(run_id) as directory:
+        if not load:
+            progress(directory, "source")
         with minio(run_id) as lake:
             stage(lake)
+        if not load:
+            progress(directory, "kafka", archives=14)
         with serving_capacity(True):
             source = prepare(run_id, rpki_limit=limit, lose_executor=drill, load=load)
             result = (
@@ -41,19 +46,16 @@ def cluster(limit, load=False, *, scale=None):
             )
         validate_live_campaign(directory)
         result.update(source=source, limit=limit)
-        file = directory / ("load.json" if load else "rpki.json")
-        file.write_text(json.dumps(result, indent=2))
-    if load:
-        return
-    seed, spark = result["seed"], result["spark"]
-    print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
-    print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
-    print(run_id)  # BashOperator returns the last line through XCom.
+        name = "load.json" if load else "rpki.json"
+        (directory / name).write_text(json.dumps(result, indent=2))
+    if not load:
+        print(run_id)  # BashOperator returns the last line through XCom.
 
 
 def replay(run_id, directory, drill):
     """Task 1. Seed Kafka, write all three layers, then reconcile the replay."""
     seed = submit(run_id, directory, "seed", "kafka")
+    progress(directory, "bronze", messages=seed["messages"], read=0)
     backlog(directory, seed["messages"])
     try:
         spark = submit(
@@ -71,11 +73,8 @@ def replay(run_id, directory, drill):
     backlog(directory, 0)
     result = dict(seed=seed, spark=spark)
     if drill:
-        lost = json.loads((directory / "lost-executor.json").read_text())
-        replacements = [p for p in spark["executors"] if p != lost["pod"]]
-        if len(replacements) != 1:
-            raise RuntimeError("Expected one replacement executor")
-        result["recovery"] = dict(lost=lost, replacement=replacements[0])
+        result["recovery"] = executor_recovery(directory, spark)
+    report_spark(directory, result)
     return result
 
 
@@ -85,6 +84,7 @@ def mart(run_id):
     if not re.fullmatch("[a-f0-9]{10}", run_id):
         raise ValueError("Invalid run ID")
     directory = RUNS / f"demo-{run_id}"
+    progress(directory, "iceberg")
     result = json.loads((directory / "rpki.json").read_text())
     with minio(run_id) as lake:
         verified = build(lake, directory, result, run_id=run_id)
@@ -169,7 +169,39 @@ def observe(directory, run_id, total, drill):
         interrupt_executor(run_id, directory)
     read = re.findall(r"^RPKI_READ (\d+)$", log, re.MULTILINE)
     if read:
-        backlog(directory, total - int(read[-1]))
+        done = int(read[-1])
+        backlog(directory, total - done)
+        silver = re.findall(r"^RPKI_SILVER (\d+)$", log, re.MULTILINE)
+        stage = "gold" if silver else "silver" if done == total else "bronze"
+        progress(
+            directory,
+            stage,
+            read=done,
+            silver=int(silver[-1]) if silver else None,
+            interrupted=(directory / "lost-executor.json").exists(),
+        )
+
+
+def executor_recovery(directory, spark):
+    lost = json.loads((directory / "lost-executor.json").read_text())
+    replacements = [p for p in spark["executors"] if p != lost["pod"]]
+    if len(replacements) != 1:
+        raise RuntimeError("Expected one replacement executor")
+    return dict(lost=lost, replacement=replacements[0])
+
+
+def report_spark(directory, result):
+    seed, spark = result["seed"], result["spark"]
+    print(f"Bronze: {spark['offsets']:,} Kafka offsets, including {seed['retries']} retries")
+    print(f"Silver: {spark['silver']:,} daily rows | Gold: {spark['gold']:,} permissions")
+    progress(
+        directory,
+        "restoring",
+        read=spark["offsets"],
+        silver=spark["silver"],
+        gold=spark["gold"],
+        replacement=result.get("recovery", {}).get("replacement"),
+    )
 
 
 if __name__ == "__main__":

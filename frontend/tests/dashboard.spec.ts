@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 test.beforeEach(async ({ page }) => {
+  await page.route("**/control/*", (route) =>
+    route.fulfill({ body: "null", contentType: "application/json" }),
+  );
   await page.route("**/api/v1/**", async (route) => {
     const url = new URL(route.request().url());
     let items: Record<string, unknown>[] = [];
@@ -47,6 +50,11 @@ test("static routes support bodyless HEAD and reject writes", async ({
   expect(head.headers()["content-type"]).toContain("text/html");
   const write = await request.post("/");
   expect(write.status()).toBe(405);
+  const rejected = await request.post("/control/rpki", {
+    headers: { Origin: "https://example.org", "X-ConfigStream": "run" },
+    data: {},
+  });
+  expect([403, 405]).toContain(rejected.status());
 });
 for (const [path, title] of routes) {
   test(`${title} navigation, evidence and accessibility`, async ({ page }) => {
@@ -613,4 +621,120 @@ test("presentation keeps both complete flows on one laptop screen", async ({
       await expect(flow).toBeInViewport({ ratio: 1 });
     }
   }
+});
+
+test("live RPKI follows the submitted DAG and only opens its verified export", async ({
+  page,
+}) => {
+  const data = await (
+    await page.request.get("/research/rpki-mart.json")
+  ).json();
+  await page.route("**/rpki-run.json", (route) =>
+    route.fulfill({ json: data }),
+  );
+  const id = "dashboard-rpki";
+  let state = "";
+  let submitted;
+  await page.route("**/control/rpki", (route) => {
+    if (route.request().method() === "POST") {
+      submitted = route.request().postDataJSON();
+      state = "queued";
+    }
+    return route.fulfill({
+      json: {
+        dag: "rpki_history",
+        run: state ? { id, state } : null,
+        progress:
+          state && state !== "queued"
+            ? {
+                stage: "bronze",
+                run_id: "1234567890",
+                archives: 14,
+                messages: 5085,
+                read: 1000,
+                interrupted: true,
+              }
+            : undefined,
+      },
+    });
+  });
+  await page.goto("/operations/?flow=rpki");
+  await page.getByLabel("Offsets per batch").selectOption("500");
+  await page.getByLabel("Replace executor").check();
+  const start = page.getByRole("button", { name: "Run pipeline" });
+  const result = page.getByRole("link", { name: "Open RPKI States" });
+  await start.click();
+  await expect(page.getByText("Queued", { exact: true })).toBeVisible();
+  expect(submitted).toEqual({ limit: 500, lose_executor: true });
+  await expect(start).toHaveCount(0);
+  await expect(result).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Replay flow" })).toHaveCount(
+    0,
+  );
+  state = "running";
+  await expect(page.getByText(/Kafka backlog.*4,085/)).toBeVisible();
+  await expect(
+    page.getByRole("progressbar", { name: "Kafka offsets written to Bronze" }),
+  ).toHaveAttribute("value", "1000");
+  await expect(page.locator('li[data-phase="active"]')).toContainText("Bronze");
+  await expect(page.getByText("Executor interrupted")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Airflow ↗" })).toHaveAttribute(
+    "href",
+    /dag_run_id=dashboard-rpki/,
+  );
+  state = "failed";
+  await expect(page.locator('li[data-phase="failed"]')).toContainText("Bronze");
+  await expect(result).toHaveCount(0);
+  await expect(start).toBeEnabled();
+  state = "success";
+  await expect(page.getByText(/Waiting for verified export/)).toBeVisible();
+  await expect(result).toHaveCount(0);
+  data.airflow_run = id;
+  data.run_id = "1234567890";
+  await expect(result).toHaveAttribute("href", "/rpki/");
+  await expect(page.getByText("14 days verified")).toBeVisible();
+  await expect(page.getByText("Net -197")).toBeVisible();
+});
+
+test("router waits for the cluster and ignores a previous run's history", async ({
+  page,
+}) => {
+  const run = await (await page.request.get("/research/lakehouse.json")).json();
+  await page.route("**/demo-run.json", (route) => route.fulfill({ json: run }));
+  const id = "dashboard-router";
+  let blocked: string | null = "rpki_history is active";
+  let state = "";
+  let submitted;
+  await page.route("**/control/router", (route) => {
+    if (route.request().method() === "POST") {
+      submitted = route.request().postDataJSON();
+      state = "running";
+    }
+    return route.fulfill({
+      json: { dag: "configstream", blocked, run: state ? { state, id } : null },
+    });
+  });
+  await page.goto("/operations/?flow=router");
+  const start = page.getByRole("button", { name: "Run pipeline" });
+  const result = page.getByRole("link", { name: "Open live history" });
+  await expect(start).toBeDisabled();
+  blocked = null;
+  await page.getByLabel("Router deliveries").selectOption("500");
+  await start.click();
+  await expect(page.getByText(/Preparing the K3s run/)).toBeVisible();
+  expect(submitted).toEqual({ copies: 500 });
+  await expect(result).toHaveCount(0);
+  run.airflow_run = id;
+  state = "success";
+  await expect(result).toHaveAttribute(
+    "href",
+    "/history/?asset=" + run.published_asset,
+  );
+  await expect(page.getByText("v2 · timeout=20")).toBeVisible();
+  await page.getByRole("link", { name: "Use report run" }).click();
+  await expect(
+    page.getByRole("link", { name: "Use latest run" }),
+  ).toBeVisible();
+  await expect(start).toHaveCount(0);
+  await expect(result).toHaveCount(0);
 });

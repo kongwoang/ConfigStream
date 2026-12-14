@@ -8,7 +8,7 @@
 
 ## Hai luồng trong báo cáo
 
-Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy.
+Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy. Với `make demo-live`, **Run pipeline** gửi một DAG thật tới scheduler. Giao diện đọc trạng thái Airflow khoảng 1,2 giây một lần. Chọn một khối để xem chi tiết, bấm **Follow flow** để theo bước đang chạy. Liên kết **Airflow** mở đúng lượt vừa gửi.
 
 Mở **Run details** để chỉ task Airflow, XCom và hàm của bước đang chọn. Trong **RPKI States**, bấm vào cột ngày để xem số quyền thay đổi. **Daily records** mở bảng đối chiếu. Menu **More analysis** chứa RIS, DNS và Experiments.
 
@@ -23,7 +23,7 @@ Mở **Run details** để chỉ task Airflow, XCom và hàm của bước đang
 
 ### Trình diễn trực tiếp trong khoảng 4 phút
 
-Trước giờ bảo vệ, chạy `make demo-live`, `make monitor` và `make airflow-ui` ở ba terminal. Đăng nhập trước, kiểm tra `curl -fsS http://127.0.0.1:13000/readyz` rồi chạy `make rpki-show` để xác nhận có sẵn một lượt dự phòng. Mở terminal thứ tư để theo dõi pod.
+Trước giờ bảo vệ, chạy `make demo-live`, `make monitor` và `make airflow-ui` ở ba terminal. Đăng nhập [Airflow](http://127.0.0.1:18080/), bật hai DAG `rpki_history` và `configstream`, kiểm tra `curl -fsS http://127.0.0.1:13000/readyz` rồi chạy `make rpki-show` để xác nhận có sẵn một lượt dự phòng. Mở terminal thứ tư để theo dõi pod.
 
 ```sh
 KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n cs-processing --field-selector='status.phase!=Succeeded,status.phase!=Failed' -w
@@ -31,10 +31,10 @@ KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n c
 
 | Mốc gần đúng | Thao tác và điều cần chỉ ra |
 | --- | --- |
-| 0–30 giây | Trong [Airflow](http://127.0.0.1:18080/), bật `rpki_history`. Chọn **Trigger DAG**, đặt `limit=1000` và bật `lose_executor`. Chỉ bấm một lần. DAG chạy theo yêu cầu. |
-| 30–90 giây | Mở [Grafana](http://127.0.0.1:13001/d/configstream/configstream?from=now-5m&to=now&refresh=5s) ở biểu đồ RPKI. Đối chiếu hàng đợi với terminal. Pod `exec-1` biến mất, `exec-2` nhận lại tác vụ ở lô Bronze thứ hai, driver giữ nguyên. Runner tự xoá đúng pod, không cần thao tác thêm. |
-| 90–150 giây | Đợi ô Spark chuyển xanh. Khi `rpki-trino-…` xuất hiện, mở XCom của `kafka_spark_k3s` và chạy `make rpki-layers` ở terminal khác. Đọc đúng mã XCom, prefix MinIO và số dòng ba tầng. Mart lúc này vẫn là bản cũ. |
-| 150–240 giây | Trong log task SQL tìm `Trino on K3s` và `Verified 14 RPKI`. Khi DAG thành công, dùng `make rpki-show`, tải lại [dashboard](http://127.0.0.1:13000/rpki/) và so mã truy vấn. Chọn ngày 14. |
+| 0–30 giây | Mở [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki), chọn **1000 offsets / batch**, bật **Replace executor** và bấm **Run pipeline** một lần. Tránh bấm thêm Trigger DAG bên Airflow. |
+| 30–90 giây | Mở [Grafana](http://127.0.0.1:13001/d/configstream/configstream?from=now-5m&to=now&refresh=5s) ở biểu đồ RPKI. Đối chiếu hàng đợi với **Kafka backlog** và số offset ở Bronze trên sơ đồ. Pod `exec-1` biến mất, `exec-2` nhận lại tác vụ ở lô Bronze thứ hai, driver giữ nguyên. Runner tự xoá đúng pod, không cần thao tác thêm. |
+| 90–150 giây | Đợi Gold có số quyền. Mở **Run details** để đọc mã lần chạy. Khi `rpki-trino-…` xuất hiện, mở XCom của `kafka_spark_k3s` và chạy `make rpki-layers` ở terminal khác. Đọc đúng mã XCom, prefix MinIO và số dòng ba tầng. Mart lúc này vẫn là bản cũ. |
+| 150–240 giây | Trong log task SQL tìm `Trino on K3s` và `Verified 14 RPKI`. Khi DAG thành công, bấm **Open RPKI States** và so mã truy vấn với `make rpki-show`. Chọn ngày 14. |
 | Sau demo | Mở bốn phần code bên dưới. Nếu còn thời gian và cụm rảnh, chạy `make rpki-restart-kafka` rồi `make rpki-show`. Giữ lại PVC. |
 
 **Khi có lỗi.** History có thể tạm mất kết nối trong lúc Spark dùng RAM của Elasticsearch. Đợi API sẵn sàng rồi kiểm tra Airflow. Nếu DAG đỏ, xem log của task đầu tiên bị lỗi. Dừng phần live và chuyển sang video hoặc lượt thành công bên dưới. Không lấy hàng đợi bằng 0 làm bằng chứng SQL đã thành công.
@@ -87,7 +87,7 @@ Nếu cần chạy riêng ngoài scheduler, `make rpki-demo RPKI_LIMIT=1000` g�
 
 ### Thử lỗi trên cụm và chỉ vào log
 
-**Trong lúc chạy RPKI**, bật `lose_executor` trong Trigger DAG và đặt `limit=1000`. [Runner](../infra/k8s/scripts/rpki_demo.py) chỉ xóa executor của lượt mới khi thấy `RPKI_BRONZE_ATTEMPT 0` ở lô thứ hai. [fault_window](../src/spark/rpki_job.py) tạo khoảng chờ tối đa 15 giây ở lần thực thi đầu tiên. Không cần xóa thêm pod bằng tay.
+**Trong lúc chạy RPKI**, tuỳ chọn **Replace executor** gửi `lose_executor=true` cho Airflow. Chọn `limit=1000` trước khi chạy. [Runner](../infra/k8s/scripts/rpki_demo.py) chỉ xóa executor của lượt mới khi thấy `RPKI_BRONZE_ATTEMPT 0` ở lô thứ hai. [fault_window](../src/spark/rpki_job.py) tạo khoảng chờ tối đa 15 giây ở lần thực thi đầu tiên. Không cần xóa thêm pod bằng tay.
 
 | Quan sát | Bằng chứng của lượt `74bfee5a4c` |
 | --- | --- |
@@ -153,11 +153,11 @@ Trên máy đã chuẩn bị K3s, chạy `make lakehouse-setup` một lần sau 
 # Terminal 1
 make demo-live
 
-# Terminal 2, sau khi thấy Static dashboard ready
-make lakehouse-demo DEMO_COPIES=1000
+# Terminal 2
+make airflow-ui
 ```
 
-Mở [Router recovery](http://127.0.0.1:13000/operations/?flow=router). Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Report run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
+Bật DAG `configstream`. Mở [Router recovery](http://127.0.0.1:13000/operations/?flow=router), chọn số lượt gửi và bấm **Run pipeline**. Chọn 300 để chạy thử hoặc 3.000 để dùng cùng tải với báo cáo. Sơ đồ cập nhật theo từng bước. Màu xanh dương chỉ bước đang chạy, xanh ngọc chỉ bước đã xong, cam đánh dấu lỗi driver có chủ đích. Màu đỏ báo lần chạy dừng ngoài dự kiến. Chọn một khối để xem dữ liệu và bằng chứng. **Replay flow** trình diễn lại kết quả theo từng bước, có thể tạm dừng để giải thích. Khi không có tệp kết quả tại máy, giao diện ghi rõ **Report run** và dùng [bản ghi 3.000 bản tin](../frontend/public/research/lakehouse.json).
 
 | Bước trong [DAG Airflow](../infra/airflow/dags/configstream.py) | Khi demo, mở phần này |
 | --- | --- |
@@ -177,7 +177,7 @@ Mở [Router recovery](http://127.0.0.1:13000/operations/?flow=router). Sơ đ�
 
 **Quan sát.** Có thể chạy thêm `make monitor` trên macOS ARM64, mở [Grafana](http://127.0.0.1:13001/d/configstream) và [Prometheus](http://127.0.0.1:19090/). Cài lần đầu tải khoảng 415 MiB. Prometheus lấy mẫu `/metrics` mỗi giây. Grafana làm mới sau 5 giây. Khi một bước chưa kết thúc, metric của bước đó có thể chưa xuất hiện. Dừng bằng Ctrl+C.
 
-**Phạm vi của bài thử router.** Airflow chạy `dags test` cục bộ với năm task thật. XCom chỉ truyền mã lần chạy. K3s chạy Kafka, Spark, MinIO, Elasticsearch và API. PyIceberg, DuckDB, dbt, Trino và dashboard chạy trên máy chủ. Bảng Iceberg dùng catalog tạm, metadata và dữ liệu nằm trên MinIO. Thí nghiệm chỉ nạp tối đa 3.000 bản tin tổng hợp vào bộ nhớ cho bước phân tích. Thời gian DuckDB đo trên Arrow đã nạp, Trino đọc S3, Spark đọc Parquet trên cụm. Không dùng các số này để xếp hạng tốc độ.
+**Phạm vi của bài thử router.** Dashboard chạy năm task qua scheduler. Lệnh `make lakehouse-demo DEMO_COPIES=1000` dùng `airflow dags test` để chạy riêng cùng DAG khi scheduler tắt. XCom chỉ truyền mã lần chạy. K3s chạy Kafka, Spark, MinIO, Elasticsearch và API. PyIceberg, DuckDB, dbt, Trino và dashboard chạy trên máy chủ. Bảng Iceberg dùng catalog tạm, metadata và dữ liệu nằm trên MinIO. Thí nghiệm chỉ nạp tối đa 3.000 bản tin tổng hợp vào bộ nhớ cho bước phân tích. Thời gian DuckDB đo trên Arrow đã nạp, Trino đọc S3, Spark đọc Parquet trên cụm. Không dùng các số này để xếp hạng tốc độ.
 
 ## 1. Chạy riêng phần phục hồi trên K3s
 

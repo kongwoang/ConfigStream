@@ -30,13 +30,15 @@ export type Station = {
 type FlowProps = {
   title: string;
   meta: string;
-  timestamp: string;
+  timestamp?: string;
   nodes: Station[];
   action?: { href: string; label: string };
   xcom?: string;
   children?: ReactNode;
   preview?: { href: string; label: string };
   complete: boolean;
+  queued?: boolean;
+  offline?: boolean;
   stopped?: boolean;
   step?: number;
   fault?: number;
@@ -52,6 +54,8 @@ export function PipelineFlow({
   children,
   preview,
   complete,
+  queued,
+  offline,
   stopped = false,
   step = 0,
   fault,
@@ -63,7 +67,10 @@ export function PipelineFlow({
   const current = cursor ?? (complete ? last + 1 : Math.min(last, step));
   const focus = Math.min(last, picked ?? current);
   const info = nodes[focus];
-  const active = current <= last && !stopped && (cursor === null || playing);
+  const active =
+    current <= last &&
+    !stopped &&
+    (cursor === null ? !queued && !offline : playing);
   useEffect(() => {
     if (!playing || cursor === null) return;
     const timer = setTimeout(() => {
@@ -81,6 +88,7 @@ export function PipelineFlow({
   }
   const phases = nodes.map((_, i) => {
     if (i === current && stopped) return "failed";
+    if (queued) return "waiting";
     if (i === fault && (i < current || cursor === i)) return "fault";
     if (i < current) return "done";
     return i === current ? "active" : "waiting";
@@ -144,7 +152,10 @@ export function PipelineFlow({
                 Exit
               </Button>
             )}
-            <Button onClick={play}>
+            <Button
+              variant={cursor === null ? "outline" : "default"}
+              onClick={play}
+            >
               {playing ? <Pause size={15} /> : <Play size={15} />}
               {playing ? "Pause" : cursor === null ? "Replay flow" : "Resume"}
             </Button>
@@ -249,8 +260,12 @@ export function PipelineFlow({
           </summary>
           <div className="mt-3 space-y-2 font-mono wrap-anywhere">
             <p>
-              {new Date(timestamp).toISOString().slice(0, 19).replace("T", " ")}{" "}
-              UTC {xcom && <span> · XCom · {xcom}</span>}
+              {timestamp &&
+                new Date(timestamp)
+                  .toISOString()
+                  .slice(0, 19)
+                  .replace("T", " ") + " UTC"}{" "}
+              {xcom && <span> · XCom · {xcom}</span>}
             </p>
             <p>{[...new Set(nodes.map((node) => node.task))].join(" → ")}</p>
             <p className="text-primary">

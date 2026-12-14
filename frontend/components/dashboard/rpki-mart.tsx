@@ -70,7 +70,7 @@ function matches(data: z.infer<typeof mart>, days: Days) {
 
 export type Mart = z.infer<typeof mart>;
 
-export function useMart(days: Days, report: boolean) {
+export function useMart(days: Days, report: boolean, state?: string) {
   const [source, setSource] = useState<unknown>(null);
   useEffect(() => {
     if (report) return;
@@ -87,12 +87,12 @@ export function useMart(days: Days, report: boolean) {
       }
     }
     void refresh();
-    const timer = setInterval(refresh, 10000);
+    const timer = setInterval(refresh, state ? 2000 : 10000);
     return () => {
       clearInterval(timer);
       controller.abort();
     };
-  }, [report]);
+  }, [report, state]);
   const parsed = mart.safeParse(source ?? recorded);
   return {
     data: parsed.success && matches(parsed.data, days) ? parsed.data : null,
