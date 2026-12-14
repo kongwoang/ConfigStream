@@ -1,0 +1,72 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  generateName: rpki-trino-
+  namespace: cs-processing
+  labels:
+    app: rpki-trino
+spec:
+  automountServiceAccountToken: false
+  restartPolicy: Never
+  activeDeadlineSeconds: 300
+  terminationGracePeriodSeconds: 10
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    seccompProfile: {type: RuntimeDefault}
+  containers:
+    - name: trino
+      image: docker.io/trinodb/trino:483@sha256:db58cc93e593a2706553745f276bb119c9810e69918be56ecde088ba7ccb0534
+      imagePullPolicy: IfNotPresent
+      envFrom:
+        - secretRef: {name: minio-credentials}
+      securityContext:
+        allowPrivilegeEscalation: false
+        capabilities: {drop: ["ALL"]}
+      resources:
+        requests: {cpu: 500m, memory: 900Mi}
+        limits: {cpu: "2", memory: 1536Mi}
+      readinessProbe:
+        exec:
+          command:
+            - /bin/sh
+            - -ec
+            - curl -fsS http://127.0.0.1:8080/v1/info | grep -q '"starting":false'
+        initialDelaySeconds: 4
+        periodSeconds: 2
+        timeoutSeconds: 2
+      command: ["/bin/sh", "-ec"]
+      args:
+        - |
+          cd /tmp
+          mkdir -p etc/catalog plugin lake
+          ln -s /usr/lib/trino/plugin/iceberg plugin/iceberg
+          cat > etc/config.properties <<'CONFIG'
+          coordinator=true
+          node-scheduler.include-coordinator=true
+          node.environment=demo
+          node.bind-ip=127.0.0.1
+          node.internal-address=127.0.0.1
+          http-server.http.port=8080
+          discovery.uri=http://127.0.0.1:8080
+          query.max-memory=256MB
+          query.max-memory-per-node=256MB
+          memory.heap-headroom-per-node=192MB
+          CONFIG
+          cat > etc/catalog/iceberg.properties <<'CATALOG'
+          connector.name=iceberg
+          iceberg.catalog.type=testing_file_metastore
+          hive.metastore.catalog.dir=local:///metastore
+          fs.local.enabled=true
+          local.location=/tmp/lake
+          iceberg.register-table-procedure.enabled=true
+          fs.s3.enabled=true
+          s3.path-style-access=true
+          s3.endpoint=http://minio.cs-infra.svc.cluster.local:9000
+          s3.region=us-east-1
+          s3.aws-access-key=${ENV:MINIO_ROOT_USER}
+          s3.aws-secret-key=${ENV:MINIO_ROOT_PASSWORD}
+          CATALOG
+          exec java -Xmx768m -XX:ActiveProcessorCount=2 --add-modules=jdk.incubator.vector \
+            --enable-native-access=ALL-UNNAMED -Dconfig=etc/config.properties \
+            -cp '/usr/lib/trino/lib/*' io.trino.server.TrinoServer

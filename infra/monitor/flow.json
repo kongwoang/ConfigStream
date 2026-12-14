@@ -22,7 +22,7 @@
                 {"refId":"E","expr":"configstream_failed","instant":true,"legendFormat":"Failed"}]},
     {"title":"RPKI · unprocessed Kafka messages (sampled during replay)","id":4,"type":"timeseries","gridPos":{"x":0,"y":15,"w":14,"h":8},
      "datasource":{"type":"prometheus","uid":"cs-prom"},
-     "targets":[{"refId":"A","expr":"configstream_rpki_pending","legendFormat":"Pending chunks"}]},
+     "targets":[{"refId":"A","interval":"1s","expr":"configstream_rpki_pending","legendFormat":"Pending chunks"}]},
     {"title":"RPKI · last verified mart","id":5,"type":"stat","gridPos":{"x":14,"y":15,"w":10,"h":8},
      "datasource":{"type":"prometheus","uid":"cs-prom"},
      "fieldConfig":{"defaults":{"color":{"mode":"fixed","fixedColor":"light-blue"}},"overrides":[]},

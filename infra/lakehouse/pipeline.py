@@ -29,7 +29,7 @@ def tunnel(namespace, service, port):
         "-n",
         namespace,
         "port-forward",
-        f"svc/{service}",
+        service if service.startswith("pod/") else f"svc/{service}",
         f":{port}",
         "--address",
         "127.0.0.1",

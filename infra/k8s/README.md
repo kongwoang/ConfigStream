@@ -2,13 +2,17 @@
 
 [Hướng dẫn chạy](../../docs/milestone-demo.md) · [Kết quả phục hồi](../../workloads/results/milestone/) · [Quy trình dựng cụm](https://github.com/kongwoang/ConfigStream/blob/dev/docs/kubernetes-deployment.md) · [Triển khai dashboard](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase20v-kubernetes-deployment.md)
 
-Cụm dùng VM Lima ARM64 `configstream-k8s`, 3 CPU, 6 GiB RAM. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Để dựng lại môi trường từ đầu, xem quy trình của nhánh `dev` và dùng đúng phiên bản image đã ghi nhận.
+Cụm dùng VM Lima ARM64 `configstream-k8s`, 3 CPU, 6 GiB RAM và đĩa 64 GiB. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Để dựng lại môi trường từ đầu, xem quy trình của nhánh `dev` và dùng đúng phiên bản image đã ghi nhận.
 
 | Namespace | Thành phần |
 | --- | --- |
 | `cs-infra` | [Kafka qua Strimzi](overlays/local/kafka.yaml) và [MinIO](base/minio.yaml) |
-| `cs-processing` | [Quyền của Spark và PVC](base/processing.yaml), [cấu hình stream](overlays/closure/configuration.yaml) |
+| `cs-processing` | [Quyền của Spark và PVC](base/processing.yaml), [cấu hình stream](overlays/closure/configuration.yaml) và [pod Trino tạm](../trino/pod.yaml) |
 | `cs-app` | [Elasticsearch và FastAPI](overlays/demo/), [dashboard](overlays/frontend/) |
+
+Với RPKI, [Airflow trên host](../airflow/dags/rpki.py) chạy hai tác vụ. Tác vụ đầu nạp Kafka rồi submit Spark. Khi driver thành công và API sẵn sàng, tác vụ sau tạo một pod Trino với heap 768 MiB. Cần tải được image đã ghim trong manifest hoặc nạp sẵn image. Chừa dung lượng cho image mới ngoài ngưỡng trống 20 GiB của K3s. [Thử lỗi và đo tải](../../docs/milestone-demo.md#thử-lỗi-trên-cụm-và-chỉ-vào-log).
+
+Bài thử router dùng các chế độ bên dưới.
 
 1. [demo_cluster.py](scripts/demo_cluster.py) đóng gói các module được Git theo dõi dưới `src/` vào `source.zip`. Tên trong ZIP bắt đầu bằng tên package để executor import được. ConfigMap gắn mã này vào image đã chuẩn bị.
 2. [submit.py](scripts/submit.py) chạy [application.py](application.py) lần lượt ở các chế độ `seed`, `fail-stream`, `stream`, `batch`.

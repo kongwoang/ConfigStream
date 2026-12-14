@@ -1,0 +1,282 @@
+{
+  "scope": "One 3 vCPU, 6 GiB K3s node. Spark and Trino run successively. Host Airflow, PyIceberg, dbt client and gateway.",
+  "run": "74bfee5a4c",
+  "airflow": {
+    "id": "k3s-executor-20261214c",
+    "start_utc": "2026-12-14 13:54:29.181037",
+    "finish_utc": "2026-12-14 13:58:07.506986",
+    "state": "success",
+    "duration_s": 218.326,
+    "tasks": [
+      {
+        "task": "kafka_spark_k3s",
+        "state": "success",
+        "attempt": 1,
+        "seconds": 120.701
+      },
+      {
+        "task": "iceberg_trino_dbt",
+        "state": "success",
+        "attempt": 1,
+        "seconds": 92.059
+      }
+    ]
+  },
+  "limit": 1000,
+  "source": {
+    "source.zip": "7047d5ffac2ac24ffe1d81f5e1d956cebdf6fd1524f61fa92fb03e4b4aa77443",
+    "application.py": "50cc7a72a9741294f53d4ba6db7b59855425cb2fbaf998bc3e633cb241eb3401",
+    "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+  },
+  "seed": {
+    "messages": 5085,
+    "retries": 14,
+    "rows": 5062923,
+    "stage": "kafka",
+    "launcher": "Complete",
+    "seconds": 16.37
+  },
+  "spark": {
+    "batches": [
+      {
+        "messages": 1000,
+        "ms": 7864
+      },
+      {
+        "messages": 1000,
+        "ms": 11901
+      },
+      {
+        "messages": 1000,
+        "ms": 809
+      },
+      {
+        "messages": 1000,
+        "ms": 661
+      },
+      {
+        "messages": 1000,
+        "ms": 1238
+      },
+      {
+        "messages": 85,
+        "ms": 745
+      }
+    ],
+    "gold": 367204,
+    "master": "k8s://https://kubernetes.default.svc:443",
+    "offsets": 5085,
+    "silver": 5062923,
+    "stage": "rpki",
+    "launcher": "Complete",
+    "driver_phase": "Succeeded",
+    "driver": "cs-stream-74bfee5a4c-27d459a274d5b727-driver",
+    "executors": [
+      "configstreamstreaming-9a9f18a274d5d283-exec-2"
+    ],
+    "seconds": 66.4
+  },
+  "recovery": {
+    "lost": {
+      "pod": "configstreamstreaming-9a9f18a274d5d283-exec-1",
+      "uid": "7c42ab0d-1c78-4f77-807b-62e672ad90c8",
+      "time": 1797256520.315263
+    },
+    "replacement": "configstreamstreaming-9a9f18a274d5d283-exec-2",
+    "replacement_uid": "a3170842-2e91-44ab-9e66-7bb0e2f5cc5a",
+    "method": "Pause only attempt 0 of Bronze batch 1 for up to 15 s. Delete that running executor pod once. Check replacement and all offsets.",
+    "driver_log": [
+      "RPKI_READ 1000",
+      "26/12/14 13:55:20 ERROR TaskSchedulerImpl: Lost executor 1 on 10.42.0.134: The executor with id 1 was deleted by a user or the framework.",
+      "RPKI_READ 2000",
+      "RPKI_READ 3000",
+      "RPKI_READ 4000",
+      "RPKI_READ 5000",
+      "RPKI_READ 5085"
+    ],
+    "executor_log": [
+      "26/12/14 13:55:23 INFO Executor: Running task 0.1 in stage 1.0 (TID 2)",
+      "RPKI_BRONZE_ATTEMPT 1",
+      "26/12/14 13:55:28 INFO Executor: Finished task 0.1 in stage 1.0 (TID 2). 3720 bytes result sent to driver"
+    ]
+  },
+  "mart": {
+    "pod": "pod/rpki-trino-djtjq",
+    "image_id": "docker.io/trinodb/trino@sha256:db58cc93e593a2706553745f276bb119c9810e69918be56ecde088ba7ccb0534",
+    "query_id": "20261214_135720_00015_hgp88",
+    "tests": 5,
+    "rollback": [
+      14,
+      15,
+      14
+    ],
+    "daily": [
+      {
+        "day": 1,
+        "active": 360226,
+        "added": null,
+        "removed": null
+      },
+      {
+        "day": 2,
+        "active": 360506,
+        "added": 717,
+        "removed": 437
+      },
+      {
+        "day": 3,
+        "active": 361033,
+        "added": 825,
+        "removed": 298
+      },
+      {
+        "day": 4,
+        "active": 361241,
+        "added": 808,
+        "removed": 600
+      },
+      {
+        "day": 5,
+        "active": 361390,
+        "added": 599,
+        "removed": 450
+      },
+      {
+        "day": 6,
+        "active": 361411,
+        "added": 222,
+        "removed": 201
+      },
+      {
+        "day": 7,
+        "active": 361452,
+        "added": 335,
+        "removed": 294
+      },
+      {
+        "day": 8,
+        "active": 361619,
+        "added": 602,
+        "removed": 435
+      },
+      {
+        "day": 9,
+        "active": 361901,
+        "added": 743,
+        "removed": 461
+      },
+      {
+        "day": 10,
+        "active": 362258,
+        "added": 734,
+        "removed": 377
+      },
+      {
+        "day": 11,
+        "active": 362361,
+        "added": 560,
+        "removed": 457
+      },
+      {
+        "day": 12,
+        "active": 362524,
+        "added": 465,
+        "removed": 302
+      },
+      {
+        "day": 13,
+        "active": 362599,
+        "added": 230,
+        "removed": 155
+      },
+      {
+        "day": 14,
+        "active": 362402,
+        "added": 256,
+        "removed": 453
+      }
+    ],
+    "uid": "32957b36-f0c5-467b-bbed-c3a7438dff45",
+    "trino_log": "Query 20261214_135720_00015_hgp88 :: FINISHED :: elapsed 3052ms :: planning 9ms :: waiting 11ms :: scheduling 33ms :: running 57ms :: finishing 2953ms :: begin 2026-12-14T13:57:21.118Z :: end 2026-12-14T13:57:24.17Z"
+  },
+  "verification": [
+    "Airflow  k3s-executor-20261214c   success",
+    "  kafka_spark_k3s  ->  XCom 74bfee5a4c  ->  iceberg_trino_dbt",
+    "MinIO   s3://cs-owned-k8s/closure-demo-74bfee5a4c/",
+    "  bronze/    6 Parquet files        5,085 Kafka deliveries",
+    "  silver/    2 Parquet files    5,062,923 daily observations",
+    "  gold/     12 Parquet files      367,204 distinct permissions",
+    "Silver  excluded 14 retries before expanding chunks into rows",
+    "K3s     pod/rpki-trino-djtjq   temporary SQL server",
+    "Trino   20261214_135720_00015_hgp88   14 days   5 dbt tests",
+    "Matches the current dashboard export   http://127.0.0.1:13000/rpki/"
+  ],
+  "prior_failures": [
+    {
+      "run": "09f904f181",
+      "airflow": {
+        "id": "k3s-executor-20261214a",
+        "start_utc": "2026-12-14 13:45:35.612755",
+        "finish_utc": "2026-12-14 13:49:52.926650",
+        "state": "failed",
+        "duration_s": 257.314,
+        "tasks": [
+          {
+            "task": "kafka_spark_k3s",
+            "state": "failed",
+            "attempt": 1,
+            "seconds": 253.015
+          },
+          {
+            "task": "iceberg_trino_dbt",
+            "state": "upstream_failed",
+            "attempt": 0,
+            "seconds": 0.0
+          }
+        ]
+      },
+      "driver_log": [
+        "RPKI_READ 5085",
+        "at py4j.GatewayServer.run(GatewayServer.java:685)",
+        "\"DestroyJavaVM\" #523 [28] prio=5 os_prio=0 cpu=934.87ms elapsed=117.59s"
+      ],
+      "action": "Manually stopped the stalled demo driver after collecting its JVM thread dump. No publication."
+    },
+    {
+      "run": "f630c90e82",
+      "airflow": {
+        "id": "k3s-executor-20261214b",
+        "start_utc": "2026-12-14 13:49:56.551121",
+        "finish_utc": "2026-12-14 13:54:20.544328",
+        "state": "failed",
+        "duration_s": 263.993,
+        "tasks": [
+          {
+            "task": "kafka_spark_k3s",
+            "state": "failed",
+            "attempt": 1,
+            "seconds": 260.955
+          },
+          {
+            "task": "iceberg_trino_dbt",
+            "state": "upstream_failed",
+            "attempt": 0,
+            "seconds": 0.0
+          }
+        ]
+      },
+      "driver_log": [
+        "RPKI_READ 5085",
+        "at py4j.GatewayServer.run(GatewayServer.java:685)",
+        "\"DestroyJavaVM\" #514 [29] prio=5 os_prio=0 cpu=656.65ms elapsed=127.40s"
+      ],
+      "action": "Manually stopped the stalled demo driver after collecting its JVM thread dump. No publication."
+    }
+  ],
+  "disk": {
+    "event": "The node was low on resource: ephemeral-storage. Threshold quantity: 20Gi, available: 21387340Ki.",
+    "before_gib": 48,
+    "after_gib": 64,
+    "preserved_pvcs": true
+  }
+}

@@ -3,7 +3,6 @@
 import json
 import os
 import re
-import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -11,7 +10,8 @@ import pyarrow as pa
 
 from infra.lakehouse.quality import dbt_build, register
 from infra.lakehouse.tables import create_catalog
-from infra.trino.check import query, run
+from infra.trino.check import query
+from infra.trino.cluster import run
 from lake.client import s3_client
 
 ORACLE = Path("workloads/results/milestone/rpki-oracle.json")
@@ -84,8 +84,7 @@ def build(lake, directory, result):
             raise ValueError("Trino and SQLite daily balances disagree")
         return dict(query_id=query_id, tests=passed, daily=daily, rollback=rollback(sql, rows))
 
-    with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
-        report = run(directory, Path(tmp), lake=lake, validate=inspect)
+    report = run(directory, inspect)
     pending = seed["messages"]
     for batch in spark["batches"]:
         pending -= batch["messages"]

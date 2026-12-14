@@ -24,7 +24,7 @@ grep ' kubeconform-linux-amd64.tar.gz$' kubeconform-checksums | sha256sum -c -
 tar -xzf kubeconform-linux-amd64.tar.gz kubeconform
 ./kustomize build "$root/infra/k8s/base" > base.yaml
 ./kustomize build "$root/infra/k8s/overlays/local" > local.yaml
-./kubeconform -strict -summary -kubernetes-version 1.35.0 base.yaml
+./kubeconform -strict -summary -kubernetes-version 1.35.0 base.yaml "$root/infra/trino/pod.yaml"
 ./kustomize build "$root/infra/k8s/overlays/frontend" > frontend.yaml
 ./kubeconform -strict -summary -kubernetes-version 1.35.0 frontend.yaml
 ./linux-amd64/helm pull strimzi-kafka-operator --repo https://strimzi.io/charts --version 0.51.0

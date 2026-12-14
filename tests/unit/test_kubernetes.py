@@ -99,7 +99,7 @@ def test_dedicated_vm_has_no_private_source_mounts():
     platform = yaml.safe_load((ROOT / "infra/k8s/platform/lima.yaml").read_text())
     assert platform["cpus"] == 3
     assert platform["memory"] == "6GiB"
-    assert platform["disk"] == "48GiB"
+    assert platform["disk"] == "64GiB"
     assert platform["mounts"] == []
 
 

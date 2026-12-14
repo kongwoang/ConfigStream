@@ -1,0 +1,177 @@
+{
+  "offsets": 45010,
+  "seconds_per_trial": 10,
+  "stage": "load",
+  "trials": [
+    {
+      "actual": 199.88,
+      "drain_s": 1.61,
+      "pending": [
+        104,
+        304,
+        303,
+        303,
+        105,
+        105,
+        105,
+        305,
+        103,
+        303
+      ],
+      "target": 200
+    },
+    {
+      "actual": 499.1,
+      "drain_s": 1.21,
+      "pending": [
+        500,
+        570,
+        570,
+        570,
+        570,
+        570,
+        570,
+        570,
+        570,
+        570
+      ],
+      "target": 500
+    },
+    {
+      "actual": 799.71,
+      "drain_s": 6.45,
+      "pending": [
+        300,
+        600,
+        900,
+        1700,
+        1500,
+        1800,
+        2100,
+        2400,
+        2700,
+        3000
+      ],
+      "target": 800
+    },
+    {
+      "actual": 499.89,
+      "drain_s": 1.01,
+      "pending": [
+        412,
+        412,
+        412,
+        412,
+        412,
+        412,
+        412,
+        412,
+        412,
+        413
+      ],
+      "target": 500
+    },
+    {
+      "actual": 799.71,
+      "drain_s": 7.04,
+      "pending": [
+        665,
+        965,
+        1265,
+        1565,
+        1865,
+        2165,
+        2465,
+        2765,
+        3065,
+        3365
+      ],
+      "target": 800
+    },
+    {
+      "actual": 199.97,
+      "drain_s": 1.01,
+      "pending": [
+        177,
+        176,
+        176,
+        177,
+        177,
+        176,
+        177,
+        177,
+        177,
+        176
+      ],
+      "target": 200
+    },
+    {
+      "actual": 799.56,
+      "drain_s": 6.86,
+      "pending": [
+        714,
+        1014,
+        1314,
+        1614,
+        1914,
+        2214,
+        2514,
+        2814,
+        3114,
+        3414
+      ],
+      "target": 800
+    },
+    {
+      "actual": 199.96,
+      "drain_s": 1.01,
+      "pending": [
+        153,
+        152,
+        152,
+        153,
+        153,
+        153,
+        149,
+        151,
+        153,
+        152
+      ],
+      "target": 200
+    },
+    {
+      "actual": 499.83,
+      "drain_s": 1.01,
+      "pending": [
+        386,
+        386,
+        396,
+        396,
+        396,
+        396,
+        396,
+        396,
+        396,
+        396
+      ],
+      "target": 500
+    }
+  ],
+  "warmup": 10,
+  "launcher": "Complete",
+  "driver_phase": "Succeeded",
+  "driver": "cs-stream-d1db96cb0a-7d592ea274d8da34-driver",
+  "executors": [
+    "configstreamstreaming-53cf23a274d8f68d-exec-1"
+  ],
+  "seconds": 156.78,
+  "source": {
+    "source.zip": "7047d5ffac2ac24ffe1d81f5e1d956cebdf6fd1524f61fa92fb03e4b4aa77443",
+    "application.py": "50cc7a72a9741294f53d4ba6db7b59855425cb2fbaf998bc3e633cb241eb3401",
+    "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+  },
+  "limit": 500,
+  "run": "d1db96cb0a",
+  "scope": "One warmed K3s application. One executor, one partition, 500 offsets per 1 s trigger. Cycle 100 day-one chunks. Trial samples are acknowledged sends minus the most recent completed Spark end offset, after each second. Drain after each burst. No downstream mart.",
+  "validated": "Bronze: rows = count(distinct offset) = 45010, min = 0, max = 45009, partition = 0"
+}

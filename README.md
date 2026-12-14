@@ -27,7 +27,7 @@ Trên máy đã chuẩn bị K3s, mở `make demo-live`, `make monitor` và `mak
 
 ![Kết quả từ bảng Trino theo ngày](docs/rpki.png)
 
-[Airflow](infra/airflow/dags/rpki.py) điều phối hai bước. [Spark trên K3s](src/spark/rpki_job.py) giữ 5.085 offset Kafka ở Bronze, loại 14 lần gửi lại, tách dòng ở Silver và tạo lịch sử 367.204 quyền ở Gold. [PyIceberg](infra/lakehouse/rpki.py) đăng ký tệp Parquet trên MinIO. [dbt chạy trên Trino](infra/lakehouse/dbt/models/rpki_daily.sql) tạo bảng 14 ngày cho dashboard. SQL chạy trên máy chủ sau khi Spark kết thúc.
+[Airflow](infra/airflow/dags/rpki.py) điều phối hai bước. [Spark trên K3s](src/spark/rpki_job.py) giữ 5.085 offset Kafka ở Bronze, loại 14 lần gửi lại, tách dòng ở Silver và tạo lịch sử 367.204 quyền ở Gold. [PyIceberg](infra/lakehouse/rpki.py) đăng ký tệp Parquet trên MinIO. [dbt chạy trên Trino](infra/lakehouse/dbt/models/rpki_daily.sql) tạo bảng 14 ngày cho dashboard. Sau Spark, [pod Trino](infra/trino/pod.yaml) chạy SQL trên cùng node K3s. Airflow, PyIceberg, dbt CLI và gateway chạy trên host.
 
 Mở [demo Airflow trong 60 giây](docs/milestone-demo.md#demo-airflow-trong-60-giây) để xem Graph, XCom và log. Sau khi DAG thành công, `make rpki-show` đối chiếu số dòng trên MinIO với kết quả Trino và kiểm tra dashboard đang hiển thị lần chạy nào.
 
@@ -50,6 +50,10 @@ Trên [máy đã chuẩn bị K3s](infra/k8s/), chạy `make lakehouse-setup` m�
 
 | Thí nghiệm đã chạy | Kết quả |
 | --- | --- |
+| [Thay executor trên K3s](workloads/results/milestone/rpki-k3s.json) | Bật `lose_executor` trong Airflow. Executor mới hoàn tất tác vụ bị ngắt, Trino trả đúng 14 ngày. |
+| [Tải có producer](workloads/results/milestone/rpki-load.json) | `make rpki-load` đo ba lượt mỗi mức 200, 500 và 800 tin/giây. [Grafana](docs/rpki-paced.png) cho thấy ba đỉnh khi vượt giới hạn 500 offset mỗi giây. |
+| [Khởi động lại Kafka và MinIO](workloads/results/milestone/rpki-restarts.json) | Thay từng pod khi cụm rảnh. UID của PVC và SHA-256 dữ liệu giữ nguyên. |
+| [Pivot và cache trên 100 ASN](workloads/results/milestone/rpki-cohort.json) | `make rpki-cohort` kiểm tra 1.400 ô và 100 biên độ trên Spark local. |
 | [Tải RPKI trên K3s](workloads/results/milestone/rpki-cluster.json) | Ba giới hạn 500, 1.000, 2.000 tin/lô cho cùng kết quả. [Grafana](docs/rpki-grafana.png) theo dõi lượng tin còn lại. |
 | [Kế hoạch Spark local](workloads/results/milestone/rpki-plans.json) | Broadcast join và lọc phân vùng giảm số tệp đọc từ 14 xuống 7, trung vị từ 616 xuống 166 ms. |
 | [HDFS và MinIO](workloads/results/milestone/rpki-replica.json) | Dừng một DataNode thử nghiệm, khôi phục đúng 14/14 tệp nguồn. Hai DataNode chạy chung một máy. |

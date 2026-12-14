@@ -72,6 +72,8 @@ def main():
     with minio(run) as lake:
         inspect_layers(lake, mart)
     print(f"Silver  excluded {mart['retries']} retries before expanding chunks into rows")
+    if "pod" in mart:
+        print(f"K3s     {mart['pod']}   temporary SQL server")
     print(f"Trino   {mart['query_id']}   {len(mart['daily'])} days   {mart['tests']} dbt tests")
     current = RUNS / "rpki-run.json"
     if current.exists() and json.loads(current.read_text()) == mart:

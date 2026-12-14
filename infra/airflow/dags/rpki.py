@@ -21,21 +21,29 @@ with DAG(
    Silver checks chunk hashes, removes retries and expands rows.
    Gold groups permissions by the days they appear.
 2. **iceberg_trino_dbt** reads the run ID from XCom and registers those Parquet files
-   as Iceberg tables. Trino runs dbt. Only verified daily totals reach the dashboard.
+   as Iceberg tables. A temporary Trino pod runs the SQL compiled by dbt.
+   Only verified daily totals reach the dashboard.
 
 Open the first task's **XCom** tab. Its return value identifies the MinIO prefix
 `closure-demo-<id>/`. After success, run `make rpki-show` to check the stored row counts.
 """,
     catchup=False,
     max_active_runs=1,
-    params={"limit": Param(500, type="integer", enum=[500, 1000, 2000])},
+    params={
+        "limit": Param(500, type="integer", enum=[500, 1000, 2000]),
+        "lose_executor": Param(False, type="boolean", description="Remove one executor in batch 1"),
+    },
     default_args=dict(cwd=str(Path(__file__).resolve().parents[3]), append_env=True),
 ) as dag:
     replay = BashOperator(
         task_id="kafka_spark_k3s",
         doc_md="Spark on K3s writes **Bronze → Silver → Gold** to MinIO and returns the run ID.",
         bash_command=f'.venv/bin/python {ENTRY} --limit "$LIMIT"',
-        env={"LIMIT": "{{ params.limit }}", "PYTHONPATH": "infra/k8s/scripts:src"},
+        env={
+            "LIMIT": "{{ params.limit }}",
+            "RPKI_LOSE_EXECUTOR": "{{ params.lose_executor | lower }}",
+            "PYTHONPATH": "infra/k8s/scripts:src",
+        },
     )
     publish = BashOperator(
         task_id="iceberg_trino_dbt",
