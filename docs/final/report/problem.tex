@@ -1,8 +1,10 @@
 \chapter{Problem Definition}
 \section{Did the router really change back?}
-Suppose a support engineer is investigating a connection problem. The router currently shows \texttt{timeout=20}. A collector has also delivered a message containing \texttt{timeout=10}. A rollback would send the engineer looking for a second edit. An old message arriving again would send them looking at the collector. How can the engineer tell the difference?
 
-An asset is the item we track, such as a router or a configuration file. A \textbf{snapshot} records its settings at one source version. A \textbf{delivery} happens when that snapshot reaches the pipeline. A \textbf{change} is the difference between two consecutive versions of the same asset. One snapshot can arrive more than once.
+On 21 June 2022, a network change took 19 Cloudflare locations offline. During recovery, engineers sometimes undid a colleague's previous reversal. The fault then returned at some sites \cite{cloudflare}. An engineer taking over the incident needs to know which edit took effect last. A copy of the current configuration cannot explain how it got there.
+
+\lead{Two explanations for the same three values}
+Consider a simplified example from our test system. A collector sends three messages about the timeout on one router. We call the router an \textbf{asset}, its settings at a particular source version a \textbf{snapshot}, and each arrival of that snapshot a \textbf{delivery}. A \textbf{change} is the difference between consecutive versions of the same asset. The operator sees the values 10, 20 and 10. Should the operator investigate another edit or a retry by the collector?
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}l l l Y@{}}
@@ -10,77 +12,150 @@ An asset is the item we track, such as a router or a configuration file. A \text
 Arrival & Source version & Setting & What the engineer can conclude\\
 \midrule
 First & $v_1$ & \texttt{timeout=10} & This is the starting configuration.\\
-Second & $v_2$ & \texttt{timeout=20} & The timeout changed once, from 10 to 20.\\
-Third & $v_1$ again & \texttt{timeout=10} & The original snapshot was delivered again. The latest version is still $v_2$.\\
+Second & $v_2$ & \texttt{timeout=20} & The operator changed the timeout once.\\
+Third & $v_1$ again & \texttt{timeout=10} & The collector resent the first snapshot. The latest version remains $v_2$.\\
 \bottomrule
 \end{tabularx}
-\caption{One router, three deliveries, two versions and one change.}
+\caption{The retry in the router experiment. Three deliveries describe two versions and one change.}
 \label{tab:router}
 \end{table}
 
-Now suppose the third message carries a new snapshot, $v_3$, with its own identifier and the value 10. This time the operator really did restore the old setting. Discarding every repeated value would erase that rollback. Counting every arrival would invent one in Table~\ref{tab:router}. ConfigStream therefore keeps two records. The delivery log shows exactly what arrived, and the version history shows what changed.
+If the third message instead carries a new version $v_3$, the operator restored the value 10. Counting arrivals invents a rollback in Table~\ref{tab:router}. Discarding every repeated value erases the genuine return in the second case. If $v_3$ arrives before $v_2$, comparing the two available values would hide both edits.
 
-\section{What must a history service answer?}
-\lead{For an operator}
-Which version is current, what changed since its predecessor, and can I trust that answer after the service restarts? The interface should let the operator find an asset and inspect its history without opening raw configuration files.
+\lead{Does the distinction matter in real files?}
+Terraform describes infrastructure in text files. In our sample, \textbf{53 files returned to earlier content 59 times} \cite{terrads,gitstudy}. The file history shows those returns. It cannot tell us whether anyone deployed them. An analyst needs the source versions to reproduce the comparison and the delivery log to explain why a message appeared twice.
 
-\lead{For an analyst}
-How often did an asset change, which files have long histories, and how much storage is needed to reproduce the answer? A result is useful only if the analyst can trace it back to the observations that produced it.
+\lead{The problem we address}
+Can an operator recover the same history after a restart, even when records arrive late or more than once? For the analyst who must verify that answer later, how much does the evidence cost to store, reconstruct and query?
 
 \clearpage
-\section{Four sources, four kinds of evidence}
-A small script can compare two files. Across thousands of files, versions arrive at different times and most histories are short. Across millions of network observations, even checking whether every expected record survived can exhaust memory. To study these demands in the course project \cite{course}, we selected four real workloads.
+\section{What can existing systems tell us?}
+
+Kim et al.\ examined five years of router, switch and firewall configurations at Georgia Tech and the University of Wisconsin--Madison. Their inventories covered 1,097 and 1,624 devices respectively. They could study how changes varied by device role because successive configurations were available \cite{campuses}. We could read the study but could not obtain its device histories for a replay \cite{survey}.
+
+\lead{From collecting a setting to explaining an edit}
+For the timeout example, an operator might first look at the intended value, then inspect the router and finally compare two saved versions. Each step answers a different question.
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{.24\linewidth} Y Y@{}}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{.23\linewidth}Y Y@{}}
 \toprule
-Source & What we observed & Question for the system\\
+System & What it records or checks & What the analyst still needs\\
 \midrule
-TerraDS \cite{terrads} & 10,188 Terraform file versions in 375 Git repositories. & Can we recover the exact order of edits, including returns to earlier content?\\
+Git and Puppet \cite{git,puppet} & Git tracks revisions. A Puppet control repository holds code and data for deployment. & Evidence that the device actually received a particular revision.\\
 \addlinespace
-RPKI \cite{rpki} & 5,062,923 rows across 14 daily sets of route authorizations. & Can we store only differences between days and reconstruct every set?\\
+gNMI and Oxidized\newline \cite{gnmi,oxidized} & gNMI can read device settings. Oxidized can commit configuration changes to Git. & The link between each delivery and the source snapshot it represents.\\
 \addlinespace
-RIPE RIS \cite{ris} & 4,725,156 routing events in one hour at collector \texttt{rrc00}. & Can we verify every occurrence, including identical messages sent twice?\\
-\addlinespace
-OpenINTEL \cite{dns} & 2,234,863 DNS measurements in two selected \texttt{.li} source objects. & When a response disappears, what can we infer about the underlying record?\\
+Batfish \cite{batfish} & A model of the network can check settings against a policy. & A justified choice of which two snapshots to compare after a gap.\\
 \bottomrule
 \end{tabularx}
-\caption{The four sources answer different questions. Adding their row counts would mix versions, set memberships, events and measurements.}
+\caption{How the tools contribute to an investigation. ConfigStream begins with supplied observations and reports textual differences.}
+\label{tab:tools}
+\end{table}
+
+The Dataflow model distinguishes when an event happened from when a processor saw it \cite{dataflow}. Structured Streaming lets Spark update a result as new records arrive \cite{structured}. A third ordering matters here. The source version tells us which snapshot is the predecessor, even when clocks or deliveries disagree.
+
+\lead{Three questions we can test}
+We translated the group's original research questions into the following checks \cite{protocol}.
+
+\textbf{RQ1. Correctness.} After a restart, do the same versions and adjacent pairs survive? We compare source identities, the committed history and the result an operator can read (Sections~\ref{sec:recover} and~\ref{sec:readback}).
+
+\textbf{RQ2. Storage.} How much space do we save by retaining only the first daily set of routing permissions and subsequent changes? We time the reconstruction of every day and check its contents (Section~\ref{sec:cost}).
+
+\textbf{RQ3. Processing.} What does streaming cost compared with a simple batch job? We compare local processing times (Section~\ref{sec:suitability}), then vary the Spark execution plan and the replay batch size separately (Tables~\ref{tab:plans} and~\ref{tab:load}).
+
+\clearpage
+\section{How we chose four sources from 23 candidates}
+
+Our first idea was to measure how often infrastructure files change. TerraDS provides Terraform code from 82,749 repositories \cite{terrads}. We found 1,513,378 files in the archive, but a file count says little about the number of edits. We therefore followed a sample back through Git \cite{gitstudy}.
+
+\lead{A large archive can have a sparse history}
+We divided repositories into three groups by source size and drew 500 with seed 42. We could reach 482, verify licenses for 397 and recover eligible histories for 375. We kept the original sample, including failures. Within a file's lifetime we ordered retained revisions by commit time, using first-parent order to break ties. Recreating a deleted file started a new history \cite{gitstudy}.
+
+Of 6,505 file histories, 5,040 (77.48\%) contained one version. Every history needs a starting point, so the 10,188 versions yielded $10{,}188-6{,}505=3{,}683$ adjacent pairs. After text normalization, 159 pairs were identical \cite{gitstudy}. This sample is useful for checking pairing rules. It gives little evidence about sustained event traffic.
+
+\lead{What qualified a source for the study?}
+We screened 15 configuration or archive candidates, three operational sources, two DNS services and three routing sources \cite{survey}. Some shared the same underlying records. We checked whether we could read actual content, what a timestamp represented and whether a second source tested a different failure mode. Appendix~\ref{app:survey} lists all 23 decisions.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}l r r r Y@{}}
+\toprule
+Candidate & Time /20 & Scale /20 & Total /100 & Reason to keep it\\
+\midrule
+TerraDS Git & 19 & 7 & 83 & Ordered versions and content returns.\\
+RPKI & 18 & 15 & 87 & A daily set we can reconstruct exactly.\\
+OpenINTEL & 17 & 19 & 83 & Missing or uncertain measurements.\\
+RIPE RIS & 19 & 20 & 84 & Bursts and repeated routing events.\\
+\bottomrule
+\end{tabularx}
+\caption{Our screening scores \cite{scores}. Time measures the quality of historical evidence. The remaining 60 points cover access and reproducibility (15), relevance (15), architectural fit (10), complementarity (10) and licensing and security (10).}
+\label{tab:screen}
+\end{table}
+
+The scores reflect our judgment. A five-point adjustment could change the ranking. The contents mattered more than the headline counts. The Helm archive contained 166,772 version rows and links to chart content. Those rows could not tell us which releases anyone deployed \cite{survey,helm}. The Kubernetes audit sample contained 16,564 records from scripted activity. It could test a parser, but could not establish a production arrival rate \cite{survey,auditlogs}.
+
+This left a choice between collecting more examples of the same kind and testing a new source of error. RouteViews and RIS both record routing events. We chose RIS for the hour we could fully inspect and kept DNS to test what happens when an observation is missing \cite{survey,scores}.
+
+\clearpage
+\section{What does a repeated record mean at scale?}
+
+Chung et al.\ studied how Resource Public Key Infrastructure (RPKI) deployment evolved \cite{chung}. We ask a narrower question. Can we reproduce each day's routing permissions exactly? The Routing Information Service (RIS) records route announcements and withdrawals. Each occurrence matters.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth} Y Y@{}}
+\toprule
+Source & Observed sample & Rule for preserving history\\
+\midrule
+TerraDS Git \cite{terrads,gitstudy} & 10,188 versions from 375 repositories. & Preserve the position of a revision even if its text appeared before.\\
+\addlinespace
+RIPE RPKI \cite{rpki,replaystudy} & 5,062,923 rows across 14 daily sets under one trust anchor. & Keep each permission on every day it appears. Ignore a second delivery of the same daily chunk.\\
+\addlinespace
+RIPE RIS \cite{ris,risstudy} & 4,725,156 peer and prefix events from one collector in one hour. & Keep identical events at different source positions. The sample includes 118,172 such repeats.\\
+\addlinespace
+OpenINTEL \cite{dns,dnsstudy} & 2,234,863 DNS measurements in two selected \texttt{.li} files. & Preserve the query outcome. A failed lookup cannot establish deletion.\\
+\bottomrule
+\end{tabularx}
+\caption{Our four samples. The network observations start on 1 September 2026. Adding these counts would mix revisions, permissions, events and measurements.}
 \label{tab:sources}
 \end{table}
 
-\lead{How we chose the file histories}
-Terraform describes infrastructure in text files. A repository tracks the revisions of a collection of files. A Git revision provides an order for edits, although a commit alone cannot establish when a change reached a live system. From an archive of 1,513,378 static files we sampled 500 repositories by source size using seed 42. We could reach 482, verified licenses for 397 and obtained eligible histories from 375. Of 6,505 files, 5,040 had only one version. A system reporting a change for any of those files would already be wrong.
+\lead{What can happen between two daily lists?}
+A permission identifies a network by its autonomous system number (ASN) and specifies the address range and maximum prefix length it may announce. During 1--14 September, we observed 367,204 distinct permissions under \texttt{ripencc.tal}. Across 13 boundaries we counted 7,096 additions and 4,920 removals \cite{replaystudy}. A permission withdrawn and restored between two samples would leave no trace in that comparison.
 
-\lead{Where the evidence stops}
-The routing authorizations cover \texttt{ripencc.tal} from 1 to 14 September 2026. The RIS hour begins at 00:00 UTC on 1 September. The two DNS objects cover 1 and 2 September. Daily observations can miss changes between samples. A missing DNS answer may reflect the measurement location or a failed query. We report what each source recorded and preserve those limits throughout the analysis.
+\input{report_assets/ris-minute}
 
-The router exercise isolates a restart. The RPKI replay tests whether the same separation of delivery and identity still works for millions of daily observations.
+\lead{Why a different DNS answer needs care}
+For 1 and 2 September, 4,091 of 144,883 comparable DNS address groups differed (2.82\%). We could not verify a common measurement location for any group \cite{dnsstudy}. The result describes differences in observed answers. Assigning all 4,091 to configuration edits would require evidence we do not have.
 
 \clearpage
-\section{Why does scale change the design?}
-A routing authorization allows a network, identified by an autonomous system number (ASN), to announce an address range up to a specified prefix length. A daily list repeats most of yesterday's entries. If we kept just the latest list, we could answer whether a permission exists today. We could no longer say whether it had disappeared for a day and returned.
+\section{Why use a big data architecture?}\label{sec:suitability}
 
-In fourteen days, the number of observations reached nearly fourteen times the number of distinct permissions. The system has to retain the evidence, recognize retries and compare consecutive days. These operations stress different resources. Reading by column reduces disk traffic. Grouping records by identity concentrates work on particular workers. A single large group can exhaust memory even when the final answer fits on one screen.
+\lead{Volume and velocity stress different parts of the system}
+Fourteen RPKI files expand from 63.8 MB to 909.4 MB of CSV \cite{survey}. An analyst asking about one week should be able to skip the other week. Daily input also leaves time for a simple batch job. The challenge is keeping enough detail to reconstruct any day without repeatedly scanning the entire archive.
+
+RIS places a different demand on the processor. At collector \texttt{rrc00}, 2,291,545 update messages expanded into 4,725,156 events between 00:00 and 01:00 UTC. We recorded 57 parser exclusions separately \cite{risstudy}. At the peak, the minute count reached 2.31 times the average (Figure~\ref{fig:ris-minute}). A replayable log lets processing fall behind and catch up. Partitioning lets us check smaller groups. In this case the first attempt to verify all events exhausted a 2 GiB Java heap (Section~\ref{sec:cost}).
+
+\lead{Would a simpler program be enough?}
+For a fixed extract, often yes. In a separate local comparison on 360,226 already prepared RPKI records, direct Arrow writing took a median 6.30 seconds, Spark batch 16.84 and Spark reading a queued Kafka backlog 25.42. Each ran three times with exact checks. These timings include startup and verification but exclude source parsing and the full history logic \cite{pilot}. For the IT4043E project \cite{course}, we therefore tested which operations benefit from partitioned scans and which results survive a restart.
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}Y Y@{}}
+\begin{tabularx}{\linewidth}{@{}p{.16\linewidth}Y Y@{}}
 \toprule
 Workload & What ran on the data & Where it ran\\
 \midrule
-RPKI replay & The producer sent all 14 days through Kafka. Spark streamed chunks and built daily membership histories on MinIO. & K3s, one executor. Airflow, PyIceberg, Trino, dbt and the Next.js gateway ran on the host.\\
+RPKI & Kafka, streaming and batch Spark, MinIO and daily SQL results. & K3s with one executor. Airflow, PyIceberg, Trino, dbt and the dashboard gateway ran on the host.\\
 \addlinespace
-Router & Kafka, Spark, MinIO, a forced restart, Iceberg checks and a search readback. & Same K3s node, plus Elasticsearch and FastAPI. The SQL tools ran on the host.\\
+Router & A forced restart, lake checks and a read through the search API. & The same node with Elasticsearch and FastAPI. SQL ran on the host.\\
 \addlinespace
-TerraDS & File history, GraphFrames paths, MLlib clustering and a Trino profile check. & Host Spark \texttt{local[2]} and Trino in sequence. The analysis read extracted features.\\
+TerraDS & File histories, GraphFrames paths, clustering and a SQL cross-check. & Host Spark \texttt{local[2]} and Trino in sequence, using extracted features.\\
 \addlinespace
-RIPE RIS & Kafka replay, Spark processing and verification of 604 saved Parquet files. & Host Spark \texttt{local[2]} with a 2 GiB heap. Kafka and MinIO ran in a separate Lima container environment.\\
+RIPE RIS & Kafka replay, Spark processing and checks on 604 Parquet files. & Host Spark \texttt{local[2]} with a 2 GiB heap. Kafka and MinIO ran in Lima.\\
 \addlinespace
-OpenINTEL & Kafka, Spark and MinIO preserved the positions of DNS measurements. & Host Spark and the Lima container environment used for the network studies.\\
+OpenINTEL & Kafka, Spark and MinIO preserved measurement positions. & Host Spark and the Lima environment used for RIS.\\
 \bottomrule
 \end{tabularx}
-\caption{Each row describes an executed path. The RPKI plan comparison and historical storage study were additional host experiments.}
+\caption{Scope of the experiments. We also compared Spark plans and storage layouts locally.}
 \label{tab:placement}
 \end{table}
 
-The strongest reason to distribute the work came from the RIS study. The first verifier ran out of memory. Dividing the comparison by event identity let us reuse the same data and memory budget. The experiment demonstrates a change in working set size. Measuring the effect of adding machines would require a larger deployment.
+\lead{Scope and limitations}
+The router trial checks a driver restart after the lake accepts a batch. An external alert can still arrive twice. The RPKI replay checks all fourteen days, but daily sampling misses changes within a day. The RIS rate describes one collector. Our single-node tests leave horizontal scaling, sustained capacity and recovery from host loss open.

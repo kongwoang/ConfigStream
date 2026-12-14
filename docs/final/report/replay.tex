@@ -26,6 +26,9 @@ Step and entry point & Transformation & Verified output\\
 \lead{How to read a membership history}
 Suppose a permission appears on days 1 and 3 but is absent on day 2. We store $2^0+2^2=5$, or binary \texttt{101}. The daily comparison reports one removal and one return. A count of two appearances alone could also describe a permission present on days 1 and 2. A single integer works for this short, fixed window. A longer archive would need additional windows or another representation.
 
+\lead{Could two histories give the same counts?}
+Yes. Replacing one permission with another could preserve every total. After four successful K3s runs we read back the Gold files and compared the sorted identities with an independent SQLite calculation. The SHA-256 digests matched for all 14 daily sets and all 13 lists of additions and removals in each run \cite{replaystudy}. This audit runs separately from the daily count checks used to publish the dashboard.
+
 \clearpage
 \section{What did the dashboard actually read?}
 With a limit of 1,000 messages, the local Airflow DAG test took 128.34 seconds. A separate trigger through the live Airflow scheduler finished in 120.17 seconds with the same result. The first task submitted the replay on K3s. The second registered the files and ran dbt on Trino. Only the run identifier passed between tasks. Reading the three Iceberg tables returned the same counts as Spark. The final SQL query supplied the interactive chart below.

@@ -31,7 +31,7 @@ The runner checks that Elasticsearch will keep its volume, then pauses it during
 
 \clearpage
 \input{replay}
-\section{Recovery after the driver stops}
+\section{Recovery after the driver stops}\label{sec:recover}
 We repeated the three messages from Table~\ref{tab:router} either 100 or 1,000 times. For each trial, we stopped the driver at the point shown in Figure~\ref{fig:restart}, restarted it from the same checkpoint and asked a separate Spark job to read the lake. A correct result must retain every Kafka position and show one change from 10 to 20.
 
 \begin{table}[H]\centering\small
@@ -60,7 +60,7 @@ These three early trials kept the search index unchanged. A later experiment, de
 Multiplying deliveries by ten still exercises only two distinct snapshots. The similar stage times include the cost of starting pods. The reader verified the same history in all three trials. Estimating capacity would require a paced stream with many more distinct assets.
 
 \clearpage
-\section{Following one change to the dashboard}
+\section{Following one change to the dashboard}\label{sec:readback}
 A reader who sees two versions after a restart may be looking at an old search result. We assigned a new device ID to each run and carried it from the producer to the browser. In run \texttt{982af2e972}, all five Airflow tasks finished in 196 seconds, including the deliberate interruption and service restoration \cite{airflow}.
 
 \begin{figure}[H]\centering
@@ -136,7 +136,7 @@ Advanced analytics & Prior-window statistics flag unusual activity. GraphFrames 
 \end{table}
 
 \clearpage
-\section{Memory and storage at larger scale}
+\section{Memory and storage at larger scale}\label{sec:cost}
 \lead{The files were safe, but verification ran out of memory}
 The RIS collector recorded 4,725,156 routing events in one hour. An event can repeat because the network really announced the same information again. A successful check must preserve those occurrences. Matching only the number of rows could hide a missing event and a duplicate elsewhere.
 

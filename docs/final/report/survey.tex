@@ -1,0 +1,43 @@
+\clearpage
+\section{Source selection record}\label{app:survey}
+Each row links to the source or the group's extraction notes. The codes follow the original survey \cite{survey,scores}. Bold rows mark the four selected workloads. The score summarizes the seven criteria in Table~\ref{tab:screen}. It measures suitability for this project.
+
+\begin{table}[H]\centering\small
+\renewcommand{\arraystretch}{1.28}
+\begin{tabularx}{\linewidth}{@{}l l r Y@{}}
+\toprule
+ID & Candidate & /100 & What determined its role\\
+\midrule
+A1 & \href{https://zenodo.org/records/20339474}{TerraDS archive} & 73 & Static files supply the sampling frame.\\
+\textcolor{sea}{\textbf{A2}} & \href{https://github.com/kongwoang/ConfigStream/blob/1813227ba1a787cf1ec876db432f45b011315083/docs/phase12-acceptance.md}{\textbf{TerraDS Git sample}} & 83 & Ordered file revisions expose returns to old text.\\
+A3 & \href{https://github.com/kongwoang/ConfigStream/blob/1813227ba1a787cf1ec876db432f45b011315083/docs/real-history-sources.md}{FRRouting and NGINX} & 73 & A smaller baseline for comparing file histories.\\
+A4 & \href{https://github.com/batfish/batfish}{Batfish examples} & 58 & Static files exercise configuration syntax.\\
+A5 & \href{https://github.com/gdrosos/iac-bug-study-artifact}{IaC bug study} & 68 & Five inspected fixes yielded no usable file pair.\\
+A6 & \href{https://github.com/SAILResearch/replication-21-ibrahim-dockercompose}{Compose evolution} & 61 & Feature counts do not identify full revisions.\\
+A7 & \href{https://zenodo.org/records/10648448}{Compose Git archive} & 68 & We did not extract the 39 GB Git archive.\\
+A8 & \href{https://zenodo.org/records/7194189}{ETH Compose study} & 61 & Run metadata lack successive file contents.\\
+A9 & \href{https://vtechworks.lib.vt.edu/bitstreams/3567356d-63d6-4165-8f1d-f4ce6c5104a1/download}{Kubernetes manifests} & 56 & The study concerns settings at a point in time.\\
+A10 & \href{https://zenodo.org/records/7552697}{Helm charts} & 61 & Release links do not establish deployed states.\\
+A11 & \href{https://github.com/hkerma/kubernetes-event-dataset}{Kubernetes audit logs} & 51 & Scripts generated the observed activity.\\
+A12 & \href{https://github.com/tianyin/configuration_datasets}{Apache and MySQL} & 48 & Examples lack a verified sequence of edits.\\
+A13 & \href{https://zenodo.org/records/22747162}{BPlan} & 55 & Adapted examples overlap with TerraDS.\\
+A14 & \href{https://docs.softwareheritage.org/}{Software Heritage} & 57 & We checked the catalog only.\\
+A15 & \href{https://codelabs.developers.google.com/codelabs/bigquery-github}{GitHub on BigQuery} & 45 & We could not verify the tables anonymously.\\
+\midrule
+\textcolor{sea}{\textbf{B1}} & \href{https://ftp.ripe.net/rpki/}{\textbf{RIPE RPKI}} & 87 & Daily sets support exact reconstruction.\\
+B2 & \href{https://www.caida.org/catalog/datasets/peeringdb/}{PeeringDB} & 67 & The archive required registration.\\
+B3 & \href{https://conferences.sigcomm.org/imc/2011/docs/p499.pdf}{Two campus networks} & 58 & We could read the paper but lacked the raw files.\\
+\midrule
+\textcolor{sea}{\textbf{C1}} & \href{https://openintel.nl/}{\textbf{OpenINTEL DNS}} & 83 & Uncertain replies test the limits of inference.\\
+C2 & \href{https://openintel.nl/data/zonestream/}{ZoneStream} & 60 & Two short sessions yielded no messages.\\
+\midrule
+\textcolor{sea}{\textbf{D1}} & \href{https://ris.ripe.net/docs/mrt/}{\textbf{RIPE RIS}} & 84 & The collector preserves repeated occurrences.\\
+D2 & \href{https://archive.routeviews.org/}{RouteViews} & 74 & The observations serve a similar role to RIS.\\
+D3 & \href{https://bgpstream.caida.org/data}{BGPStream} & 66 & Provides access to RIS and RouteViews.\\
+\bottomrule
+\end{tabularx}
+\caption{Candidate decisions as of 12 October 2026. Access limits describe our own attempts. A service that returned no data during a short test may still carry traffic.}
+\end{table}
+
+\lead{How to trace a decision}
+A1 and A2 illustrate why we counted candidates separately. The static archive supplied the population. The sample supplied the versions we could recover. Similarly, D3 provides access to records from D1 and D2. Counting those records a second time would inflate the measured workload.

@@ -1,0 +1,23 @@
+% Minute counts in thousands from dataset-feasibility/bgp.json, rrc00, 1 September 2026 UTC.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[font=\footnotesize,x=.242cm,y=1.25cm]
+\node[anchor=west,font=\small\bfseries,text=ink] at (0,2.33){Routing events per minute};
+\node[anchor=east,font=\small\bfseries,text=sea] at (60,2.33){Peak of 181,868 at 00:54 UTC};
+\foreach \level/\value in {0/0,1/{100,000},2/{200,000}}{
+  \draw[ink!20] (0,\level)--(60,\level);
+  \node[anchor=east,text=ink] at (0,\level){\value};}
+\foreach \n [count=\m from 0] in {
+  131.108,53.630,63.090,69.888,52.425,123.592,68.062,88.890,58.892,91.607,
+  129.374,126.543,60.497,127.969,58.280,55.166,51.033,125.875,49.153,42.262,
+  46.628,91.278,83.723,47.123,64.434,56.251,163.475,50.309,52.503,46.283,
+  64.711,133.713,66.392,47.980,43.119,137.023,44.399,41.605,58.414,59.077,
+  145.791,46.305,87.022,65.887,67.726,132.474,60.521,57.767,72.204,139.495,
+  49.753,66.942,69.822,69.717,181.868,89.083,70.648,56.816,120.953,48.586}{
+  \ifnum\m=54 \def\barcolor{sea}\else \def\barcolor{ink!78}\fi
+  \fill[\barcolor] (\m+.09,0) rectangle (\m+.91,{\n/100});}
+\foreach \m/\tick in {0/00:00,15/00:15,30/00:30,45/00:45,60/01:00}{
+  \node[anchor=north,text=ink] at (\m,-.015){\tick};}
+\end{tikzpicture}
+\caption{RIPE RIS at \texttt{rrc00} on 1 September 2026 \cite{risstudy}. The mean was 78,753 events per minute. Each bar uses source timestamps, independent of replay speed.}
+\label{fig:ris-minute}
+\end{figure}

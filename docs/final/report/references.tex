@@ -1,16 +1,58 @@
-\begin{thebibliography}{11}
-\small\setlength{\itemsep}{6pt}
-\bibitem{course}
-V.-T. Tran. \href{https://datalab.vn/teaching/it4043e-big-data-storage-and-processing}{\emph{IT4043E, Big Data Storage and Processing}}. Guidelines for Milestone Project. School of Information and Communications Technology, HUST.
+% Link to the exact evidence revision used for this edition of the report.
+\newcommand{\studyref}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/1813227ba1a787cf1ec876db432f45b011315083/#1}{#2}}
+\begin{thebibliography}{99}
+\small\setlength{\itemsep}{5pt}
+\bibitem{cloudflare}
+Cloudflare. \href{https://blog.cloudflare.com/cloudflare-outage-on-june-21-2022/}{Cloudflare outage on June 21, 2022}. Incident timeline, 21 June 2022.
 \bibitem{terrads}
 C. B\"uhler, D. Spielmann, R. Meier and G. Salvaneschi.
-\href{https://zenodo.org/records/20339474}{\emph{TerraDS, a Dataset for Terraform HCL Programs}}. Version 2, Zenodo, 2026. DOI 10.5281/zenodo.20339474.
+\href{https://zenodo.org/records/20339474}{TerraDS, a Dataset for Terraform HCL Programs}. Version 2, Zenodo, 2026. DOI 10.5281/zenodo.20339474.
+\bibitem{gitstudy}
+Group 4. \studyref{docs/phase12-methodology.md}{Terraform sampling and history extraction}, \studyref{docs/phase12-acceptance.md}{selection counts} and \studyref{workloads/results/terrads/history-summary.json}{file histories, normalized pairs and exact content returns}. ConfigStream, 2026.
+\bibitem{campuses}
+H. Kim, T. Benson, A. Akella and N. Feamster. \href{https://conferences.sigcomm.org/imc/2011/docs/p499.pdf}{The Evolution of Network Configuration: A Tale of Two Campuses}. ACM IMC, 2011, Table~1. DOI 10.1145/2068816.2068863.
+\bibitem{survey}
+Group 4. \studyref{docs/phase13-dataset-survey.md}{Survey of infrastructure datasets}, \studyref{docs/phase13-feasibility-methodology.md}{inspection methods} and \studyref{workloads/results/dataset-feasibility/summary.md}{measured inventory of 23 candidates}. ConfigStream, 12 October 2026.
+\bibitem{git}
+Git project. \href{https://git-scm.com/docs/git-log}{Git log documentation}. Commit traversal and the first-parent option.
+\bibitem{puppet}
+Puppet. \href{https://help.puppet.com/pe/current/topics/control_repo.htm}{Manage environments with a control repository}. Puppet Enterprise documentation.
+\bibitem{gnmi}
+OpenConfig. \href{https://github.com/openconfig/reference/blob/master/rpc/gnmi/gnmi-specification.md}{gNMI specification}. Retrieving snapshots with the Get operation and subscribing to updates.
+\bibitem{oxidized}
+Oxidized contributors. \href{https://github.com/ytti/oxidized}{Oxidized network configuration backup}. File and Git output backends.
+\bibitem{batfish}
+Batfish. \href{https://batfish.readthedocs.io/en/stable/notebooks/linked/validating-configuration-settings.html}{Validating configuration settings}. Vendor-independent models and checks.
+\bibitem{dataflow}
+T. Akidau et al. \href{https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf}{The Dataflow Model: A Practical Approach to Balancing Correctness, Latency, and Cost in Massive-Scale, Unbounded, Out-of-Order Data Processing}. PVLDB 8(12), 1792--1803, 2015.
+\bibitem{structured}
+M. Armbrust et al. \href{https://cs.stanford.edu/~matei/papers/2018/sigmod_structured_streaming.pdf}{Structured Streaming: A Declarative API for Real-Time Applications in Apache Spark}. ACM SIGMOD, 601--613, 2018. DOI 10.1145/3183713.3190664.
+\bibitem{protocol}
+Group 4. \studyref{docs/phase15-research-methodology.md}{Research questions, hypotheses and evaluation criteria}. ConfigStream, 12 October 2026.
+\bibitem{scores}
+Group 4. \studyref{docs/phase13-shortlist-decision.md}{Selection rationale and sensitivity} and \studyref{workloads/results/dataset-feasibility/scoring.csv}{seven scores for every candidate}. ConfigStream, 2026.
+\bibitem{helm}
+A. Zerouali, R. Opdebeeck and C. De Roover. \href{https://zenodo.org/records/7552697}{Replication package for the Helm charts empirical study}. Zenodo, 2023. DOI 10.5281/zenodo.7552697.
+\bibitem{auditlogs}
+PerfSPEC. \href{https://github.com/hkerma/kubernetes-event-dataset/tree/e39cc98e8b27b6862a3f32a85a17565265db36d5}{Kubernetes event dataset}. Helm collection scripts and audit log samples.
+\bibitem{chung}
+T. Chung et al. \href{https://rpki-study.github.io/}{RPKI is Coming of Age: A Longitudinal Study of RPKI Deployment and Invalid Route Origins}. ACM IMC, 2019.
 \bibitem{rpki}
-RIPE NCC. \href{https://github.com/RIPE-NCC/internet-dataset-descriptions/blob/main/rpki-repo-archive.md}{RPKI repository archive}. Dataset description. Our selection covers the RIPE NCC trust anchor over fourteen September 2026 reporting days.
+RIPE NCC. \href{https://github.com/RIPE-NCC/internet-dataset-descriptions/blob/main/rpki-repo-archive.md}{RPKI repository archive}. Directory structure, validated data and historical changes.
+\bibitem{replaystudy}
+Group 4. \studyref{workloads/results/dataset-feasibility/rpki.json}{Daily authorization sets}, \studyref{workloads/results/milestone/rpki-cluster.json}{K3s replay runs} and \studyref{workloads/results/milestone/rpki-identities.json}{daily and transition checksums}. ConfigStream, 2026.
 \bibitem{ris}
-RIPE NCC. \href{https://ris.ripe.net/docs/}{Routing Information Service documentation}. Selected source archives for collector \texttt{rrc00}, 1 September 2026, 00:00--01:00 UTC.
+RIPE NCC. \href{https://ris.ripe.net/docs/mrt/}{Routing Information Service MRT files}. Source archives for \href{https://data.ris.ripe.net/rrc00/2026.09/}{collector \texttt{rrc00} in September 2026}.
+\bibitem{risstudy}
+Group 4. \studyref{workloads/results/dataset-feasibility/bgp.json}{RIS event counts by minute} and \studyref{docs/phase18-finalization-acceptance.md}{independent recovery check, repeats and exclusions}. ConfigStream, 2026.
 \bibitem{dns}
-R. van Rijswijk-Deij, M. Jonker, A. Sperotto and A. Pras. \href{https://doi.org/10.1109/JSAC.2016.2558918}{A High-Performance, Scalable Infrastructure for Large-Scale Active DNS Measurements}. \emph{IEEE Journal on Selected Areas in Communications}, 34(7), 2016. See also the \href{https://openintel.nl/data/dictionary/}{OpenINTEL data dictionary}.
+R. van Rijswijk-Deij, M. Jonker, A. Sperotto and A. Pras. \href{https://visitationcs.utwente.nl/pdf/A_High-Performance_Scalable_Infrastructure_for_Large-Scale_Active_DNS_Measurements.pdf}{A High-Performance, Scalable Infrastructure for Large-Scale Active DNS Measurements}. IEEE JSAC, 34(7), 2016. DOI 10.1109/JSAC.2016.2558918. See also the \href{https://openintel.nl/data/dictionary/}{OpenINTEL data dictionary}.
+\bibitem{dnsstudy}
+Group 4. \studyref{docs/phase19-dns-uncertainty.md}{DNS observation and uncertainty rules} and \studyref{workloads/results/phase19/acceptance.json}{comparison of the two selected \texttt{.li} objects}. ConfigStream, 2026.
+\bibitem{pilot}
+Group 4. \studyref{docs/phase20-processing.md}{Processing comparison and timing boundaries}, with \studyref{workloads/results/phase20/matched-processing-repetitions.json}{all 27 local trials}. ConfigStream, 2026.
+\bibitem{course}
+V.-T. Tran. \href{https://datalab.vn/teaching/it4043e-big-data-storage-and-processing}{\emph{IT4043E, Big Data Storage and Processing}}. Guidelines for Milestone Project. School of Information and Communications Technology, HUST.
 \bibitem{stream}
 Apache Spark 4.0.2. \href{https://spark.apache.org/docs/4.0.2/streaming/apis-on-dataframes-and-datasets.html}{Structured Streaming Programming Guide}. Output modes, event time, checkpoints and \texttt{foreachBatch}.
 \bibitem{k8s}
