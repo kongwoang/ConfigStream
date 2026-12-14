@@ -31,7 +31,7 @@ Yes. Replacing one permission with another could preserve every total. After fou
 
 \clearpage
 \section{Why are there two Airflow tasks for three layers?}\label{sec:airflow}
-An Airflow directed acyclic graph (DAG) defines which task can run next \cite{airflow}. Bronze, Silver and Gold describe what the files contain. We keep those transformations in one Spark application to reuse the driver and executor on our single node. We can retry the SQL work separately once Spark has finished.
+An Airflow directed acyclic graph (DAG) sets task order \cite{airflow}. One Spark application builds all three layers to reuse the driver and executor. A separate SQL task can retry against the same files.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{airflow.png}
@@ -40,7 +40,7 @@ An Airflow directed acyclic graph (DAG) defines which task can run next \cite{ai
 \end{figure}
 
 \lead{Task 1. Kafka and Spark on K3s (120.70 seconds)}
-We manually triggered \texttt{rpki\_history} with a limit of 1,000 messages per micro-batch. The host scheduler launched \texttt{kafka\_spark\_k3s}. Its runner checked the archives, sent the chunks to Kafka and submitted Spark in cluster mode. Spark streamed six batches to Bronze, then read those files to build Silver and Gold (Table~\ref{tab:map}). An executor disappeared during the second batch. Its replacement finished the interrupted task.
+We triggered \texttt{rpki\_history} at 1,000 messages per batch. The host scheduler launched \texttt{kafka\_spark\_k3s} to check the archives, send the chunks to Kafka and submit Spark in cluster mode. Spark wrote six Bronze batches and built Silver and Gold (Table~\ref{tab:map}). A replacement executor finished the interrupted second batch.
 
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{airflow-xcom.png}
@@ -49,10 +49,10 @@ We manually triggered \texttt{rpki\_history} with a limit of 1,000 messages per 
 \end{figure}
 
 \lead{Task 2. Iceberg, Trino and dbt (92.06 seconds)}
-In \pathref{infra/airflow/dags/rpki.py}, \verb|replay >> publish| makes the second task wait for the first to succeed. The task \texttt{iceberg\_trino\_dbt} retrieves the ID, registers the existing Parquet files in Iceberg and checks all three counts. A temporary Trino pod runs the dbt model. The dashboard keeps its previous result until the checks pass.
+In \pathref{infra/airflow/dags/rpki.py}, \verb|replay >> publish| makes SQL wait for Spark. Task 2 registers the files in Iceberg, checks all three counts and runs dbt. The host run took 12.25 s. The 92.06 s on K3s includes pod startup, readiness, opening the tunnel, SQL checks and teardown. Trino reported startup 7.74 s into the task, so startup alone cannot explain the difference.
 
 \lead{Where can a failed run resume?}
-The SQL task succeeded on its first attempt here. Its policy allows one retry after ten seconds using the same files. If Spark fails while writing Silver, the SQL task stays blocked. Restarting the first task creates a new replay with its own storage prefix. This DAG has no separate retry for Silver.
+SQL succeeded on its first attempt. Airflow allows one retry after ten seconds using the same files. If Silver fails, SQL stays blocked. Rerunning Spark rebuilds all three layers under a fresh prefix.
 
 \clearpage
 \section{What did the dashboard actually read?}

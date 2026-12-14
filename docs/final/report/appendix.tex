@@ -6,7 +6,7 @@ make demo-live
 make monitor
 make airflow-ui
 \end{lstlisting}
-Trigger \texttt{rpki\_history} in Airflow. Choose 1,000 offsets per trigger. Set \texttt{lose\_executor} only for the recovery drill. After the DAG succeeds, \texttt{make rpki-show} checks the stored files against the selected result. For a run without the scheduler, use \texttt{make rpki-demo RPKI\_LIMIT=1000}.
+Trigger \texttt{rpki\_history} in Airflow. Choose 1,000 offsets per trigger. Set \texttt{lose\_executor} only for the recovery drill. During SQL, \texttt{make rpki-layers} checks the MinIO files. After success, \texttt{make rpki-show} compares the mart with the dashboard export. For a scheduler-free run, use \texttt{make rpki-demo RPKI\_LIMIT=1000}.
 
 \lead{Where to read the implementation}
 \begin{table}[H]\centering\small
@@ -52,7 +52,7 @@ Input & 1 Kafka partition, 500, 1,000 or 2,000 offsets per trigger & 48 h waterm
 Lifecycle & AvailableNow, then batch and a 768 MiB Trino pod & AvailableNow with persistent checkpoint & DAG test, temporary Hive catalog\\
 \bottomrule
 \end{tabularx}
-\caption{The RPKI limits set \texttt{maxOffsetsPerTrigger} for complete replays. The separate rate test uses a one-second trigger and a 500-offset cap.}
+\caption{RPKI replays use one executor. For the comparison in Section~\ref{sec:pace}, \texttt{make rpki-scale} sets two input ranges, a one-second trigger and 320/256 MiB of driver/executor overhead. Set \texttt{RPKI\_EXECUTORS} to 1 or 2 and \texttt{RPKI\_CAP} to 500 or 2,000.}
 \end{table}
 
 The router defaults are a ten-minute watermark delay and thirty-minute state timeout. The longer K3s settings isolate recovery. A separate local test used ten and thirty seconds respectively to check expiry, late records and gaps. For TerraDS we standardized $\log(1+x)$ features and fit K-means with seed 42 and at most 30 iterations. Three groups gave a squared-Euclidean silhouette of 0.434268.
@@ -69,7 +69,7 @@ for previous, current in zip(snapshots, snapshots[1:], strict=False):
 
 \lead{Checking the evidence}
 \newcommand{\resultlink}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/#1}{#2}}
-The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include \resultlink{milestone/rpki-k3s.json}{executor and Trino logs}, \resultlink{milestone/rpki-restarts.json}{pod and volume IDs}, \resultlink{milestone/rpki-load.json}{nine rate trials}, the \resultlink{milestone/rpki-cohort.json}{bucketed join}, \resultlink{milestone/rpki-cluster.json}{earlier replays}, \resultlink{milestone/rpki-plans.json}{physical plans} and \resultlink{milestone/rpki-replica.json}{archive recovery}. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{router run} records all five tasks.
+The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include \resultlink{milestone/rpki-k3s.json}{executor and Trino logs}, \resultlink{milestone/rpki-restarts.json}{pod and volume IDs}, \resultlink{milestone/rpki-load.json}{rate trials}, \resultlink{milestone/rpki-scale.json}{executor comparison}, \resultlink{milestone/rpki-rehearsals.json}{rehearsals}, the \resultlink{milestone/rpki-cohort.json}{bucketed join}, \resultlink{milestone/rpki-cluster.json}{earlier replays}, \resultlink{milestone/rpki-plans.json}{physical plans} and \resultlink{milestone/rpki-replica.json}{archive recovery}. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{router run} records all five tasks.
 
 For source-level checks, see the \resultlink{terrads/replay-validation.json}{Terraform replay}, \resultlink{phase17-closure/acceptance.json}{RPKI reconstruction}, \resultlink{phase20/rpki-representations.json}{storage comparison}, \resultlink{phase18-finalization/root-cause-analysis.json}{routing failure analysis}, \resultlink{phase18-finalization/full-hour-validation.json}{full-hour recovery} and \resultlink{phase19/acceptance.json}{DNS validation}. Each link opens the measured result for that experiment.
 \endgroup

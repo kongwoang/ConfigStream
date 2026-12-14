@@ -19,10 +19,11 @@ Start `make demo-live` and run `make rpki-demo RPKI_LIMIT=1000` in another termi
 [14 pinned archives](data/). [Trino and dbt](infra/lakehouse/dbt/models/rpki_daily.sql)
 produce the daily mart for [RPKI States](http://127.0.0.1:13000/rpki/).
 Follow the [Airflow walkthrough](docs/milestone-demo.md#demo-airflow-trong-60-giây) to inspect the graph and XCom.
+Run `make rpki-layers` during the SQL task to inspect MinIO through the current XCom ID.
 After a successful run, `make rpki-show` compares the Parquet row counts on MinIO with the saved mart and checks the current dashboard export.
 [Trino runs on K3s](infra/trino/pod.yaml) after Spark exits. Airflow, PyIceberg and the dbt client run on the host.
 See the [executor drill](workloads/results/milestone/rpki-k3s.json), [Kafka and MinIO restarts](workloads/results/milestone/rpki-restarts.json),
-[rate trials](workloads/results/milestone/rpki-load.json), [bucketed join](workloads/results/milestone/rpki-cohort.json), [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
+[rehearsals](workloads/results/milestone/rpki-rehearsals.json), [executor comparison](workloads/results/milestone/rpki-scale.json), [rate trials](workloads/results/milestone/rpki-load.json), [bucketed join](workloads/results/milestone/rpki-cohort.json), [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
 [HDFS replica drill](workloads/results/milestone/rpki-replica.json).
 
 Run `make help` for the main commands. On the prepared teaching Mac, run `make demo-live`, open

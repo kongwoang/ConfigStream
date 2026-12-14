@@ -1,0 +1,262 @@
+{
+  "node_requests": {
+    "when": "both executors registered",
+    "allocatable_memory_kib": 4471488,
+    "requests_mib": 4332,
+    "allocatable_millicores": 2500,
+    "requests_millicores": 2150
+  },
+  "scope": "One 3 vCPU / 6 GiB K3s node. Only Kafka to Bronze. One warmed app per configuration with a driver-side producer, 10 warm-up messages then three 10-second bursts at 800 msg/s. Cycle 100 chunks of 1,000 day-one rows. Drain fully between bursts. Order: one executor at 2000, two at 2000, one at 500.",
+  "settings": {
+    "partitions": 1,
+    "minPartitions": 2,
+    "trigger_seconds": 1,
+    "executor_cores": 1,
+    "heap_mib_each": 512,
+    "driver_overhead_mib": 320,
+    "executor_overhead_mib": 256
+  },
+  "validation": "Each second: flushed sends minus most recent completed end offset. Each run reread Bronze, required rows = distinct offsets = 24010, min 0, max 24009, partition 0. Worker writes are file log entries, including warm-up. No data mart publication.",
+  "configurations": [
+    {
+      "run": "a5989e0fac",
+      "source": {
+        "source.zip": "ecc644777b363080b258b4c898c6a20e7f7f2e37fc41e8dabe1a7a7b98869e86",
+        "application.py": "57302460a0d8cc984e3c81e9532c415a705b289789adc2727c77f83eb09626d0",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "driver": "cs-stream-a5989e0fac-89a8a9a274f8c88c-driver",
+      "executors": [
+        {
+          "pod": "configstreamstreaming-ca52e4a274f8df58-exec-1",
+          "uid": "36b2519e-c17a-4254-b73a-059796e822c5",
+          "bronze_writes": 102,
+          "sample": "closure-demo-a5989e0fac/bronze/part-0/part-00000-e2a2a7c8-86a8-44af-9ce9-a262e103553b-c000.snappy.parquet"
+        }
+      ],
+      "cap": 500,
+      "offsets": 24010,
+      "summary": {
+        "median_msg_s": 798.95,
+        "median_pending": 3500,
+        "median_drain_s": 6.88,
+        "min_guest_available_mib": 1532
+      },
+      "trials": [
+        {
+          "actual": 798.85,
+          "drain_s": 6.88,
+          "pending": [
+            800,
+            1100,
+            1400,
+            1700,
+            2000,
+            2300,
+            2600,
+            2900,
+            3200,
+            3500
+          ],
+          "target": 800
+        },
+        {
+          "actual": 798.95,
+          "drain_s": 6.88,
+          "pending": [
+            800,
+            1100,
+            1400,
+            1700,
+            2000,
+            2300,
+            2600,
+            2900,
+            3200,
+            3500
+          ],
+          "target": 800
+        },
+        {
+          "actual": 799.54,
+          "drain_s": 7.05,
+          "pending": [
+            770,
+            1070,
+            1370,
+            1670,
+            1970,
+            2270,
+            2570,
+            2870,
+            3170,
+            3470
+          ],
+          "target": 800
+        }
+      ]
+    },
+    {
+      "run": "7778d29db9",
+      "source": {
+        "source.zip": "ecc644777b363080b258b4c898c6a20e7f7f2e37fc41e8dabe1a7a7b98869e86",
+        "application.py": "57302460a0d8cc984e3c81e9532c415a705b289789adc2727c77f83eb09626d0",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "driver": "cs-stream-7778d29db9-d2cb3aa274f55bc8-driver",
+      "executors": [
+        {
+          "pod": "configstreamstreaming-32de59a274f57fcd-exec-1",
+          "uid": "b934c641-54fc-4efe-85bb-9aca3cc7c5a0",
+          "bronze_writes": 70,
+          "sample": "closure-demo-7778d29db9/bronze/part-0/part-00000-f57c51c1-7710-46be-99e0-7aed688cf6e5-c000.snappy.parquet"
+        }
+      ],
+      "cap": 2000,
+      "offsets": 24010,
+      "summary": {
+        "median_msg_s": 799.23,
+        "median_pending": 898,
+        "median_drain_s": 1.42,
+        "min_guest_available_mib": 1708
+      },
+      "trials": [
+        {
+          "actual": 795.63,
+          "drain_s": 1.42,
+          "pending": [
+            800,
+            1323,
+            1319,
+            523,
+            1323,
+            1325,
+            524,
+            1324,
+            525,
+            1325
+          ],
+          "target": 800
+        },
+        {
+          "actual": 799.23,
+          "drain_s": 1.62,
+          "pending": [
+            800,
+            901,
+            869,
+            906,
+            903,
+            898,
+            901,
+            897,
+            899,
+            898
+          ],
+          "target": 800
+        },
+        {
+          "actual": 799.49,
+          "drain_s": 1.42,
+          "pending": [
+            602,
+            605,
+            604,
+            604,
+            604,
+            604,
+            604,
+            605,
+            578,
+            604
+          ],
+          "target": 800
+        }
+      ]
+    },
+    {
+      "run": "64868bf3cc",
+      "source": {
+        "source.zip": "ecc644777b363080b258b4c898c6a20e7f7f2e37fc41e8dabe1a7a7b98869e86",
+        "application.py": "57302460a0d8cc984e3c81e9532c415a705b289789adc2727c77f83eb09626d0",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "driver": "cs-stream-64868bf3cc-c27e92a274f71b6b-driver",
+      "executors": [
+        {
+          "pod": "configstreamstreaming-7bfa45a274f73368-exec-1",
+          "uid": "16486bd9-bd66-4301-bd30-19462f46ada5",
+          "bronze_writes": 35,
+          "sample": "closure-demo-64868bf3cc/bronze/part-0/part-00000-9a9b3804-b2fd-42f6-84f5-24930427be79-c000.snappy.parquet"
+        },
+        {
+          "pod": "configstreamstreaming-7bfa45a274f73368-exec-2",
+          "uid": "d7a266c9-63be-4eca-841d-50b20c557438",
+          "bronze_writes": 35,
+          "sample": "closure-demo-64868bf3cc/bronze/part-0/part-00001-9a9b3804-b2fd-42f6-84f5-24930427be79-c000.snappy.parquet"
+        }
+      ],
+      "cap": 2000,
+      "offsets": 24010,
+      "summary": {
+        "median_msg_s": 799.56,
+        "median_pending": 889,
+        "median_drain_s": 1.65,
+        "min_guest_available_mib": 936
+      },
+      "trials": [
+        {
+          "actual": 799.67,
+          "drain_s": 1.65,
+          "pending": [
+            800,
+            1165,
+            1163,
+            1168,
+            367,
+            1167,
+            364,
+            1164,
+            1166,
+            1165
+          ],
+          "target": 800
+        },
+        {
+          "actual": 799.37,
+          "drain_s": 1.82,
+          "pending": [
+            800,
+            889,
+            882,
+            888,
+            890,
+            891,
+            888,
+            889,
+            892,
+            889
+          ],
+          "target": 800
+        },
+        {
+          "actual": 799.56,
+          "drain_s": 1.01,
+          "pending": [
+            751,
+            751,
+            745,
+            752,
+            750,
+            752,
+            750,
+            745,
+            749,
+            749
+          ],
+          "target": 800
+        }
+      ]
+    }
+  ]
+}

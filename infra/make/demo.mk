@@ -76,6 +76,10 @@ rpki-demo: rpki-data
 	.tools/airflow/bin/airflow db migrate
 	.tools/airflow/bin/airflow dags test rpki_history --conf '{"limit":$(RPKI_LIMIT)}'
 
+.PHONY: rpki-layers
+rpki-layers:
+	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.airflow.show_rpki --live
+
 rpki-show:
 	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.airflow.show_rpki
 
@@ -85,6 +89,12 @@ rpki-restart-kafka rpki-restart-minio:
 
 rpki-load: rpki-data
 	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.k8s.scripts.rpki_demo --load
+
+.PHONY: rpki-scale
+RPKI_EXECUTORS ?= 1
+RPKI_CAP ?= 2000
+rpki-scale: rpki-data
+	@PYTHONPATH=infra/k8s/scripts:. $(PY) -m infra.k8s.scripts.rpki_demo --scale $(RPKI_EXECUTORS) --limit $(RPKI_CAP)
 
 rpki-cohort: rpki-data
 	$(PY) -m spark.competency.rpki_cohort

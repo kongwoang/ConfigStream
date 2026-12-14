@@ -1,0 +1,314 @@
+{
+  "scope": "Airflow scheduler, manual rpki_history triggers, 1000 offsets per batch, lose_executor=true. K3s, one 3 vCPU 6 GiB VM. Prometheus samples are changes in the 1 s series, not per-batch counters.",
+  "rehearsals": [
+    {
+      "id": "defense-20261214-01",
+      "start_utc": "2026-12-14 14:20:50.220989",
+      "finish_utc": "2026-12-14 14:24:19.702284",
+      "state": "success",
+      "duration_s": 209.481,
+      "tasks": [
+        {
+          "task": "kafka_spark_k3s",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 115.667
+        },
+        {
+          "task": "iceberg_trino_dbt",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 88.569
+        }
+      ],
+      "run": "849714b3af",
+      "source": {
+        "source.zip": "7047d5ffac2ac24ffe1d81f5e1d956cebdf6fd1524f61fa92fb03e4b4aa77443",
+        "application.py": "50cc7a72a9741294f53d4ba6db7b59855425cb2fbaf998bc3e633cb241eb3401",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "recovery": {
+        "removed": "configstreamstreaming-28471ba274edf09c-exec-1",
+        "uid": "4a465874-683b-4de5-ab46-d2a52310d39e",
+        "replacement": "configstreamstreaming-28471ba274edf09c-exec-2",
+        "replacement_uid": "507d132f-23b3-41a6-ab47-36bc3c1460b0",
+        "driver_log": [
+          "RPKI_READ 1000",
+          "26/12/14 14:21:37 ERROR TaskSchedulerImpl: Lost executor 1",
+          "RPKI_READ 2000",
+          "RPKI_READ 4000",
+          "RPKI_READ 5000",
+          "RPKI_READ 5085"
+        ],
+        "replacement_log": [
+          "26/12/14 14:21:39 INFO Executor: Running task 0.1 in stage 1.0 (TID 2)",
+          "RPKI_BRONZE_ATTEMPT 1",
+          "26/12/14 14:21:44 INFO Executor: Finished task 0.1 in stage 1.0 (TID 2). 3720 bytes result sent to driver"
+        ]
+      },
+      "prometheus_pending_at_unix_s": [
+        [
+          1797258072,
+          5085
+        ],
+        [
+          1797258096,
+          4085
+        ],
+        [
+          1797258106,
+          3085
+        ],
+        [
+          1797258107,
+          1085
+        ],
+        [
+          1797258108,
+          0
+        ]
+      ],
+      "trino": {
+        "pod": "rpki-trino-25bdj",
+        "uid": "088aea04-6e89-4493-8aff-d5798c7a0129",
+        "dbt_tests": 5,
+        "query": "20261214_142334_00015_v6iji",
+        "days_verified": 14
+      },
+      "counts": {
+        "messages": 5085,
+        "retries": 14,
+        "silver": 5062923,
+        "gold": 367204
+      },
+      "files": [
+        "bronze/    6 Parquet files        5,085 Kafka deliveries",
+        "silver/    2 Parquet files    5,062,923 daily observations",
+        "gold/     12 Parquet files      367,204 distinct permissions"
+      ],
+      "dashboard_matched_at_finish": true
+    },
+    {
+      "id": "defense-20261214-02",
+      "start_utc": "2026-12-14 14:24:24.231039",
+      "finish_utc": "2026-12-14 14:25:18.474368",
+      "state": "failed",
+      "duration_s": 54.243,
+      "tasks": [
+        {
+          "task": "kafka_spark_k3s",
+          "state": "failed",
+          "attempt": 1,
+          "seconds": 51.594
+        },
+        {
+          "task": "iceberg_trino_dbt",
+          "state": "upstream_failed",
+          "attempt": 0,
+          "seconds": 0.0
+        }
+      ],
+      "run": "9c7d0ce22d",
+      "seed_error": [
+        "ConnectionRefusedError: [Errno 111] Connection refused",
+        "botocore.exceptions.EndpointConnectionError: Could not connect to the endpoint URL: \"http://minio.cs-infra.svc.cluster.local:9000/cs-owned-k8s\""
+      ],
+      "action": "MinIO endpoint refused the initial bucket check. No producer was started or mart published. Added bounded startup retries before Kafka sends. The next DAG used a new prefix. Root cause of the refusal is unknown."
+    },
+    {
+      "id": "defense-20261214-03",
+      "start_utc": "2026-12-14 14:25:39.206960",
+      "finish_utc": "2026-12-14 14:29:17.534560",
+      "state": "success",
+      "duration_s": 218.328,
+      "tasks": [
+        {
+          "task": "kafka_spark_k3s",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 120.843
+        },
+        {
+          "task": "iceberg_trino_dbt",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 91.13
+        }
+      ],
+      "run": "ead0e3063e",
+      "live_minio_check": true,
+      "source": {
+        "source.zip": "7047d5ffac2ac24ffe1d81f5e1d956cebdf6fd1524f61fa92fb03e4b4aa77443",
+        "application.py": "57302460a0d8cc984e3c81e9532c415a705b289789adc2727c77f83eb09626d0",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "recovery": {
+        "removed": "configstreamstreaming-4e67fea274f258ee-exec-1",
+        "uid": "8cd8dc4f-9a0f-44da-9eff-1a22fd2ad186",
+        "replacement": "configstreamstreaming-4e67fea274f258ee-exec-2",
+        "replacement_uid": "5e4fc23d-2471-4411-a5aa-95c225c76052",
+        "driver_log": [
+          "RPKI_READ 1000",
+          "26/12/14 14:26:26 ERROR TaskSchedulerImpl: Lost executor 1",
+          "RPKI_READ 2000",
+          "RPKI_READ 3000",
+          "RPKI_READ 4000",
+          "RPKI_READ 5000",
+          "RPKI_READ 5085"
+        ],
+        "replacement_log": [
+          "26/12/14 14:26:28 INFO Executor: Running task 0.1 in stage 1.0 (TID 2)",
+          "RPKI_BRONZE_ATTEMPT 1",
+          "26/12/14 14:26:34 INFO Executor: Finished task 0.1 in stage 1.0 (TID 2). 3720 bytes result sent to driver"
+        ]
+      },
+      "prometheus_pending_at_unix_s": [
+        [
+          1797258361,
+          5085
+        ],
+        [
+          1797258385,
+          4085
+        ],
+        [
+          1797258395,
+          3085
+        ],
+        [
+          1797258396,
+          2085
+        ],
+        [
+          1797258397,
+          1085
+        ],
+        [
+          1797258399,
+          85
+        ],
+        [
+          1797258400,
+          0
+        ]
+      ],
+      "trino": {
+        "pod": "rpki-trino-rrccs",
+        "uid": "3f936c00-a612-448e-88dd-cdd7294f7173",
+        "dbt_tests": 5,
+        "query": "20261214_142830_00015_5xvza",
+        "days_verified": 14
+      },
+      "counts": {
+        "messages": 5085,
+        "retries": 14,
+        "silver": 5062923,
+        "gold": 367204
+      },
+      "files": [
+        "bronze/    6 Parquet files        5,085 Kafka deliveries",
+        "silver/    2 Parquet files    5,062,923 daily observations",
+        "gold/     12 Parquet files      367,204 distinct permissions"
+      ],
+      "dashboard_matched_at_finish": true
+    },
+    {
+      "id": "defense-20261214-04",
+      "start_utc": "2026-12-14 14:35:11.415856",
+      "finish_utc": "2026-12-14 14:38:45.312141",
+      "state": "success",
+      "duration_s": 213.896,
+      "tasks": [
+        {
+          "task": "kafka_spark_k3s",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 116.375
+        },
+        {
+          "task": "iceberg_trino_dbt",
+          "state": "success",
+          "attempt": 1,
+          "seconds": 92.095
+        }
+      ],
+      "run": "08aa822690",
+      "live_minio_check": true,
+      "source": {
+        "source.zip": "ecc644777b363080b258b4c898c6a20e7f7f2e37fc41e8dabe1a7a7b98869e86",
+        "application.py": "57302460a0d8cc984e3c81e9532c415a705b289789adc2727c77f83eb09626d0",
+        "rules.yaml": "eea7282be61fe6c7033e801d0dc978472d0aa791b77b2219389dd9613aaab5e2"
+      },
+      "recovery": {
+        "removed": "configstreamstreaming-48b764a274fb0ec6-exec-1",
+        "uid": "fc315d39-7755-4d41-9d83-9a5da9c2181b",
+        "replacement": "configstreamstreaming-48b764a274fb0ec6-exec-2",
+        "replacement_uid": "65b7ba5c-a7ef-439b-810c-009d1ca800ec",
+        "driver_log": [
+          "RPKI_READ 1000",
+          "26/12/14 14:35:57 ERROR TaskSchedulerImpl: Lost executor 1",
+          "RPKI_READ 2000",
+          "RPKI_READ 4000",
+          "RPKI_READ 5000",
+          "RPKI_READ 5085"
+        ],
+        "replacement_log": [
+          "26/12/14 14:36:00 INFO Executor: Running task 0.1 in stage 1.0 (TID 2)",
+          "RPKI_BRONZE_ATTEMPT 1",
+          "26/12/14 14:36:05 INFO Executor: Finished task 0.1 in stage 1.0 (TID 2). 3720 bytes result sent to driver"
+        ]
+      },
+      "prometheus_pending_at_unix_s": [
+        [
+          1797258933,
+          5085
+        ],
+        [
+          1797258956,
+          4085
+        ],
+        [
+          1797258968,
+          3085
+        ],
+        [
+          1797258969,
+          1085
+        ],
+        [
+          1797258970,
+          0
+        ]
+      ],
+      "trino": {
+        "pod": "rpki-trino-5ndfh",
+        "uid": "d6b47428-de24-461c-b3a7-826490cf4e1b",
+        "dbt_tests": 5,
+        "query": "20261214_143800_00015_uduif",
+        "days_verified": 14
+      },
+      "counts": {
+        "messages": 5085,
+        "retries": 14,
+        "silver": 5062923,
+        "gold": 367204
+      },
+      "files": [
+        "bronze/    6 Parquet files        5,085 Kafka deliveries",
+        "silver/    2 Parquet files    5,062,923 daily observations",
+        "gold/     12 Parquet files      367,204 distinct permissions"
+      ],
+      "dashboard_matched_at_finish": true
+    }
+  ],
+  "task_2_comparison": {
+    "host_run": "defense-20261214-180106",
+    "host_seconds": 12.253,
+    "k3s_run": "k3s-executor-20261214c",
+    "k3s_seconds": 92.059,
+    "task_start_utc": "2026-12-14 13:56:33.168592",
+    "trino_server_started_utc": "2026-12-14T13:56:40.909Z",
+    "finished_queries": 23,
+    "note": "Timing includes startup, readiness, tunnel, validation and teardown. These were separate runs, not an isolated query benchmark."
+  }
+}

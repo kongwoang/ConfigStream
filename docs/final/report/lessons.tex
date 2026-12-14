@@ -29,7 +29,7 @@
 {During Spark execution we pause Elasticsearch to release memory. A running API process can still be unable to answer history requests. A previously successful dashboard probe can mislead the operator.}
 {We tested process liveness and backend readiness separately. A liveness check is cheap but cannot detect missing index aliases. A readiness check depends on Elasticsearch and can temporarily remove the only available API endpoint. We also simulated an HTTP 503 after a successful check.}
 {The API locates Elasticsearch through Kubernetes Service DNS. The deployment uses \texttt{/healthz} for liveness and \texttt{/readyz} to check the backend and aliases. The browser bounds a probe to five seconds and a metadata request to ten. In the browser test, readiness changed to unavailable and the history view showed an error. After restoration the runner waited for both rollouts.}
-{A service address can remain stable while its endpoints change. There is only one API replica. We tested neither traffic distribution across replicas nor a circuit breaker. A timeout limits one request.}
+{A rehearsal failed when the seed pod could not connect to MinIO. Airflow blocked SQL. We added bounded retries to the initial bucket check, before Kafka sends begin. We have one API replica and no circuit breaker.}
 
 \lesson{Performance Optimization}
 {After we repaired the large RIS comparison, recovery still failed after 271.528 seconds. Keeping ordered rows in memory for the final fingerprint exhausted the Java heap.}
@@ -56,13 +56,13 @@ RPKI run & \multicolumn{3}{c}{Last samples (MiB/s)} & Outcome\\
 \label{tab:guard}
 \end{table}
 Five-second sampling missed short batches. We switched Prometheus to one second for Figure~\ref{fig:pace}. Alerts cover gateway loss, two minutes of backlog and failed router recovery.}
-{Use Spark progress for individual batches and the chart for the overall trend. Local logs remain separate.}
+{Check disk space before pulling images. K3s evicted the API under disk pressure. After expanding the disk from 48 to 64 GiB, we verified all four volume claim IDs. CPU and RAM stayed fixed.}
 
 \lesson{Scaling}
-{How do batch size and arrival rate affect a single executor?}
-{More partitions allow smaller tasks but add scheduling work. Raising the offset limit reduces the number of triggers and can increase peak memory use.}
-{Raising the offset limit from 500 to 2,000 cut total trigger time from 12.352 to 8.000 s. With a 500-offset cap per second, the median queue after ten seconds reached 413 at 500 messages/s and 3,365 at 800 (Table~\ref{tab:paced}).}
-{A cap controls batch size at the cost of waiting time. We have yet to test multiple executors.}
+{At 800 messages/s, was the queue caused by the 500-offset cap or by a lack of workers?}
+{A higher cap lets one executor read more per trigger but can increase memory use. A second executor can process another range in parallel but needs its own heap. We kept one core per executor.}
+{With two input ranges, raising the cap to 2,000 cut median drain time from 6.88 to 1.42 s. A second executor at that cap took 1.65 s. The two pods shared the writes evenly and total memory requests reached 99\% of allocatable RAM.}
+{We kept one executor for the replay. A longer trial with independent producers would be needed to estimate sustained throughput.}
 
 \clearpage
 \lesson{Data Quality \& Testing}

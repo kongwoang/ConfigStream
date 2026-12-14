@@ -77,7 +77,10 @@ def parse_args():
     parser.add_argument("--environment", default="configstream-env")
     parser.add_argument("--search-writer", action="store_true")
     parser.add_argument("--demo-code", help="Immutable ConfigMap with the isolated demo source")
+    parser.add_argument("--scale", type=int, choices=(1, 2), help="RPKI load test executors")
     args = parser.parse_args()
+    if args.scale and (not args.demo_code or args.mode != "stream"):
+        parser.error("--scale requires an isolated streaming demo")
     if not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,39}", args.run_id):
         raise ValueError("Invalid run ID")
     if args.demo_code and (
@@ -154,11 +157,22 @@ def spark_config(args):
                 "spark.ui.enabled": "false",
             }
         )
+    if getattr(args, "scale", None):
+        # Fit two one-core workers alongside the driver on the same 6 GiB node.
+        configuration.update(
+            {
+                "spark.executor.instances": str(args.scale),
+                "spark.driver.memoryOverhead": "320m",
+                "spark.executor.memoryOverhead": "256m",
+                "spark.scheduler.minRegisteredResourcesRatio": "1.0",
+                "spark.kubernetes.driverEnv.RPKI_SCALE": str(args.scale),
+            }
+        )
     return configuration
 
 
 def spark_command(args, entry):
-    """Submit the Python driver to the in-cluster API with one executor."""
+    """Submit the Python driver to the in-cluster API."""
     command = [
         "/opt/spark/bin/spark-submit",
         "--master",

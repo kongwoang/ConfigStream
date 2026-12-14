@@ -93,7 +93,7 @@ def observe(directory, run_id, total, drill):
     backlog(directory, total - int(read[-1]) if read else total)
 
 
-def cluster(limit, load=False):
+def cluster(limit, load=False, *, scale=None):
     drill = not load and os.getenv("RPKI_LOSE_EXECUTOR") == "true"
     run_id = uuid4().hex[:10]
     versions = json.loads(Path("infra/k8s/versions.json").read_text())
@@ -112,8 +112,11 @@ def cluster(limit, load=False):
                         "stream",
                         "load",
                         observe=lambda: observe(directory, run_id, None, False),
+                        scale=scale,
                     )
                     validate_live_campaign(directory)
+                    if scale and len(result["executors"]) != scale:
+                        raise RuntimeError("Unexpected executor count during scaling trial")
                     result.update(source=source, limit=limit)
                     (directory / "load.json").write_text(json.dumps(result, indent=2))
                 finally:
@@ -168,14 +171,18 @@ def mart(run_id):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--limit", type=int, choices=(500, 1000, 2000), default=500)
-    parser.add_argument("--mart")
-    parser.add_argument("--load", action="store_true")
+    parser.add_argument("--limit", type=int, choices=(500, 1000, 2000))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--mart")
+    mode.add_argument("--load", action="store_true")
+    mode.add_argument("--scale", type=int, choices=(1, 2), help="Executors for 800 msg/s bursts")
     args = parser.parse_args()
     dedicated_cluster()
-    if args.load:
-        cluster(500, load=True)
+    if args.scale:
+        cluster(args.limit or 2000, load=True, scale=args.scale)
+    elif args.load:
+        cluster(args.limit or 500, load=True)
     elif args.mart:
         mart(args.mart)
     else:
-        cluster(args.limit)
+        cluster(args.limit or 500)

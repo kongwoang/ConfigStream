@@ -1,9 +1,6 @@
 \clearpage
 \section{When do new messages outpace Bronze?}\label{sec:pace}
-The earlier replay started with a full queue. This time Spark was already reading while a producer sent messages to the same partition. With a one-second trigger and a 500-offset limit, even a fast batch must leave work for the next trigger if more than 500 messages arrive in a second.
-
-\lead{Nine bursts on one executor}
-We cycled through 100 real chunks from day one. Each carried 1,000 projected records. After ten warm-up messages, we sent ten-second bursts at three rates. We rotated the order across three rounds and waited for the queue to empty between bursts. The application wrote and reread 45,010 distinct offsets, from 0 through 45,009. Repeated payloads tested delivery and storage. They added no new observations to the daily history.
+We started Spark before the producer. The driver sent ten-second bursts to one Kafka partition, cycling through 100 real chunks of 1,000 rows. With one executor and a limit of 500 offsets per one-second trigger, we rotated the order of three rates across three rounds. Bronze retained 45,010 distinct offsets, including ten warm-up messages. We waited for an empty queue between bursts.
 
 \begin{table}[H]\centering\small
 \begin{tabularx}{\linewidth}{@{}r r Y r@{}}
@@ -15,19 +12,30 @@ Target (msg/s) & Actual (msg/s) & Pending after 10 s, in run order & Drain time 
 800 & 799.71 & 3,000, 3,365, 3,414 & 6.86\\
 \bottomrule
 \end{tabularx}
-\caption{Median actual send rate and median time to catch up across three trials. Each second we subtracted Spark's latest completed end offset from acknowledged sends. We checked for an empty queue every 0.2 seconds after sending stopped.}
+\caption{Medians for rate and drain time. Pending includes the running batch. We subtracted the last completed end offset from acknowledged sends each second, then checked every 0.2 s during drain.}
 \label{tab:paced}
 \end{table}
 \begin{figure}[H]\centering
 \includegraphics[width=\linewidth]{paced.png}
-\caption{Grafana with one-second Prometheus scrapes. Each high peak corresponds to an 800-message/s burst. The right panel still shows the previous verified mart because this test stops at Bronze.}
+\caption{Prometheus sampled every second. The three highest peaks correspond to 800 messages/s. This test stopped at Bronze, so the mart on the right stayed unchanged.}
 \label{fig:pace}
 \end{figure}
 
-\lead{Why did a queue remain at 200 messages per second?}
-The sampled backlog includes messages in a running batch. At 200 and 500 messages/s, this ordinary delay could explain hundreds of pending messages. At 800, the producer exceeded the configured budget by about 300 per second. The median backlog reached 3,365 after ten seconds. All three bursts at this rate took over six more seconds to drain.
+\lead{Would a higher limit or a second executor help?}
+We repeated 800 messages/s with two Spark input ranges on the same Kafka partition. Each configuration used a fresh application, one warm-up and three bursts. All three checks found 24,010 distinct, consecutive offsets per application.
 
-This test locates a limit we set in software. It cannot establish the node's maximum capacity. The nine bursts shared one warmed process, and the producer ran in the driver pod. A longer test would need a separate producer, more rate settings and a comparison with the cap raised.
+\begin{center}\small
+\begin{tabular}{@{}rrrrr@{}}
+\toprule
+Executors & Cap per trigger & Sent (msg/s) & Pending at 10 s & Drain (s)\\
+\midrule
+1 & 500 & 798.95 & 3,500 & 6.88\\
+1 & 2,000 & 799.23 & 898 & 1.42\\
+2 & 2,000 & 799.56 & 889 & 1.65\\
+\bottomrule
+\end{tabular}
+\end{center}
+These are medians. With the higher limit, the queue drained sooner. Both executors wrote 35 files each, yet adding a worker gave no clear benefit. The short bursts measure recovery from this load. They do not establish sustained capacity.
 
 \clearpage
 \section{What survived a pod replacement?}\label{sec:pods}

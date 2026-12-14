@@ -41,13 +41,28 @@ def committed_batch(config, batch_id):
     }
 
 
-def run(mode):
+def wait_for_lake(lake):
+    """Retry only the startup check, before any Kafka deliveries or Spark writes."""
+    from time import sleep
+
+    from botocore.exceptions import EndpointConnectionError
+
     from lake.client import ensure_bucket
 
+    for delay in (2, 4, 8):
+        try:
+            return ensure_bucket(lake)
+        except EndpointConnectionError:
+            print(f"MinIO unavailable at startup, retrying in {delay}s", flush=True)
+            sleep(delay)
+    ensure_bucket(lake)
+
+
+def run(mode):
     config = SparkConfig.from_env()
     if config.lake is None:
         raise ValueError("Kubernetes demonstration requires the committed lake")
-    ensure_bucket(config.lake)
+    wait_for_lake(config.lake)
     rpki = os.environ.get("CONFIGSTREAM_WORKLOAD") == "rpki"
     if rpki:
         from spark import rpki_job

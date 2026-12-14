@@ -82,3 +82,46 @@ def test_trino_pod_is_removed_if_verification_fails(scripts, tmp_path, monkeypat
         "pod/rpki-trino-123",
         "--ignore-not-found",
     )
+
+
+def test_only_scale_trials_use_the_smaller_pod_budget(scripts):
+    from types import SimpleNamespace
+
+    from submit import spark_config
+
+    args = SimpleNamespace(image="fixture", run_id="test", mode="stream", demo_code="cs-demo-test")
+    normal = spark_config(args)
+    assert normal["spark.executor.memoryOverhead"] == "512m"
+    assert "spark.kubernetes.driverEnv.RPKI_SCALE" not in normal
+    for count in (1, 2):
+        args.scale = count
+        conf = spark_config(args)
+        assert conf["spark.executor.instances"] == str(count)
+        assert conf["spark.kubernetes.driverEnv.RPKI_SCALE"] == str(count)
+        assert conf["spark.executor.cores"] == "1"
+        assert conf["spark.driver.memoryOverhead"] == "320m"
+        assert conf["spark.executor.memoryOverhead"] == "256m"
+
+
+def test_minio_startup_retry_is_bounded_and_only_for_connection_errors(monkeypatch):
+    from unittest.mock import Mock, call
+
+    error = pytest.importorskip("botocore.exceptions").EndpointConnectionError(endpoint_url="test")
+    from infra.k8s.application import wait_for_lake
+
+    sleep = Mock()
+    check = Mock(side_effect=[error, None])
+    monkeypatch.setattr("time.sleep", sleep)
+    monkeypatch.setattr("lake.client.ensure_bucket", check)
+    wait_for_lake("demo")
+    assert check.call_count == 2
+    sleep.assert_called_once_with(2)
+    sleep.reset_mock()
+    check.side_effect = error
+    with pytest.raises(type(error)):
+        wait_for_lake("demo")
+    assert sleep.call_args_list == [call(2), call(4), call(8)]
+    check.side_effect = PermissionError
+    with pytest.raises(PermissionError):
+        wait_for_lake("demo")
+    assert check.call_count == 7

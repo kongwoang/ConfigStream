@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import lzma
+import os
 from itertools import batched, islice
 from time import monotonic, sleep
 
@@ -42,7 +43,12 @@ def run(spark, config):
     )
     topic = config.snapshots_topic
     root = config.lake.uri("bronze")
-    stream = read_snapshots(spark, config).select("key", "value", "partition", "offset")
+    # Split the same Kafka partition into two offset ranges in both scaling trials.
+    scale = os.getenv("RPKI_SCALE")
+    rates = (800,) if scale else RATES
+    stream = read_snapshots(spark, config, min_partitions=2 if scale else 1).select(
+        "key", "value", "partition", "offset"
+    )
     query = (
         stream.writeStream.option("checkpointLocation", str(config.checkpoint_dir))
         .trigger(processingTime="1 second")
@@ -95,7 +101,7 @@ def run(spark, config):
         pulse(10, 1)
         trials = []
         for i in range(3):
-            for rate in RATES[i:] + RATES[:i]:
+            for rate in rates[i:] + rates[:i]:
                 trial = pulse(rate, SECONDS)
                 print("PULSE", trial, flush=True)
                 trials.append(trial)
