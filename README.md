@@ -1,32 +1,24 @@
-<h1 align="center">
-  <img src="frontend/public/favicon.svg" width="34" alt="" />
-  ConfigStream
-</h1>
+<h1 align="center">ConfigStream</h1>
 
 <p align="center">
-  Theo dõi thay đổi cấu hình, phân biệt bản gửi lại với lần khôi phục và xem lịch sử theo ngày.
+  Track configuration changes, distinguish retries from rollbacks, and replay history after a failure.
 </p>
 
 <p align="center">
-  <a href="https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml?query=branch%3Afinal"><img src="https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml/badge.svg?branch=final" alt="CI trên final" /></a>
-  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&amp;logoColor=white" alt="Python 3.12" /></a>
-  <a href="src/spark/"><img src="https://img.shields.io/badge/Apache_Spark-4.0-E25A1C?logo=apachespark&amp;logoColor=white" alt="Apache Spark 4.0" /></a>
-  <a href="infra/k8s/"><img src="https://img.shields.io/badge/Kubernetes-K3s-326CE5?logo=kubernetes&amp;logoColor=white" alt="Kubernetes K3s" /></a>
-  <a href="frontend/"><img src="https://img.shields.io/badge/Next.js-16-171717?logo=nextdotjs&amp;logoColor=white" alt="Next.js 16" /></a>
+  <img src="docs/stack.svg" width="864" alt="Python 3.12, Kafka, Strimzi, Apache Spark 4.0, PySpark, Structured Streaming, RocksDB, MinIO, Parquet, Iceberg, PyIceberg, Trino, dbt, DuckDB, SQLite, HDFS, Java 21, Scala, Spark SQL, MLlib, GraphFrames, pandas, PyArrow, Elasticsearch, FastAPI, Uvicorn, Pydantic, Nginx, Node.js 24, Next.js 16, TypeScript, React, Tailwind CSS, Radix UI, TanStack Table, Recharts, Zod, Airflow, Kubernetes (K3s), Helm, Kustomize, Docker Compose, Lima, Prometheus, Grafana, GitHub Actions, Make, uv, Ruff, pytest, Vitest, Playwright, Prettier and Kubeconform" />
 </p>
 
 <p align="center">
-  <a href="#chạy-nhanh">Chạy nhanh</a> ·
-  <a href="#tech-stack">Tech stack</a> ·
-  <a href="docs/rpki.png">Xem dashboard</a> ·
-  <a href="docs/milestone-demo.md">Hướng dẫn demo</a>
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#dashboard">Dashboard</a> ·
+  <a href="#run-on-k3s">Run on K3s</a> ·
+  <a href="data/README.md">Datasets</a> ·
+  <a href="docs/milestone-demo.md">Demo guide (VI)</a>
 </p>
 
-[![Luồng RPKI từ Kafka đến ba tầng dữ liệu trên MinIO, qua Trino và dbt đến dashboard Next.js](docs/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)
+## Quick start
 
-## Chạy nhanh
-
-Cần Git, Make và Python 3 có `venv`, `pip`. Lần đầu chạy, `make setup` cài uv và tạo môi trường Python 3.12.
+Install Git, Make and Python 3 with `venv` and `pip`. The first setup downloads uv and creates a Python 3.12 environment.
 
 ```sh
 git clone --branch final --single-branch https://github.com/kongwoang/ConfigStream.git
@@ -35,7 +27,7 @@ make setup
 make processing-demo
 ```
 
-Ví dụ chạy ngay trên máy. ConfigStream che mật khẩu, chuẩn hoá hai phiên bản của router và in phần thay đổi.
+The [local example](src/processing/demo.py) masks passwords and compares two router configurations. It runs without Kafka or Kubernetes.
 
 ```diff
 - logging enabled
@@ -44,33 +36,32 @@ Ví dụ chạy ngay trên máy. ConfigStream che mật khẩu, chuẩn hoá hai
 + telnet enabled
 ```
 
-### Xem dashboard
+## Dashboard
 
-Với Node.js 24, bạn có thể xem dữ liệu mẫu mà không cần dựng cụm.
+With Node.js 24, explore the saved runs locally.
 
 ```sh
 (cd frontend && npm ci)
 make demo-ui
 ```
 
-Mở [Operations](http://127.0.0.1:13000/operations/) và chọn **Replay flow** để xem từng bước xử lý. Ở [RPKI States](http://127.0.0.1:13000/rpki/), chọn một ngày để xem số quyền định tuyến được thêm hoặc gỡ bỏ.
+- Open [Operations](http://127.0.0.1:13000/operations/) and select **Replay flow** to follow a router update through a driver restart.
+- Open [RPKI States](http://127.0.0.1:13000/rpki/) and select a day to see how many routing permissions appeared or disappeared.
 
-## Tech stack
+[![RPKI data flow from Kafka through the Bronze, Silver and Gold layers on MinIO to the verified Trino mart and Next.js dashboard](docs/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)
 
-| Thành phần | Công nghệ | Vai trò |
-| --- | --- | --- |
-| [Thu nhận](src/spark/streaming/kafka_source.py) | Kafka · Strimzi | Nhận bản tin và giữ offset để đọc lại |
-| [Xử lý](src/spark/rpki_job.py) | PySpark · Structured Streaming | Ghi Bronze, loại gói trùng ở Silver và tổng hợp lịch sử ở Gold |
-| [Lưu trữ](infra/lakehouse/rpki.py) | MinIO · Parquet · Iceberg | Lưu dữ liệu và truy vấn các phiên bản bảng |
-| [Phân tích](infra/lakehouse/dbt/models/rpki_daily.sql) | Trino · dbt | Tính số quyền tăng giảm và kiểm tra kết quả trước khi công bố |
-| [Tra cứu](src/api/) | Elasticsearch · FastAPI · Next.js | Tìm lịch sử router và xem các thay đổi trên dashboard |
-| [Điều phối](infra/airflow/dags/rpki.py) | Airflow · Kubernetes (K3s) | Chạy Spark trước, khởi động Trino sau khi Spark hoàn tất |
-| [Giám sát](docs/rpki-paced.png) | Prometheus · Grafana | Theo dõi hàng đợi khi Kafka nhận dữ liệu |
+[Spark](src/spark/rpki_job.py) keeps every Kafka delivery in Bronze, removes retried chunks in Silver and records each permission’s active days in Gold. [Airflow](infra/airflow/dags/rpki.py) passes the run ID to the SQL task. The dashboard updates only after [Trino and dbt](infra/lakehouse/dbt/models/rpki_daily.sql) verify the daily totals.
 
 <details>
-<summary><strong>Chạy pipeline RPKI trên K3s</strong></summary>
+<summary>Preview the dashboard</summary>
 
-Dùng [cụm K3s đã chuẩn bị](infra/k8s/README.md). Dừng `make demo-ui` nếu đang chạy để giải phóng cổng 13000. Từ thư mục gốc, cài thêm các phụ thuộc và tải [14 tệp RPKI](data/README.md).
+![Daily additions and removals in the RPKI dashboard](docs/rpki.png)
+
+</details>
+
+## Run on K3s
+
+Use a [prepared K3s cluster](infra/k8s/README.md) with the project images, persistent volumes and credentials. Stop the local dashboard first to free port 13000.
 
 ```sh
 make setup-full
@@ -79,14 +70,26 @@ make rpki-data
 (cd frontend && npm ci)
 ```
 
-Mở ba terminal riêng, lần lượt chạy `make demo-live`, `make monitor` và `make airflow-ui`. Trong [Airflow](http://127.0.0.1:18080/), bật `rpki_history`, chọn **Trigger DAG** và đặt `limit=1000`.
+1. Start `make demo-live`, `make monitor` and `make airflow-ui` in separate terminals.
+2. In [Airflow](http://127.0.0.1:18080/), enable `rpki_history` and select **Trigger DAG**. Set `limit=1000`. Enable `lose_executor` to test recovery during a Bronze write.
+3. Watch the queue in [Grafana](http://127.0.0.1:13001/d/configstream). Run `make rpki-layers` while Trino is running, then `make rpki-show` after the DAG succeeds.
 
-Chạy `make rpki-layers` khi Trino đang xử lý để kiểm tra các tệp trên MinIO. Khi DAG hoàn tất, `make rpki-show` đối chiếu kết quả với dashboard. Xem [hướng dẫn chạy và thử lỗi](docs/milestone-demo.md) để theo dõi từng pod.
+<details>
+<summary>Development and test commands</summary>
+
+| Command | What it does |
+| --- | --- |
+| `make help` | List available commands |
+| `make check` | Run lint, formatting checks and unit tests |
+| `make api-test` | Test the API after `make setup-full` |
+| `make spark-test` | Test Spark transformations with Java 21 after `make setup-full` |
+| `make rpki-scale RPKI_EXECUTORS=2` | Measure Bronze lag on the prepared cluster with two executors |
+| `make rpki-restore` | Check a backup in a temporary HDFS cluster after a successful RPKI run |
 
 </details>
 
 ---
 
-[Hướng dẫn dữ liệu](data/) · [Báo cáo](docs/ConfigStream.pdf) · [Thí nghiệm](workloads/results/milestone/) · [Nhánh phát triển](https://github.com/kongwoang/ConfigStream/tree/dev)
+[CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml) · [Report](docs/ConfigStream.pdf) · [Experiments](workloads/results/milestone/) · [Development branch](https://github.com/kongwoang/ConfigStream/tree/dev)
 
 **IT4043E · Group 4** &nbsp; Pham Cong Hoang · Le Tien Hop · Mai Vu Hoang · Nguyen Duc Dung
