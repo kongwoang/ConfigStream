@@ -56,7 +56,7 @@ SQL succeeded on its first attempt. Airflow allows one retry after ten seconds u
 
 \clearpage
 \section{What did the dashboard actually read?}
-The chart shows the run in Figure~\ref{fig:dag}. Its daily values match the earlier runs with Trino on the host (Table~\ref{tab:load}). Green groups the three layers written by Spark. Orange marks the SQL result.
+Choose \textbf{Use report run} in Pipeline \& Operations to inspect the same results as Figures~\ref{fig:architecture} and~\ref{fig:dag}. Open RPKI States to see the 14 days. Their values match the earlier host trials (Table~\ref{tab:load}).
 
 On the demo machine, \texttt{make rpki-show} follows the XCom ID to MinIO. The Parquet footers in six Bronze, two Silver and twelve Gold files gave the counts in Table~\ref{tab:map}. The command also matched this run's saved mart to the dashboard export, including its Trino query ID.
 
