@@ -19,6 +19,15 @@
                 {"refId":"B","expr":"configstream_changes","instant":true,"legendFormat":"Changes"},
                 {"refId":"C","expr":"configstream_dbt_tests_passed","instant":true,"legendFormat":"dbt checks"},
                 {"refId":"D","expr":"configstream_verified","instant":true,"legendFormat":"Verified"},
-                {"refId":"E","expr":"configstream_failed","instant":true,"legendFormat":"Failed"}]}
+                {"refId":"E","expr":"configstream_failed","instant":true,"legendFormat":"Failed"}]},
+    {"title":"RPKI · unprocessed Kafka messages (sampled during replay)","id":4,"type":"timeseries","gridPos":{"x":0,"y":15,"w":14,"h":8},
+     "datasource":{"type":"prometheus","uid":"cs-prom"},
+     "targets":[{"refId":"A","expr":"configstream_rpki_pending","legendFormat":"Pending chunks"}]},
+    {"title":"RPKI · last verified mart","id":5,"type":"stat","gridPos":{"x":14,"y":15,"w":10,"h":8},
+     "datasource":{"type":"prometheus","uid":"cs-prom"},
+     "fieldConfig":{"defaults":{"color":{"mode":"fixed","fixedColor":"light-blue"}},"overrides":[]},
+     "targets":[{"refId":"A","expr":"configstream_rpki_silver_rows","instant":true,"legendFormat":"Silver rows"},
+                {"refId":"B","expr":"configstream_rpki_gold_members","instant":true,"legendFormat":"Gold members"},
+                {"refId":"C","expr":"configstream_rpki_mart_days","instant":true,"legendFormat":"Days"}]}
   ]
 }

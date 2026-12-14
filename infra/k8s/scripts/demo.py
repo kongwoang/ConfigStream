@@ -28,7 +28,7 @@ def stage_result(log, stage):
     return matches[0]
 
 
-def submit(run_id, image, directory, mode, stage):
+def submit(run_id, image, directory, mode, stage, *, observe=None):
     validate_live_campaign(directory)
     name = f"cs-demo-{run_id}"
     print(f"Submitting {mode} on {VM}", flush=True)
@@ -58,6 +58,8 @@ def submit(run_id, image, directory, mode, stage):
         terminal = {c["type"] for c in status.get("conditions", []) if c["status"] == "True"}
         if terminal & {"Complete", "Failed"}:
             break
+        if observe:
+            observe()
         if monotonic() - started > 930:
             raise TimeoutError(job)
         sleep(4)
@@ -152,6 +154,15 @@ def publish(directory, run, status):
     temporary.replace(directory.parent / "demo-run.json")
 
 
+def dedicated_cluster():
+    os.environ["KUBECONFIG"] = str(PRIVATE / "kubeconfig")
+    os.environ["PATH"] = str(ROOT / ".tools/lima/bin") + os.pathsep + os.environ["PATH"]
+    nodes = get("nodes")["items"]
+    if [node["metadata"]["name"] for node in nodes] != [VM]:
+        raise RuntimeError("Run only on the dedicated ConfigStream K3s node")
+    kubectl("wait", "node/" + VM, "--for=condition=Ready", "--timeout=20s")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--copies", type=int, choices=range(1, 1001), metavar="1..1000", default=10)
@@ -162,12 +173,7 @@ def main():
     )
     parser.add_argument("--airflow", action="store_true", help="Return run ID via XCom")
     args = parser.parse_args()
-    os.environ["KUBECONFIG"] = str(PRIVATE / "kubeconfig")
-    os.environ["PATH"] = str(ROOT / ".tools/lima/bin") + os.pathsep + os.environ["PATH"]
-    nodes = get("nodes")["items"]
-    if [node["metadata"]["name"] for node in nodes] != [VM]:
-        raise RuntimeError("Run only on the dedicated ConfigStream K3s node")
-    kubectl("wait", "node/" + VM, "--for=condition=Ready", "--timeout=20s")
+    dedicated_cluster()
     run_id = uuid4().hex[:10]
     versions = json.loads((ROOT / "infra/k8s/versions.json").read_text())
     image = "configstream-k8s:" + versions["accepted_application_source_sha"]

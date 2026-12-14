@@ -1,0 +1,11 @@
+{
+  "files": 14,
+  "bytes": 63816988,
+  "replicas": [
+    2,
+    1
+  ],
+  "sha256_matches": 14,
+  "tamper_rejected": true,
+  "scope": "MinIO source archives, temporary AES-GCM key, one JVM and host"
+}

@@ -83,3 +83,27 @@ def test_block_invalid_pairs_and_unrelated_assets_before_publication(pipeline):
     data.update(diffs=[diff], tests_passed=8)
     with pytest.raises(ValueError, match="publication"):
         pipeline.verified_rows(run)
+
+
+def test_recorded_rpki_mart_agrees_with_source_days_and_batch_limits():
+    evidence = ROOT / "workloads/results/milestone"
+    days = json.loads((evidence / "rpki-oracle.json").read_text())
+    recorded = json.loads((ROOT / "frontend/public/research/rpki-mart.json").read_text())
+    assert recorded["daily"] == days and len(days) == 14
+    assert days[0]["added"] is None and days[0]["removed"] is None
+    for old, new in zip(days[:-1], days[1:], strict=True):
+        assert old["active"] + new["added"] - new["removed"] == new["active"]
+    counts = json.loads((evidence / "rpki-plans.json").read_text())["daily_rows"]
+    assert [d["active"] for d in days] == counts
+    runs = json.loads((evidence / "rpki-cluster.json").read_text())["runs"]
+    assert [r["limit"] for r in runs] == [500, 1000, 2000]
+    for run in runs:
+        pending = run["producer"]["messages"]
+        for batch in run["batches"]:
+            assert 0 < batch["messages"] <= run["limit"]
+            pending -= batch["messages"]
+            assert pending == batch["pending"]
+        assert pending == 0
+        assert sum(b["ms"] for b in run["batches"]) == run["trigger_ms"]
+        assert run["silver"] == sum(counts) and run["gold"] == recorded["gold"]
+        assert run["rollback_rows"] == [14, 15, 14]

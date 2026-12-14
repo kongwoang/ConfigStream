@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { loadCatalog, probeHealth } from "@/lib/api/client";
+import { RpkiMart } from "@/components/dashboard/rpki-mart";
 import { RecoveryRun } from "@/components/dashboard/recovery-run";
 import { AppSidebar } from "@/components/dashboard/app-sidebar";
 import { SiteHeader } from "@/components/dashboard/site-header";
@@ -763,8 +764,8 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
         <Notice>
           The Airflow run checks Iceberg data with Trino and dbt before
           publishing metadata to Elasticsearch. The shorter K3s recovery
-          exercise ends with Spark batch verification. RPKI, RIS and DNS charts
-          use separate historical data.
+          exercise ends with Spark batch verification. The RPKI page reads the
+          latest verified Trino mart. RIS and DNS show recorded results.
         </Notice>
         {table(
           ops.native_pods.map((pod) =>
@@ -818,6 +819,15 @@ function Content({ screen, catalog }: { screen: Screen; catalog: Catalog }) {
       {(screen === "operations" || screen === "overview") && (
         <div className="space-y-5 px-4 lg:px-6">
           <RecoveryRun compact={screen === "overview"} />
+        </div>
+      )}
+      {screen === "rpki" && (
+        <div className="px-4 lg:px-6">
+          <RpkiMart
+            days={catalog.rpki_days}
+            selected={selectedDay}
+            onSelect={setSelectedDay}
+          />
         </div>
       )}
       {cards.length > 0 && <SectionCards cards={cards} />}

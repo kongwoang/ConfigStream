@@ -55,4 +55,32 @@ Terraform describes infrastructure in text files. A repository tracks the revisi
 \lead{Where the evidence stops}
 The routing authorizations cover \texttt{ripencc.tal} from 1 to 14 September 2026. The RIS hour begins at 00:00 UTC on 1 September. The two DNS objects cover 1 and 2 September. Daily observations can miss changes between samples. A missing DNS answer may reflect the measurement location or a failed query. We report what each source recorded and preserve those limits throughout the analysis.
 
-We use the small router case to trigger a failure at a known point on Kubernetes. The four source studies provide separate tests of correctness and cost. Their measurements come from distinct runs.
+The router exercise isolates a restart. The RPKI replay tests whether the same separation of delivery and identity still works for millions of daily observations.
+
+\clearpage
+\section{Why does scale change the design?}
+A routing authorization allows a network, identified by an autonomous system number (ASN), to announce an address range up to a specified prefix length. A daily list repeats most of yesterday's entries. If we kept just the latest list, we could answer whether a permission exists today. We could no longer say whether it had disappeared for a day and returned.
+
+In fourteen days, the number of observations reached nearly fourteen times the number of distinct permissions. The system has to retain the evidence, recognize retries and compare consecutive days. These operations stress different resources. Reading by column reduces disk traffic. Grouping records by identity concentrates work on particular workers. A single large group can exhaust memory even when the final answer fits on one screen.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}p{.19\linewidth}Y Y@{}}
+\toprule
+Workload & What ran on the data & Where it ran\\
+\midrule
+RPKI replay & The producer sent all 14 days through Kafka. Spark streamed chunks and built daily membership histories on MinIO. & K3s, one executor. Airflow, PyIceberg, Trino, dbt and the Next.js gateway ran on the host.\\
+\addlinespace
+Router & Kafka, Spark, MinIO, a forced restart, Iceberg checks and a search readback. & Same K3s node, plus Elasticsearch and FastAPI. The SQL tools ran on the host.\\
+\addlinespace
+TerraDS & File history, GraphFrames paths, MLlib clustering and a Trino profile check. & Host Spark \texttt{local[2]} and Trino in sequence. The analysis read extracted features.\\
+\addlinespace
+RIPE RIS & Kafka replay, Spark processing and verification of 604 saved Parquet files. & Host Spark \texttt{local[2]} with a 2 GiB heap. Kafka and MinIO ran in a separate Lima container environment.\\
+\addlinespace
+OpenINTEL & Kafka, Spark and MinIO preserved the positions of DNS measurements. & Host Spark and the Lima container environment used for the network studies.\\
+\bottomrule
+\end{tabularx}
+\caption{Each row describes an executed path. The RPKI plan comparison and historical storage study were additional host experiments.}
+\label{tab:placement}
+\end{table}
+
+The strongest reason to distribute the work came from the RIS study. The first verifier ran out of memory. Dividing the comparison by event identity let us reuse the same data and memory budget. The experiment demonstrates a change in working set size. Measuring the effect of adding machines would require a larger deployment.

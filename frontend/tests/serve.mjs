@@ -21,16 +21,33 @@ createServer(async (request, response) => {
       return;
     }
     const url = new URL(request.url, "http://127.0.0.1");
-    if (["/demo-run.json", "/metrics"].includes(url.pathname)) {
+    if (
+      ["/demo-run.json", "/rpki-run.json", "/metrics"].includes(url.pathname)
+    ) {
       const path = new URL(
-        "../../.cache/phase20-k8s-closure/demo-run.json",
+        url.pathname === "/rpki-run.json"
+          ? "../../.cache/phase20-k8s-closure/rpki-run.json"
+          : "../../.cache/phase20-k8s-closure/demo-run.json",
         import.meta.url,
       );
       const data = await readFile(path).catch(() => "null");
       if (url.pathname === "/metrics") {
         const run = JSON.parse(data);
         const [kafka, fault, replay, batch] = run?.stages ?? [];
+        const load = async (name) =>
+          JSON.parse(await readFile(new URL(name, path)).catch(() => "null"));
+        const mart = await load("rpki-run.json");
+        const progress = await load("rpki-progress.json");
         const gauges = {
+          rpki_pending:
+            progress && Date.now() / 1000 - progress.timestamp < 30
+              ? progress.pending
+              : null,
+          rpki_silver_rows: mart?.silver,
+          rpki_gold_members: mart?.gold,
+          rpki_mart_days: mart?.daily?.length,
+          rpki_spark_seconds: mart?.spark_seconds,
+          rpki_verified_seconds: Date.parse(mart?.verified_at) / 1000,
           deliveries: kafka?.acknowledged,
           distinct_offsets: batch?.offsets,
           versions: batch?.snapshots,

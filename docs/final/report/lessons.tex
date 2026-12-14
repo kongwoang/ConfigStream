@@ -1,92 +1,93 @@
 \chapter{Lessons Learned}
 \lesson{Data Ingestion}
-{A collector can resend a snapshot. A routing observer can receive the same announcement twice. Should we keep both copies in each case?}
-{We compared source order with grouping by content. Removing all repeated content would erase 59 genuine returns to an earlier Terraform configuration.}
-{We order files by revision and keep each network observation's original position. This preserved 118,172 legitimate routing repeats. Replaying the same 256 DNS rows added zero observations.}
-{Define what counts as a new observation for each source. Preserve delivery positions separately so that retries remain visible.}
+{The same string can represent a retry, a rollback or an independent observation. A rule that removes every duplicate would silently change the answer.}
+{Grouping by content is simple but would erase 59 returns to earlier Terraform content. Keeping every delivery preserves evidence but counts a retried RPKI chunk twice. We tested both interpretations against source identifiers.}
+{We keep every Kafka offset, then choose the identity appropriate to the source. For RPKI, all 5,085 messages remain in Bronze. Silver takes the first of the identical copies of each day and chunk. For RIS, the original position preserves 118,172 legitimate repeats.}
+{Decide what one observation means before choosing a key. Keep enough evidence to revisit the decision later.}
 
 \lesson{Data Processing with Spark}
-{Spark failed while grouping routing events after 151 batches were safe on disk. The failed memory request was 33,554,416 bytes.}
-{The original job divided the data into only two groups for comparison. We tried splitting it into many smaller groups, keeping each event with its expected counterpart.}
-{Each worker sorts and compares one partition at a time. With 100,000 test keys and 16 partitions, the largest held 12,762 tagged rows. The full comparison defaults to 64 partitions.}
-{A small final answer can require a large intermediate calculation. Inspect the largest group a worker must hold before deciding to increase memory.}
+{A verifier failed after 151 saved batches while trying to allocate 33,554,416 bytes. We also needed to know which joins made sense for a small list of networks.}
+{Sorting both join inputs works without distributing a copy of the lookup table but moves more data. Broadcasting a small list avoids that sort at a memory cost on each executor. In the RPKI test, both approaches produced identical tuples.}
+{We collected column statistics for the 100-key table with \texttt{ANALYZE TABLE}, enabled cost-based optimization and disabled adaptive execution for a stable comparison \cite{sparkcluster}. We explicitly requested each join strategy. Broadcasting reduced the median from 616 to 189 ms. The RIS verifier instead partitions both large inputs by event ID.}
+{Statistics inform a plan. A join hint fixes an experimental choice. These timings do not measure the gain from turning on the cost-based optimizer. Inspect the executed plan and the largest group a worker must hold.}
 
 \clearpage
 \lesson{Stream Processing}
-{With versions 1 and 3 in memory, the processor faces a choice. Comparing them immediately risks hiding a change. Waiting forever for version 2 would leave an ever-growing history in the live job.}
-{We tested gaps, late arrivals and repeated versions. We also tried the three ways Spark can report a result. Append adds new rows, update returns changed groups, and complete returns every group. The choice affects how a reader interprets each message.}
-{We append newly discovered pairs and remember which ones have already been published while the versions are in state. Timers and the 32-version limit bound that state. The lower row of Figure~\ref{fig:versions} shows how a delayed version can complete two comparisons at once.}
-{State is a working memory with a limited lifetime. Keep durable history separately so a late record can still be investigated after its neighbours leave memory.}
+{With versions 1 and 3 in memory, comparing them immediately risks hiding a change. Waiting forever for version 2 would leave an ever-growing history in the live job.}
+{We tried three ways to emit results. Append is economical for finished pairs. Update sends only changed groups but readers must replace earlier values. Complete sends every group, making a small summary easy to read at the cost of repeated output.}
+{We append consecutive pairs and keep up to 32 versions per asset. The router recovery run deliberately extends the watermark delay to 48 hours and timeout to 87,600 hours. A separate streaming test advances event time with a ten-second watermark and thirty-second timeout. It checks late drops and an unresolved gap as state expires.}
+{A replay test needs stable state. An expiration test needs time to advance beyond the limit. One test cannot stand in for the other.}
 
 \lesson{Data Storage}
-{The same route authorization can appear on many consecutive days. Storing it in full each day costs space. Storing only changes makes later reads depend on earlier data. We wanted to measure both costs.}
-{We compared complete daily sets with two layouts that reconstruct later days from a starting set. One of them adds another full copy on day 8. We held compression and the target size of Parquet row groups constant. We also tested replacing repeated DNS values with references.}
-{For RPKI, one starting set and thirteen daily transitions were enough to reconstruct all fourteen days. Figure~\ref{fig:storage} shows the reading cost alongside the saving. For DNS, references increased storage by 2,207,468 bytes. We retained different representations for the two sources.}
-{A reference has a storage cost of its own. Measure the files needed to use the representation, including supporting maps, and time the reads that an analyst will actually perform.}
+{Daily permission sets repeat most of yesterday's rows. A full copy makes a single day easy to read. A chain of changes is smaller but costs more to reconstruct.}
+{We compared full sets with a day-one baseline and thirteen deltas. Adding a second baseline on day 8 shortened the chain at an extra storage cost. Compression and target row groups stayed fixed.}
+{For frequent reads, the hot data are searchable router metadata and a fourteen-row mart. For reconstruction, the cold inputs are archived files. This is a separation by use on one storage system. In the historical RPKI experiment, the one-baseline layout saved 92.55\% of analytical bytes and about 17.5\% across the files counted. The live demo keeps its own membership table.}
+{Count the files needed to recover and read a result. In DNS, replacing repeated values with references added 2,207,468 bytes, so the same storage choice would have been worse.}
 
 \clearpage
 \lesson{System Integration}
-{The first Kubernetes submission could not find a Python module on a worker. Later, a launcher finished successfully while the driver failed. In both cases the job submission alone gave us little information about the result.}
-{We compared the code visible to the driver and executor, then tracked their logs separately. On the local SQL path we ran the workflow twice. Reusing a fixed network port also caused a failure when the second run started soon after the first.}
-{We package the Python modules together, mount the entry point and match the driver with its executor for each submission. The Trino runner chooses an available local port. Two consecutive Airflow checks completed in 11.315 and 12.056 seconds.}
-{Check the boundary between each component and the next. For us that meant checking what code the executor could import and whether the next engine could read the files the first one produced.}
+{During Spark execution we pause Elasticsearch to release memory. A running API process can still be unable to answer history requests. A previously successful dashboard probe can mislead the operator.}
+{We tested process liveness and backend readiness separately. A liveness check is cheap but cannot detect missing index aliases. A readiness check depends on Elasticsearch and can temporarily remove the only available API endpoint. We also simulated an HTTP 503 after a successful check.}
+{The API locates Elasticsearch through Kubernetes Service DNS. The deployment uses \texttt{/healthz} for liveness and \texttt{/readyz} to check the backend and aliases. The browser bounds a probe to five seconds and a metadata request to ten. In the browser test, readiness changed to unavailable and the history view showed an error. After restoration the runner waited for both rollouts.}
+{A service address can remain stable while its endpoints change. There is only one API replica. We tested neither traffic distribution across replicas nor a circuit breaker. A timeout limits one request.}
 
 \lesson{Performance Optimization}
-{Once the large routing comparison passed, the recovery attempt still failed after 271.528 seconds. The program was preparing a fingerprint over the ordered results. Keeping an extra copy of those rows in memory exhausted the Java heap.}
-{We separated the comparison from the fingerprint calculation and kept the order and encoding of the rows fixed. We tested the new approach on five minutes of data and then fifteen minutes before committing to another full-hour run.}
-{We asked Spark to keep the ordered intermediate data on disk. The fifteen-minute check reproduced the expected fingerprint in 97.974 seconds. The full hour took 337.038 seconds using the 604 existing Parquet objects. We left the heap at 2 GiB.}
+{After we repaired the large RIS comparison, recovery still failed after 271.528 seconds. Keeping ordered rows in memory for the final fingerprint exhausted the Java heap.}
+{Memory caching can accelerate reuse but requires space for the intermediate data. Disk-only persistence adds I/O and leaves more heap for sorting. We kept the row order and encoding fixed and tried shorter inputs first.}
+{The disk-backed fifteen-minute check reproduced the expected fingerprint in 97.974 seconds. The full hour took 337.038 seconds using 604 existing Parquet objects. The heap stayed at 2 GiB.}
 {The earlier 271.528 seconds measure time until failure. A speed comparison would require two completed runs. The useful result here is that the revised job completed on the same memory budget.}
 
 \clearpage
 \lesson{Monitoring \& Debugging}
-{A driver can fail deliberately or the host can stop the test under memory pressure. Both can interrupt a replay.}
-{We matched each driver log to its manifest and host samples. For the planned stop, we checked the driver exception and the missing acknowledgement. Swap activity tells us how fast the host moves memory pages to disk.}
-{The monitor stops the test if swap writes exceed 16 MiB/s for three consecutive samples. When this happened during restart, the runner restored search. We waited for swap activity to settle and repeated the same load with a fresh checkpoint.
+{An injected driver failure and a resource stop both interrupt a run. The remedy depends on the cause.}
+{A driver log identifies an exception but loses the surrounding host conditions. Five-second host samples show pressure but cannot name the offending process. We matched both with the run record.}
+{The guard stops the isolated jobs after three consecutive swap writes above 16 MiB/s. We kept this rule when replaying the same data with the idle Airflow UI stopped.
 
 \begin{table}[H]\centering\small
-\begin{tabularx}{\linewidth}{@{}l *{3}{>{\centering\arraybackslash}p{1.48cm}} Y@{}}
+\begin{tabularx}{\linewidth}{@{}l *{3}{>{\centering\arraybackslash}p{1.35cm}} Y@{}}
 \toprule
-Run & \multicolumn{3}{c}{Last three samples (MiB/s)} & Outcome\\
+RPKI run & \multicolumn{3}{c}{Last samples (MiB/s)} & Outcome\\
 \cmidrule(lr){2-4}
-\texttt{e9274bddc7} & 25.3 & 74.1 & 107.9 & Monitor stopped replay\\
-\texttt{34370dbb93} & 0.0 & 0.0 & 0.0 & Recovery verified\\
+\texttt{324411f22d} & 38.46 & 19.11 & 82.91 & Guard stopped Spark\\
+\texttt{1191c6ffd6} & 0.00 & 0.00 & 0.00 & Published 14 days\\
 \bottomrule
 \end{tabularx}
-\caption{Two later rehearsals used the same code and 3,000 deliveries. They are separate from the three timing trials in Chapter 3.}
+\caption{Same 6 GiB VM and 1,000-message limit. Each run had a fresh topic and checkpoint.}
 \label{tab:guard}
-\end{table}}
-{Keep the readings that triggered the stop. They explain the decision but cannot identify which process caused the pressure.}
+\end{table}
+Prometheus sampled the gateway every five seconds. Grafana displayed the remaining messages falling from 5,085 to zero. This is the seeded count less Spark's reported progress. It can skip short batches. Rules cover gateway loss, a two-minute backlog and failed router recovery.}
+{Use Spark progress for individual batches and the chart for the overall trend. Local logs remain separate.}
 
 \lesson{Scaling}
-{On a 6 GiB machine, another Spark worker would compete with search for memory.}
-{We ran the jobs in sequence, accepting a temporary pause in search. The local Spark and Trino tasks also take turns.}
-{We paused Elasticsearch and retained its volume. One executor handled both loads. The restored API served two versions and one change.}
-{Sending more copies tests replay. To measure capacity, vary the number of devices, arrival rate and worker count separately.}
+{Would more partitions or fewer, larger micro-batches help on one node?}
+{More partitions allow smaller tasks but add scheduling work. Raising the offset limit reduces the number of triggers and can increase peak memory use.}
+{Locally, four partitions took 237 ms versus 272 ms for eight. On K3s, raising the limit from 500 to 2,000 cut trigger time from 12.352 to 8.000 seconds. The full Spark stage took 53.55 and 49.68 seconds.}
+{A preloaded topic tests replay speed. Sustained rates and horizontal scaling remain unmeasured.}
 
 \clearpage
 \lesson{Data Quality \& Testing}
-{Two correct-looking counts can conceal an error. A pair of versions can be reversed, a missing event can be replaced by a duplicate, or two DNS measurements may have been taken from different locations.}
-{We compared identifiers and values as well as totals. In a separate Iceberg copy we changed the pair from $v_1 \to v_2$ to $v_1 \to v_1$. The counts stayed identical. The adjacency test failed and dbt skipped the summary table. For DNS we asked whether two measurements shared a sufficiently well established observation point.}
-{The Terraform comparison matched all 3,683 pairs. The graph found zero paths joining different files. DNS had 144,883 groups in common across the selected days, but none met our strict requirement for a matched observation point. We describe the differences without claiming that a DNS operator deleted a record.}
-{Build a test that could disprove the interpretation. For example, the dashboard must withhold a verified result when a fingerprint changes even if every displayed count remains identical.}
+{A pair of versions can be reversed, or one missing event can be replaced by a duplicate. Correct counts alone cannot identify either problem.}
+{Counting is cheap and catches obvious losses. Comparing identities and values costs more but detects substitutions. In an isolated Iceberg copy we changed $v_1 \to v_2$ to $v_1 \to v_1$. The counts stayed identical. The adjacency test failed and dbt skipped the summary table.}
+{The Terraform comparison matched all 3,683 pairs. The graph found zero paths joining different files. For RPKI we verified the daily balance and checked all fourteen rows against a second implementation. For DNS, none of the 144,883 shared groups met our strict requirement for a matched observation point.}
+{Build a test that could disprove the interpretation. A DNS answer missing from a different observation point cannot establish that the operator deleted a record.}
 
 \lesson{Security \& Governance}
-{A configuration file can contain credentials. The operator needs to see the history of a setting, while an analyst reproducing an experiment may need access to the original source. Those tasks require different permissions.}
-{We separated what a browser needs to display from what a replay needs to read. We also checked source licenses and excluded repositories with uncertain permissions. This reduced the sample we could use and limits the conclusions we can draw from it.}
-{FastAPI exposes read-only metadata through the search index. The processor masks recognized single-line secrets and rejects unsupported forms spanning multiple lines. Kubernetes service accounts limit application permissions. The repository excludes private payloads and credentials.}
-{Masking a displayed value leaves the original archive unchanged. Protect that archive separately. Before exposing the service externally we would also need to verify encryption, access logging and the right to redistribute each source.}
+{A configuration file can contain credentials. Operators need a history, while reproducing an experiment may require the original archive.}
+{Publishing a full file simplifies debugging but exposes source content. A metadata-only index limits exposure and needs a separate route for authorized inspection. We also tested encrypted copies of the public routing archives. Encryption adds key management to the recovery procedure.}
+{FastAPI serves read-only metadata. The processor masks recognized single-line secrets and rejects unsupported multiline forms. Kubernetes service accounts restrict application actions. Request logs record method, route, status and latency. An AES-GCM drill rejected a modified encrypted file before restoration.}
+{These request logs lack actor identity. The drill used a temporary key. An external deployment needs managed keys, authenticated audit records and transport encryption. The local Kafka listener still uses plaintext.}
 
 \clearpage
 \lesson{Fault Tolerance}
-{A failure after publication creates a difficult question. Should the next driver write the batch again or assume it is already complete? The first choice could duplicate output. The second could leave damaged files undetected.}
-{We first verified that an isolated test could use a new topic, storage location and checkpoint. We then stopped the driver between the two durable actions in Figure~\ref{fig:restart}. A different Spark job read the saved data after the restart.}
-{We required the same query ID, batch number and manifest fingerprint on both sides of the failure. The acknowledgement had to change from absent to present. We also checked the values of the two versions, the direction of the change and all 3,000 delivery positions.}
-{Define recovery in terms of data a user can trust. A replacement process can start successfully and still return the wrong history. Our test covers a process failure while the node and disk remain available.}
+{A driver can stop after publication, an analyst can write a duplicate, or a storage process can disappear. Each failure damages a different part of the system.}
+{Replaying Kafka recovers processing state while the log survives. An Iceberg rollback reverses an incorrect table write but depends on retained files. A separate archive copy costs space and lets us reconstruct the source if the working files are unavailable.}
+{For the router, the same query ID, batch number and manifest digest survived the restart. All 3,000 offsets remained distinct. For the SQL drill, the damaged table returned from 15 rows to the exact 14 originals. For storage, we encrypted 63,816,988 bytes from MinIO and verified two HDFS block locations per archive \cite{hdfs}. We stopped one DataNode and marked it dead. With one location left, we restored the files to a fresh MinIO prefix. All fourteen SHA-256 values matched the source inventory.}
+{The HDFS test ran two DataNodes in one temporary JVM. It exercised replica reads and restoration of the source archives. The key expired with the drill. This cannot demonstrate recovery from the loss of the host or a complete restore of the catalog, checkpoint and index.}
 
 \lead{Returning to the operator's question}
-The engineer who saw \texttt{timeout=10} twice can now establish what happened. The last message referred to the first snapshot. There were three deliveries in each cycle, two distinct versions throughout the run and one real change to 20. After the restart the operator could reach the same conclusion by inspecting the stored versions and the verified comparison.
+The engineer who saw \texttt{timeout=10} twice can establish that the last message referred to the first snapshot. Each cycle had three deliveries. The run had two distinct versions and one change to 20. After the restart the engineer could reach the same conclusion from the saved versions.
 
-The larger routing study showed why retaining the evidence matters even when the software itself needs repair. We could correct the verification algorithm twice and check the same 151 saved batches without asking the original collector to send the data again.
+In the daily routing data, the opposite error would be just as serious. A permission that disappeared and returned must be counted on both days when it was present. In both examples, the key decision was to keep the original delivery evidence separate from the history that a reader asks about.
 
 \lead{What we would test next}
-First, we would increase the number of distinct assets at a controlled arrival rate and measure the backlog, processing delay and memory per worker. Second, we would restore an independent backup on a different node and measure the time to resume service and any missing records. These tests address two questions that a single-node replay leaves open.
+We would increase the number of distinct assets at a fixed arrival rate and measure backlog, delay and memory per executor. We would also restore a separately managed backup on a different machine and measure time to resume service and any missing records.

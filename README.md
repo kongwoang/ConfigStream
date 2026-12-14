@@ -13,6 +13,14 @@ with a demonstrated single-node Kubernetes deployment.
 **IT4043E Group 4** · [Demo and code walkthrough (Tiếng Việt)](docs/milestone-demo.md) ·
 [SoICT report](docs/final/ConfigStream.pdf) · [LaTeX source](docs/final/report/)
 
+**RPKI on K3s.** Run `make setup-full` and `make lakehouse-setup` on the prepared node.
+Start `make demo-live` and run `make rpki-demo RPKI_LIMIT=1000` in another terminal.
+[The Spark job](spark/rpki_job.py) processes 5,062,923 daily observations from
+[14 pinned archives](data/). [Trino and dbt](infra/lakehouse/dbt/models/rpki_daily.sql)
+produce the daily mart for [RPKI States](http://127.0.0.1:13000/rpki/).
+See [three batch limits](workloads/results/milestone/rpki-cluster.json) and the
+[HDFS replica drill](workloads/results/milestone/rpki-replica.json).
+
 Run `make help` for the main commands. On the prepared teaching Mac, run `make demo-live`, open
 [Operations](http://127.0.0.1:13000/operations/) and run
 `make lakehouse-demo DEMO_COPIES=1000` in another terminal after `make lakehouse-setup`.

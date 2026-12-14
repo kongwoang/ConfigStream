@@ -15,8 +15,12 @@ help:
 	@printf '%s\n' \
 	  'ConfigStream | IT4043E' \
 	  '  make setup                Install the base Python environment' \
+	  '  make setup-full           Install all Python extras for Spark and the API' \
 	  '  make processing-demo      Normalize two snapshots and compute their diff' \
 	  '  make demo-live            Start the prepared K3s VM, API tunnel and dashboard' \
+	  '  make rpki-demo            Replay 14 days on K3s and publish the Trino mart' \
+	  '  make rpki-plans           Compare joins, scans and partition counts locally' \
+	  '  make rpki-restore         Recover RPKI archives from one surviving HDFS replica' \
 	  '  make k8s-demo             Replay 3 x DEMO_COPIES deliveries and verify recovery' \
 	  '  make lakehouse-setup      Prepare Airflow, Trino, Iceberg, DuckDB and dbt' \
 	  '  make lakehouse-demo       Run Kafka to dashboard after make demo-live' \
@@ -33,6 +37,10 @@ setup:
 	mkdir -p .cache/tmp .tools
 	test -x "$(UV)" || ($(PYTHON) -m venv .tools/uv && .tools/uv/bin/python -m pip install --no-cache-dir 'uv==0.12.21')
 	"$(UV)" sync --locked --extra kafka --extra ris --extra dns
+
+.PHONY: setup-full
+setup-full: setup
+	"$(UV)" sync --locked --all-extras
 
 spark-setup: setup
 	"$(UV)" sync --locked --extra kafka --extra ris --extra spark --extra lake

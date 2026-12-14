@@ -1,0 +1,126 @@
+\clearpage
+\section{From fourteen daily files to one history}
+On 14 September the number of active permissions fell by 197. That net change hides two different movements. We observed 256 new permissions and 453 that had disappeared. To calculate both, we must remember \emph{which} authorizations appeared on consecutive days.
+
+\lead{Which observations describe the same permission?}
+We identify a permission by the triple (ASN, IP prefix, maximum prefix length). A permission that appears on Monday and Tuesday counts on both days. A second delivery of Monday's first chunk contributes no new observation. The producer reads the three fields from each verified archive and deliberately sends the first chunk of each day twice. The XZ archives stay available for inspecting fields outside this projection.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}p{.23\linewidth}Y p{.25\linewidth}@{}}
+\toprule
+Step and entry point & Transformation & Verified output\\
+\midrule
+\textbf{Bronze}\newline \texttt{seed}, \texttt{run} & A Kafka message holds up to 1,000 rows. Spark stores the key, payload, topic, partition and offset for each delivery. & 5,085 offsets from 5,071 chunks and 14 retries.\\
+\addlinespace
+\textbf{Silver}\newline \texttt{canonical} & Group by day and chunk number. Reject conflicting hashes. Broadcast the first offsets, keep those copies and split the lines into typed columns. & 5,062,923 daily observations.\\
+\addlinespace
+\textbf{Gold}\newline \texttt{membership} & Group by permission. Each day gets one bit. Combine those bits using a bitwise OR. & 367,204 distinct permissions with a 14-day history.\\
+\addlinespace
+\textbf{Mart}\newline \texttt{rpki\_daily.sql} & Count identical histories. In Trino, expand each pattern across a calendar and compare the day with its predecessor using \texttt{lag}. & 14 days and 13 transitions. Day one has no change estimate.\\
+\bottomrule
+\end{tabularx}
+\caption{The first three steps are in \pathref{src/spark/rpki_job.py}. The model is in \pathref{infra/lakehouse/dbt/models/}. PyIceberg registers the three sets of Spark Parquet files in place.}
+\label{tab:map}
+\end{table}
+
+\lead{How to read a membership history}
+Suppose a permission appears on days 1 and 3 but is absent on day 2. We store $2^0+2^2=5$, or binary \texttt{101}. The daily comparison reports one removal and one return. A count of two appearances alone could also describe a permission present on days 1 and 2. A single integer works for this short, fixed window. A longer archive would need additional windows or another representation.
+
+\clearpage
+\section{What did the dashboard actually read?}
+With a limit of 1,000 messages, the local Airflow DAG test took 128.34 seconds. A separate trigger through the live Airflow scheduler finished in 120.17 seconds with the same result. The first task submitted the replay on K3s. The second registered the files and ran dbt on Trino. Only the run identifier passed between tasks. Reading the three Iceberg tables returned the same counts as Spark. The final SQL query supplied the interactive chart below.
+
+\begin{figure}[H]\centering
+\includegraphics[width=.99\linewidth]{rpki.png}
+\caption{Select a day to inspect additions above the baseline and removals below. Day 14 was the only net decline in the two-week window. The query ID links the chart to its Trino result.}
+\label{fig:rpki}
+\end{figure}
+
+\lead{Two independent checks}
+Five dbt tests check the source mask, required fields, unique days and daily balance. For every day after the first we require
+\[
+  \mathrm{active}_t = \mathrm{active}_{t-1} + \mathrm{added}_t - \mathrm{removed}_t .
+\]
+A balanced series can still be wrong if both sides contain the same error. We therefore compared each day's three values with an independent SQLite calculation over the source files. All fourteen rows agreed. Across the window, $360{,}226 + 7{,}096 - 4{,}920 = 362{,}402$. These are changes in observed membership. The records cannot tell us why a permission disappeared.
+
+\lead{Can the analyst undo a faulty write?}
+We copied the verified mart to an isolated Iceberg table, then appended day 1 again. The current table showed 15 rows. Trino's \texttt{FOR VERSION AS OF} read the original 14 without changing the table. We then executed \texttt{rollback\_to\_snapshot} and checked all values in the current view against the original result \cite{trino}. Publication proceeded only after this test passed.
+
+\clearpage
+\section{How much work can Spark avoid?}
+An analyst follows the 100 autonomous systems with the most permissions on day 1. For the last seven days, how many permissions does each have, and how did the count change since its previous observed day? We used the same fourteen archives and kept only ASN and day in Parquet. The final week contains 2,535,664 of the 5,062,923 observations.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+Physical plan & Fact files & Median (ms) & Shuffle partitions\\
+\midrule
+Sort-merge join, row filter & 14 & 616.243 & 4\\
+Broadcast join, row filter & 14 & 189.068 & 4\\
+Broadcast join, partition filter & 7 & 166.184 & 4\\
+\bottomrule
+\end{tabularx}
+\caption{Same query and independent result check. One warm-up preceded five timed collections per plan in rotating order. Times include collecting results. Input preparation is excluded.}
+\label{tab:plans}
+\end{table}
+
+Sorting both inputs was expensive for a list of just 100 keys. Broadcasting the list let the worker look up a match as it read each row. Applying the date filter to the partition directory also let Spark skip the first seven files. The non-pruned control applied the same restriction to a column inside the files. We checked the number of files in the executed scan metrics.
+
+\begin{lstlisting}
++- Window (16)
+   ...
+   +- * BroadcastHashJoin Inner BuildRight (9)
+   ...
+PartitionFilters: [isnotnull(day#2), (day#2 >= 8)]
+\end{lstlisting}
+\noindent Selected lines from \texttt{explain("formatted")} for the third plan. The window computes the difference from the previous observed count. All result tuples agreed with independently computed Python frequency counts.
+
+\lead{What changes when we divide the work further?}
+On the full fourteen days we retained the broadcast join and varied only the number of shuffle partitions. Spark used two local threads with a 768 MiB heap. The table shows the same timed operation as above. Input rows per second refer to the narrow Parquet projection.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+Shuffle partitions & 1 & 2 & 4 & 8\\
+\midrule
+Median (ms) & 239.418 & 241.491 & 236.697 & 271.886\\
+Million input rows/s & 21.147 & 20.965 & 21.390 & 18.621\\
+\bottomrule
+\end{tabularx}
+\caption{Sensitivity to partition count with fixed compute resources. The small differences between one, two and four partitions do not establish a universal optimum.}
+\label{tab:scale}
+\end{table}
+
+\clearpage
+\section{Does a larger batch make the replay faster?}
+The producer filled one Kafka partition before Spark started. We varied the maximum number of offsets per trigger while holding the data and K3s hardware fixed. Each run used a new topic, a new checkpoint and one executor. All three completed trials delivered the same 5,085 messages and returned identical daily totals.
+
+\begin{table}[H]\centering\small
+\begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+Limit & Batches & Trigger time & Messages/s & Spark stage & Airflow run\\
+\midrule
+500 & 11 & 12.352 s & 411.67 & 53.55 s & Manual\\
+1,000 & 6 & 10.237 s & 496.73 & 49.71 s & 128.34 s\\
+2,000 & 3 & 8.000 s & 635.62 & 49.68 s & 117.66 s\\
+\bottomrule
+\end{tabularx}
+\caption{One successful trial per setting in this comparison. Messages/s divides Kafka messages by total non-empty trigger time. Each message holds up to 1,000 rows. The first run used the two tasks manually, including an SQL retry.}
+\label{tab:load}
+\end{table}
+
+The first trigger took 6.719 seconds at the middle setting. The remaining five took 3.518 seconds together. Increasing the limit again removed three triggers, yet the entire Spark stage took almost the same time. That stage includes submission, scheduling, reading Bronze, producing Silver and Gold, and collecting logs. Airflow also includes staging the input, restoring search and checking the mart.
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{monitor.png}
+\caption{Grafana during the 1,000-message trial. The left panel samples the preloaded backlog. The right panel retains the last verified result until publication succeeds.}
+\label{fig:monitor}
+\end{figure}
+
+\lead{What a five-second chart misses}
+Subtracting the six batch counts from the initial backlog gives 4,085, 3,085, 2,085, 1,085, 85 and finally zero messages remaining. The gateway samples driver progress, then Prometheus scrapes the gateway. Intermediate values fell between samples. We used Spark's per-batch progress for Table~\ref{tab:load} and the chart to confirm that the backlog drained.
+
+\lead{Why we kept a failed attempt}
+An earlier run at 1,000 messages per trigger stopped under host swap pressure. We retained its readings in Table~\ref{tab:guard}. The completed trials used the same VM without the idle Airflow UI. Because these trials changed neither executor count nor a continuous producer rate, the results describe this replay only.
+
+\clearpage

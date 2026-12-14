@@ -1,0 +1,106 @@
+"""Publish the RPKI chart from an actual dbt table after independent checks."""
+
+import json
+import re
+import tempfile
+from datetime import UTC, datetime
+from pathlib import Path
+
+import pyarrow as pa
+
+from infra.lakehouse.quality import dbt_build, register
+from infra.lakehouse.tables import create_catalog
+from infra.trino.check import query, run
+from lake.client import s3_client
+
+ORACLE = Path("workloads/results/milestone/rpki-oracle.json")
+MART = "iceberg.lab.rpki_daily"
+
+
+def iceberg(lake):
+    """Attach immutable Spark files without copying 5M records to the host."""
+    catalog = create_catalog(lake)
+    client = s3_client(lake)
+    schemas = {
+        "bronze": "topic string,kafka_partition int32,kafka_offset int64,chunk string,body string",
+        "silver": "day_id int32,asn int64,prefix string,max_length int32",
+        "gold": "asn int64,prefix string,max_length int32,day_mask int32",
+    }
+    metadata = {}
+    for name, fields in schemas.items():
+        prefix = lake.object_key(name + "/")
+        objects = client.list_objects_v2(Bucket=lake.bucket, Prefix=prefix)
+        files = [
+            f"s3://{lake.bucket}/{obj['Key']}"
+            for obj in objects.get("Contents", [])
+            if re.fullmatch(r"(?:part-\d+/)?part-[^/]+[.]parquet", obj["Key"][len(prefix) :])
+        ]
+        if not files or objects["IsTruncated"]:
+            raise ValueError(f"Incomplete {name} inventory")
+        schema = pa.schema([tuple(field.split()) for field in fields.split(",")])
+        table = catalog.create_table(f"lab.{name}", schema=schema)
+        table.add_files(file_paths=files)
+        metadata[name] = table.metadata_location
+    return metadata
+
+
+def rollback(sql, rows):
+    """Poison a scratch copy only. Check the exact rows both before and after rollback."""
+    scratch = "iceberg.lab.drill"
+    sql(f"CREATE TABLE {scratch} AS SELECT * FROM {MART}")
+    version = int(sql('SELECT snapshot_id FROM iceberg.lab."drill$snapshots"')[0][0])
+    sql(f"INSERT INTO {scratch} SELECT * FROM {MART} WHERE day_id = 1")
+    if sql(f"SELECT count(*) FROM {scratch}") != [[len(rows) + 1]]:
+        raise ValueError("Duplicate injection failed")
+    if sql(f"SELECT * FROM {scratch} FOR VERSION AS OF {version} ORDER BY day_id") != rows:
+        raise ValueError("Time travel failed")
+    sql(f"ALTER TABLE {scratch} EXECUTE rollback_to_snapshot({version})")
+    if sql(f"SELECT * FROM {scratch} ORDER BY day_id") != rows:
+        raise ValueError("Rollback did not restore daily values")
+    return [len(rows), len(rows) + 1, len(rows)]
+
+
+def build(lake, directory, result):
+    spark = result["spark"]
+    seed = result["seed"]
+    metadata = iceberg(lake)
+
+    def inspect(output, endpoint):
+        def sql(statement):
+            return query(endpoint, statement)[1]
+
+        register(sql, lake, metadata)
+        counts = [sql(f"SELECT count(*) FROM iceberg.lab.{name}")[0][0] for name in metadata]
+        if counts != [spark["offsets"], spark["silver"], spark["gold"]]:
+            raise ValueError("Iceberg counts disagree with Spark")
+        passed = dbt_build(output, endpoint, "rpki", minimum=5)
+        query_id, rows = query(endpoint, f"SELECT * FROM {MART} ORDER BY day_id")
+        daily = [dict(zip(("day", "active", "added", "removed"), row, strict=True)) for row in rows]
+        if (
+            daily != json.loads(ORACLE.read_text())
+            or sum(d["active"] for d in daily) != spark["silver"]
+        ):
+            raise ValueError("Trino and SQLite daily balances disagree")
+        return dict(query_id=query_id, tests=passed, daily=daily, rollback=rollback(sql, rows))
+
+    with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+        report = run(directory, Path(tmp), lake=lake, validate=inspect)
+    pending = seed["messages"]
+    for batch in spark["batches"]:
+        pending -= batch["messages"]
+        batch["pending"] = pending
+    if pending != 0:
+        raise ValueError("Unaccounted Kafka messages")
+    report.update(
+        verified_at=datetime.now(UTC).isoformat(),
+        messages=seed["messages"],
+        retries=seed["retries"],
+        silver=spark["silver"],
+        gold=spark["gold"],
+        limit=result["limit"],
+        batches=spark["batches"],
+        spark_seconds=spark["seconds"],
+    )
+    (directory / "mart.json").write_text(json.dumps(report, indent=2) + "\n")
+    (directory / "metadata.json").write_text(json.dumps(metadata))
+    return report

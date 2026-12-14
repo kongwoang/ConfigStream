@@ -9,25 +9,25 @@ The engineer wants to see a change as soon as possible. An analyst may need to r
   alt/.style={box,draw=sea!90,fill=sea!7},
   edge/.style={-{Stealth[length=2mm]},line width=.85pt,draw=ink},
   lab/.style={font=\footnotesize,fill=white,text=ink,inner sep=1.2pt}]
-\node[box] (git) at (0,0) {\textbf{Collector}\\file versions};
+\node[box] (git) at (0,0) {\textbf{Producer}\\source records};
 \node[box] (k) at (4.1,0) {\textbf{Kafka}\\delivery log};
-\node[box,fill=ink,text=white] (s) at (8.2,0) {\textbf{Spark stream}\\compare versions};
+\node[box,fill=ink,text=white] (s) at (8.2,0) {\textbf{Spark stream}\\ingest deliveries};
 \node[alt] (lake) at (12.3,0) {\textbf{MinIO}\\Parquet files};
 \node[box] (es) at (8.2,-2.35) {\textbf{Elasticsearch}\\search index};
 \node[box] (api) at (4.1,-2.35) {\textbf{FastAPI}\\read-only queries};
 \node[box] (web) at (0,-2.35) {\textbf{Next.js}\\dashboard};
 \node[alt,fill=sea,text=white] (batch) at (12.3,-4.5) {\textbf{Spark batch}\\verify and count};
-\node[alt] (sum) at (4.1,-4.5) {\textbf{Export}\\reviewed results};
+\node[alt] (sum) at (4.1,-4.5) {\textbf{Trino + dbt}\\verified mart};
 \draw[edge](git)--(k);\draw[edge](k)--(s);\draw[edge](s)--(lake);
 \draw[edge](s)--node[lab]{after publication}(es);
 \draw[edge](es)--(api);\draw[edge](api)--(web);
 \draw[edge](lake)--node[lab,pos=.74]{read history}(batch);
-\draw[edge](batch)--node[lab,above]{historical summaries}(sum);
+\draw[edge](batch)--node[lab,above]{Iceberg tables on MinIO}(sum);
 \draw[edge](sum)-|(web);
 \draw[edge,dashed](12.3,-2.35)--node[lab,above]{rebuild}(es.east);
 \fill[ink](12.3,-2.35) circle (1.5pt);
 \end{tikzpicture}
-\caption{The history view reads the index through the API. Charts use a separate export. The dashed path rebuilds the index from saved history.}
+\caption{Router history comes from the index through the API. The RPKI chart reads a verified export of the daily mart. The dashed path rebuilds the router index from saved history.}
 \label{fig:architecture}
 \end{figure}
 
@@ -69,6 +69,22 @@ Spark Structured Streaming reads a small range of messages at a time, called a \
 \end{figure}
 
 \section{How the restart avoids a second change}
-The query ID and batch number identify the previous result. Spark looks for missing rows and for extra copies using \texttt{exceptAll} in both directions. If the lake contained two copies of $v_1$ and no $v_2$, a count of two would look correct. The comparison would expose both the missing version and the extra copy.
+The router query ID and batch number identify the previous result. Spark looks for missing rows and for extra copies using \texttt{exceptAll} in both directions. If the lake contained two copies of $v_1$ and no $v_2$, a count of two would look correct. The comparison would expose both the missing version and the extra copy.
 
 Only an exact match permits reuse. The checkpoint also binds the topic, storage location, rules and state settings. A different configuration requires a fresh checkpoint. Recovery assumes one writer and input still available in Kafka. Search indexing and alert delivery happen separately, so an alert can arrive again after a retry.
+
+\clearpage
+\section{Which result should the dashboard trust?}
+For a router, the published lake manifest is the authority. The speed layer makes recent changes searchable. The batch layer can verify that history and rebuild its index. Both paths use the same snapshot and difference IDs. The interface never adds an index count to an exported total. If the views disagree, we check the manifest, rebuild the affected index and repeat the API readback. During an outage the history view reports that live data is unavailable.
+
+For RPKI the serving unit is a complete, checked daily table, also called a \textbf{mart}. Spark records the deliveries first. A batch calculation then produces the membership history. The publisher exposes the Trino result as a small JSON file only after the daily checks pass. It replaces the file in one rename. A failed run leaves the previous verified result in place. The UI identifies a bundled example separately and rejects a result that contradicts the independent daily counts.
+
+\lead{Where the guarantee ends}
+The router sink gives exactly-once visibility for a verified lake batch under the same checkpoint and writer assumptions. The index and external alerts have separate delivery semantics. The RPKI job uses a fresh topic and prefix for each replay and verifies a complete result before publication. It makes no claim of a transaction spanning Kafka, MinIO and the browser.
+
+\section{Why use Trino alongside Spark?}
+Spark's driver builds an execution plan and schedules tasks on executors \cite{sparkcluster}. Those executors can retain streaming state, redistribute data by key and train models. For the RPKI replay we needed offset tracking and a large grouping operation. Starting an application and its executor also costs time, even if a reader needs only fourteen answers.
+
+Trino is a massively parallel SQL engine. A coordinator parses a query, creates stages and assigns tasks to workers. Workers read portions of the input through connectors and exchange intermediate results \cite{trinoconcepts}. On our host one JVM performs both roles. The Iceberg connector follows table metadata to the same Parquet files in MinIO. This lets us query a previous snapshot and test SQL independently of the Spark code. Trino adds a catalog and another service to configure. It does not run our stateful stream.
+
+\textbf{How the other tools fit.} PyIceberg registers the existing files as tables. dbt compiles a model into SQL and runs its tests through Trino. Airflow orders tasks and retries a failed SQL step without repeating ingestion. DuckDB checks the small router export inside one process. Its in-memory query avoids another server but is limited by host resources.

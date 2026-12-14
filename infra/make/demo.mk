@@ -26,10 +26,10 @@ k8s-demo:
 airflow-setup:
 	bash infra/airflow/setup.sh
 
-airflow-demo lakehouse-demo airflow-ui: export AIRFLOW_HOME := $(CURDIR)/.cache/airflow
-airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__DAGS_FOLDER := $(CURDIR)/infra/airflow/dags
-airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__LOAD_EXAMPLES := False
-airflow-demo lakehouse-demo airflow-ui: export AIRFLOW__CORE__LOAD_DEFAULT_CONNECTIONS := False
+airflow-demo lakehouse-demo rpki-demo airflow-ui: export AIRFLOW_HOME := $(CURDIR)/.cache/airflow
+airflow-demo lakehouse-demo rpki-demo airflow-ui: export AIRFLOW__CORE__DAGS_FOLDER := $(CURDIR)/infra/airflow/dags
+airflow-demo lakehouse-demo rpki-demo airflow-ui: export AIRFLOW__CORE__LOAD_EXAMPLES := False
+airflow-demo lakehouse-demo rpki-demo airflow-ui: export AIRFLOW__CORE__LOAD_DEFAULT_CONNECTIONS := False
 airflow-demo:
 	.tools/airflow/bin/airflow db migrate
 	.tools/airflow/bin/airflow dags test terrads_history
@@ -54,7 +54,7 @@ lakehouse-demo:
 
 .PHONY: lakehouse-drill monitor
 lakehouse-drill:
-	PYTHONPATH=infra/k8s/scripts:src .tools/lakehouse/bin/python -m infra.lakehouse.drill
+	PYTHONPATH=infra/k8s/scripts:. .tools/lakehouse/bin/python -m infra.lakehouse.drill
 
 monitor:
 	bash infra/monitor/monitor.sh
@@ -65,3 +65,20 @@ airflow-ui:
 	AIRFLOW__CORE__TASK_RUNNER=local_runner.LocalTaskRunner AIRFLOW__WEBSERVER__WORKERS=1 \
 	AIRFLOW__WEBSERVER__WEB_SERVER_HOST=127.0.0.1 AIRFLOW__WEBSERVER__WEB_SERVER_PORT=18080 \
 	.tools/airflow/bin/airflow standalone
+
+.PHONY: rpki-data rpki-demo rpki-plans
+RPKI_LIMIT ?= 500
+
+rpki-data:
+	$(PY) data/download.py
+
+rpki-demo: rpki-data
+	.tools/airflow/bin/airflow db migrate
+	.tools/airflow/bin/airflow dags test rpki_history --conf '{"limit":$(RPKI_LIMIT)}'
+
+rpki-plans: rpki-data
+	$(PY) -m spark.competency.rpki_plans
+
+.PHONY: rpki-restore
+rpki-restore:
+	bash infra/lakehouse/replica.sh

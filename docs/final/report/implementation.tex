@@ -27,9 +27,10 @@ The host creates a Kafka topic, a storage path and a checkpoint for the run. Eac
 The distinction matters in a failure test. A successful launcher confirms that submission finished. We look at the driver log, the matching executor and the resulting files to establish what Spark actually did.
 
 \lead{Sharing 6 GiB of memory}
-The runner checks that Elasticsearch will keep its volume, then pauses it during the isolated replay. This frees memory at the cost of temporarily losing live search. A monitor samples host memory, swap activity and free disk space as well as available memory in the VM. The runner restores search and tests API readiness before reporting success. Appendix~\ref{app:run} gives the submission command and memory settings.
+The runner checks that Elasticsearch will keep its volume, then pauses it during the isolated replay. This frees memory at the cost of temporarily losing live search. A monitor samples host memory, swap activity and free disk space as well as available memory in the VM. The runner restores search and waits for the API readiness probe before reporting success. Appendix~\ref{app:run} gives the submission command and memory settings.
 
 \clearpage
+\input{replay}
 \section{Recovery after the driver stops}
 We repeated the three messages from Table~\ref{tab:router} either 100 or 1,000 times. For each trial, we stopped the driver at the point shown in Figure~\ref{fig:restart}, restarted it from the same checkpoint and asked a separate Spark job to read the lake. A correct result must retain every Kafka position and show one change from 10 to 20.
 
@@ -43,7 +44,7 @@ Deliveries & Producer & Failed stream & Restart & Batch read & Versions / diffs\
 3,000 & 8.32 s & 44.82 s & 48.89 s & 28.71 s & 2 / 1\\
 \bottomrule
 \end{tabular}
-\caption{All three trials used the same source bundle. Stage times include submission, scheduling, startup, polling and log retrieval.}
+\caption{We ran 300 deliveries once and 3,000 twice with the same source bundle. Stage times include submission, scheduling, startup, polling and log retrieval.}
 \end{table}
 
 \begin{figure}[H]\centering
@@ -131,7 +132,7 @@ Stream processing & The main stream appends new pairs. In a small aggregate exam
 Advanced analytics & Prior-window statistics flag unusual activity. GraphFrames checks ancestry and MLlib describes workload differences.\\
 \bottomrule
 \end{tabularx}
-\caption{Six Spark techniques and their checks. The small transformation and execution-plan tests use controlled examples. Their timings do not establish performance on the full routing workload.}
+\caption{Six Spark techniques. The small examples isolate behavior. Table~\ref{tab:plans} tests join choice, windows and file selection on real authorizations.}
 \end{table}
 
 \clearpage
@@ -144,7 +145,7 @@ Spark had saved 151 batches when a task could no longer allocate about 32 MiB fo
 We chose the second option. We grouped the expected and saved rows by event identity so that Spark could sort and compare smaller pieces. The comparisons passed, but a later step ran out of memory while caching the ordered rows for a final fingerprint. Keeping those rows on disk allowed verification to finish in 337.038 seconds on the same 2 GiB heap. The independent check found zero missing and zero unexpected identities. We kept the original checkpoint and replayed no source archives.
 
 \lead{When is a smaller copy worth the extra work?}
-An RPKI observation lists which networks are authorized to announce which address ranges. Adjacent days share many entries. We tested storing every day in full, storing day 1 and each day's additions and removals, and adding a second full copy on day 8. The last option shortens the sequence of changes needed to reconstruct later days.
+An RPKI observation lists which networks are authorized to announce which address ranges. Adjacent days share many entries. In a separate host storage study, we tested storing every day in full, storing day 1 and each day's additions and removals, and adding a second full copy on day 8. The last option shortens the sequence of changes needed to reconstruct later days.
 
 \input{report_assets/storage}
 

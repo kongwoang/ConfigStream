@@ -1,0 +1,86 @@
+[
+  {
+    "day": 1,
+    "active": 360226,
+    "added": null,
+    "removed": null
+  },
+  {
+    "day": 2,
+    "active": 360506,
+    "added": 717,
+    "removed": 437
+  },
+  {
+    "day": 3,
+    "active": 361033,
+    "added": 825,
+    "removed": 298
+  },
+  {
+    "day": 4,
+    "active": 361241,
+    "added": 808,
+    "removed": 600
+  },
+  {
+    "day": 5,
+    "active": 361390,
+    "added": 599,
+    "removed": 450
+  },
+  {
+    "day": 6,
+    "active": 361411,
+    "added": 222,
+    "removed": 201
+  },
+  {
+    "day": 7,
+    "active": 361452,
+    "added": 335,
+    "removed": 294
+  },
+  {
+    "day": 8,
+    "active": 361619,
+    "added": 602,
+    "removed": 435
+  },
+  {
+    "day": 9,
+    "active": 361901,
+    "added": 743,
+    "removed": 461
+  },
+  {
+    "day": 10,
+    "active": 362258,
+    "added": 734,
+    "removed": 377
+  },
+  {
+    "day": 11,
+    "active": 362361,
+    "added": 560,
+    "removed": 457
+  },
+  {
+    "day": 12,
+    "active": 362524,
+    "added": 465,
+    "removed": 302
+  },
+  {
+    "day": 13,
+    "active": 362599,
+    "added": 230,
+    "removed": 155
+  },
+  {
+    "day": 14,
+    "active": 362402,
+    "added": 256,
+    "removed": 453
+  }
+]

@@ -15,6 +15,7 @@ The Kubernetes exercise uses the prepared Lima VM with the pinned runtime, crede
 # Terminal 1
 make demo-live
 # Terminal 2
+make rpki-demo RPKI_LIMIT=1000
 make lakehouse-demo DEMO_COPIES=1000
 \end{lstlisting}
 
@@ -38,8 +39,8 @@ Analyze and reconcile & \pathref{src/analytics/terrads.py}, \pathref{infra/airfl
 The \href{https://github.com/kongwoang/ConfigStream/tree/dev}{\texttt{dev} branch} keeps the research scripts, original measurement records and editable report. Its Python packages sit at the repository root.
 
 \clearpage
-\lead{Cluster submission}
-The driver and executor use the same mounted source bundle on runtime image \texttt{d24e7c4}. This excerpt omits generated flags. The experiment covers that bundle on the pinned image.
+\begingroup\small\lead{Cluster submission}
+The router driver and executor use the same mounted source bundle on runtime image \texttt{d24e7c4}. This excerpt omits generated flags. The experiment covers that bundle on the pinned image.
 
 \begin{lstlisting}
 /opt/spark/bin/spark-submit \
@@ -63,7 +64,7 @@ Lifecycle & AvailableNow trigger, persistent checkpoint, no automatic Job retry 
 \caption{Test settings separate the cluster path from the local SQL path.}
 \end{table}
 
-The project defaults are a ten-minute watermark delay and a thirty-minute timeout. For TerraDS we transformed the features with $\log(1+x)$, centered and scaled them, then fit K-means with seed 42 and at most 30 iterations. The squared-Euclidean silhouette was 0.434268 for our chosen three groups.
+The default watermark delay is ten minutes and the timeout is thirty minutes. The extended K3s values isolate replay from expiry. A separate local streaming test used a ten-second watermark and a thirty-second timeout to check state expiry, late records and unresolved gaps. For TerraDS we transformed the features with $\log(1+x)$, centered and scaled them, then fit K-means with seed 42 and at most 30 iterations. The squared-Euclidean silhouette was 0.434268 for our chosen three groups.
 
 \lead{How Spark selects pairs}
 The loop in \pathref{src/processing/state.py} skips gaps and previously emitted pairs.
@@ -77,6 +78,9 @@ for previous, current in zip(snapshots, snapshots[1:], strict=False):
 
 \lead{Checking the evidence}
 \newcommand{\resultlink}[2]{\href{https://github.com/kongwoang/ConfigStream/blob/final/workloads/results/#1}{#2}}
-The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, Spark plans and SQL checks. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{integrated run} records all five tasks. Table~\ref{tab:guard} uses \href{https://github.com/kongwoang/ConfigStream/blob/dev/workloads/results/milestone/host-pressure.json}{separate host monitor samples} from two later runs.
+The \href{https://github.com/kongwoang/ConfigStream/tree/final/workloads/results/milestone}{milestone results} include the three recovery trials, Spark plans and SQL checks. The \href{https://github.com/kongwoang/ConfigStream/blob/final/frontend/public/research/lakehouse.json}{integrated run} records all five tasks. Table~\ref{tab:guard} uses measured host samples from the RPKI replay.
+
+The \resultlink{milestone/rpki-cluster.json}{K3s replay measurements}, \resultlink{milestone/rpki-plans.json}{physical plans} and \resultlink{milestone/rpki-replica.json}{archive recovery} correspond to \texttt{make rpki-demo}, \texttt{make rpki-plans} and \texttt{make rpki-restore}. Run \texttt{make monitor} in a separate terminal to follow progress.
 
 For source-level checks, see the \resultlink{terrads/replay-validation.json}{Terraform replay}, \resultlink{phase17-closure/acceptance.json}{RPKI reconstruction}, \resultlink{phase20/rpki-representations.json}{storage comparison}, \resultlink{phase18-finalization/root-cause-analysis.json}{routing failure analysis}, \resultlink{phase18-finalization/full-hour-validation.json}{full-hour recovery} and \resultlink{phase19/acceptance.json}{DNS validation}. Each link opens the measured result for that experiment.
+\endgroup

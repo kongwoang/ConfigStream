@@ -467,3 +467,23 @@ test("flow can pause, inspect recovery and open the correct run", async ({
   await page.getByRole("link", { name: "Open live history" }).click();
   await expect(page.locator("#asset")).toHaveValue(run.published_asset);
 });
+test("Trino mart selects a day and rejects a corrupted balance", async ({
+  page,
+}) => {
+  const data = await (
+    await page.request.get("/research/rpki-mart.json")
+  ).json();
+  await page.route("**/rpki-run.json", (r) => r.fulfill({ json: data }));
+  await page.goto("/rpki/");
+  await expect(page.getByText("Latest verified mart")).toBeVisible();
+  await page
+    .getByRole("button", { name: "September 3, 825 added, 298 removed" })
+    .click();
+  await expect(page.getByText("Net 527")).toBeVisible();
+  await expect(page.getByLabel("RPKI observation day")).toContainText(
+    "2026-09-03",
+  );
+  data.daily[2].added++;
+  await page.reload();
+  await expect(page.getByText(/Trino result rejected/)).toBeVisible();
+});

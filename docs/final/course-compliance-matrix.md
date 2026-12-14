@@ -4,7 +4,10 @@
 > completed project use the [SoICT report](ConfigStream.pdf) and
 > [demo guide](../milestone-demo.md). Chapters 1–3 cover C01–C16 and S01–S06.
 > Chapter 4 contains eleven structured lessons. The [new receipts](../../workloads/results/milestone/)
-> include K3s replay, GraphFrames, MLlib, Airflow and Trino. The presentation is deferred.
+> include the [5,062,923-row K3s replay](../../workloads/results/milestone/rpki-cluster.json),
+> [Spark physical plans](../../workloads/results/milestone/rpki-plans.json) and
+> [two-DataNode HDFS drill](../../workloads/results/milestone/rpki-replica.json).
+> The current report supersedes the initial limitations below. The slide deck is a private submission artifact.
 
 Stage A audit precedes new exercises and report writing. Source/status boundaries
 are frozen in [requirements](course-requirements.md). Implementation paths and
