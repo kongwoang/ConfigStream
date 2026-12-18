@@ -4,7 +4,9 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
-**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
+**Cách kiểm tra.** Bảng 1.2 so sánh hai lịch sử cùng có giá trị 10, 20, 10. Nếu lần cuối là bản gửi lại của v1, giá trị mới nhất vẫn là 20. Nếu đó là phiên bản v3, giá trị đã quay về 10. Bảng 3.1 và Phụ lục A.4 kiểm tra 15 thứ tự nhận tin trong bộ nhớ. Thử nghiệm khởi động lại Spark ở mục 3.8 dùng riêng trường hợp gửi lại v1.
+
+**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.3 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
 
 ## Hai luồng trong báo cáo
 
@@ -139,7 +141,7 @@ Các ô là trung vị của ba lượt. [Log từng executor](../workloads/resu
 
 **So sánh với bài nạp sẵn.** [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) 500, 1.000 và 2.000 từng mất 12,352 / 10,237 / 8,000 giây tính riêng các trigger. Các lượt đó chạy Trino trên host. Mức 500 chạy thủ công, hai mức sau dùng `airflow dags test` (128,34 và 117,66 giây). Lượt scheduler cũ ở mức 1.000 mất 120,17 giây. [Ảnh cũ lấy mẫu 5 giây](images/rpki-grafana.png) bỏ qua nhiều lô. Prometheus hiện lấy mẫu mỗi giây.
 
-**Nếu thầy hỏi sao không dùng script Arrow.** Arrow ghi nhanh hơn ở mẫu 360.226 dòng đã chuẩn bị sẵn. Với pipeline này, nhóm cần đọc lại Kafka, khôi phục theo checkpoint và bỏ qua 7 trong 14 tệp khi truy vấn một tuần. Xem mục 1.5, 3.6, 3.8 và 3.12.
+**Nếu thầy hỏi sao không dùng script Arrow.** Arrow ghi nhanh hơn ở mẫu 360.226 dòng đã chuẩn bị sẵn. Với pipeline này, nhóm cần đọc lại Kafka, khôi phục theo checkpoint và bỏ qua 7 trong 14 tệp khi truy vấn một tuần. Xem mục 1.7, 3.6, 3.8 và 3.12.
 
 **Pivot, UDAF và cache.** `make rpki-cohort` chạy [Spark local](../src/spark/competency/rpki_cohort.py) trên 5.062.923 quan sát. Hai bảng cùng chia 8 bucket theo ASN. [Kế hoạch và kết quả](../workloads/results/milestone/rpki-cohort.json) kiểm tra 100 ASN × 14 ngày và 100 biên độ lớn nhất trừ nhỏ nhất. Cả tập chỉ thuộc RIPE NCC nên dùng ASN để so sánh.
 
