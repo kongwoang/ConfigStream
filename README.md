@@ -18,6 +18,8 @@
 </p>
 
 <p align="center">
+  <strong><a href="https://github.com/kongwoang/ConfigStream/raw/refs/heads/final/docs/ConfigStream.pdf?download=1">Download the final report (PDF)</a></strong> ·
+  <a href="#architecture">Architecture</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#dashboard">Dashboard</a> ·
   <a href="#run-on-k3s">Run on K3s</a> ·
@@ -57,7 +59,13 @@ make demo-ui
 - Open [RPKI pipeline](http://127.0.0.1:13000/operations/?flow=rpki&run=report) or [Router recovery](http://127.0.0.1:13000/operations/?flow=router&run=report) to follow the runs in the report. Select **Replay flow** or pick a step to inspect its input, output and code.
 - Open [RPKI States](http://127.0.0.1:13000/rpki/) and select a day to see how many routing permissions appeared or disappeared.
 
-[![RPKI data flow from Kafka through the Bronze, Silver and Gold layers on MinIO to the verified Trino mart and Next.js dashboard](docs/images/pipeline.png)](https://github.com/kongwoang/ConfigStream/blob/dev/docs/figures/configstream-rpki.drawio)
+## Architecture
+
+Airflow runs two workflows on demand. Both start with Kafka and Spark on K3s. After validation, the dashboard reads router history through FastAPI and daily RPKI balances from a JSON export.
+
+![ConfigStream stores Spark output on MinIO and checks Iceberg tables with Trino and dbt. Router metadata goes to Elasticsearch and RPKI totals go to a JSON file.](docs/images/pipeline.png)
+
+[Router recovery](docs/images/router-recovery.png) · [RPKI replay and publication](docs/images/rpki-sequence.png) · [Table lineage](docs/images/table-lineage.png) · [Editable diagrams](docs/figures/configstream.drawio)
 
 ### Follow a replay in code
 

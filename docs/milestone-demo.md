@@ -1,12 +1,14 @@
 # ConfigStream · Demo IT4043E nhóm 4
 
-[Guideline của thầy](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing) · [Báo cáo SoICT](ConfigStream.pdf) · [Mã nguồn LaTeX](https://github.com/kongwoang/ConfigStream/tree/dev/docs/final/report) · [Kết quả chạy](../workloads/results/milestone/)
+[Guideline của thầy](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing) · [Tải báo cáo PDF](https://github.com/kongwoang/ConfigStream/raw/refs/heads/final/docs/ConfigStream.pdf?download=1) · [Sơ đồ Draw.io](figures/configstream.drawio) · [Nguồn LaTeX trên nhánh dev](https://github.com/kongwoang/ConfigStream/tree/dev/docs/final/report) · [Kết quả chạy](../workloads/results/milestone/)
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
 **Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.1 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
 
 ## Hai luồng trong báo cáo
+
+[Hình 2.1](images/pipeline.png) cho thấy hai đường đưa dữ liệu lên dashboard. [Hình 2.2](images/router-recovery.png) chỉ thời điểm driver dừng sau khi ghi manifest. [Hình 2.3](images/rpki-sequence.png) mô tả hai tác vụ RPKI và mã lần chạy đi qua XCom. [Hình 2.4](images/table-lineage.png) cho biết mỗi mô hình dbt đọc bảng nào.
 
 Trong [Pipeline & Operations](http://127.0.0.1:13000/operations/), chọn **Use report run** để giữ đúng lần chạy trong Chương 2. Chọn **Replay flow** để xem từng bước, **Pause** để dừng và **View code** để mở hàm tương ứng. Phát lại trên trình duyệt không gửi job lên K3s. **Use latest run** trở về dữ liệu trên máy. Sau `make up`, **Run pipeline** gửi một DAG thật tới scheduler. Giao diện đọc trạng thái Airflow khoảng 1,2 giây một lần. Chọn một khối để xem chi tiết, bấm **Follow flow** để theo bước đang chạy. Liên kết **Airflow** mở đúng lượt vừa gửi.
 
