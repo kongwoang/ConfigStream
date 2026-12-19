@@ -23,8 +23,7 @@
   <a href="#quick-start">Quick start</a> ·
   <a href="#dashboard">Dashboard</a> ·
   <a href="#run-on-k3s">Run on K3s</a> ·
-  <a href="data/README.md">Datasets</a> ·
-  <a href="docs/milestone-demo.md">Demo guide (VI)</a>
+  <a href="data/README.md">Datasets</a>
 </p>
 
 ## Quick start
@@ -128,6 +127,6 @@ The local dashboard submits one DAG at a time. Spark temporarily pauses search o
 
 ---
 
-[CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml) · [Report](docs/ConfigStream.pdf) · [Evidence index](workloads/results/README.md) · [Demo guide](docs/milestone-demo.md)
+[CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml) · [Report](docs/ConfigStream.pdf) · [Evidence index](workloads/results/README.md) · [K3s notes](infra/k8s/README.md)
 
 **IT4043E · Group 4** &nbsp; Pham Cong Hoang · Le Tien Hop · Mai Vu Hoang · Nguyen Duc Dung

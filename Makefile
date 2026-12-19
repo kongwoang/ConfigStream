@@ -24,7 +24,7 @@ help:
 	  '  Router        k8s-demo  lakehouse-demo  lakehouse-drill' \
 	  '  TerraDS       airflow-demo  terrads-analytics  trino-check' \
 	  '  Tests         check  api-test  spark-test' \
-	  'See README.md for setup and docs/milestone-demo.md for the walkthrough.'
+	  'See README.md for setup and infra/k8s/README.md for K3s notes.'
 
 bootstrap:
 	mkdir -p .cache/tmp .tools
