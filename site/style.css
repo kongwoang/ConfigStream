@@ -273,7 +273,7 @@ ol { list-style: none; padding: 0 }
 
 /* Pipeline. The second row runs back towards the left, as in Operations. */
 #flow { margin-top: 38px }
-.flow-tools, .flow-tools > button, .flow-caption, .flow-caption a, .guideline {
+.flow-tools, .flow-tools > button, .flow-caption, .flow-caption a {
   display: flex;
   align-items: center;
 }
@@ -387,16 +387,16 @@ ol { list-style: none; padding: 0 }
 }
 #step-count { flex: none; color: var(--green); font-weight: 650 }
 .flow-caption p { color: #354f48; text-wrap: pretty }
-.flow-caption a, .guideline {
+.flow-caption a {
+  margin-left: auto;
   color: var(--green);
   font-size: .875rem;
   font-weight: 560;
   gap: 6px;
   flex: none;
 }
-.flow-caption a { margin-left: auto }
-.flow-caption svg, .guideline svg { width: 16px; height: 16px }
-.flow-caption a:hover, .guideline:hover { text-decoration: underline }
+.flow-caption svg { width: 16px; height: 16px }
+.flow-caption a:hover { text-decoration: underline }
 
 /* Keep the controls and the active document's outline fixed while the paper scrolls. */
 #reader-help { color: var(--muted); font-size: .9rem }
@@ -479,7 +479,6 @@ aside h2 { padding: 0 10px 14px }
 #chapters button:hover { background: #f3f6f4 }
 #chapters button[aria-current=true] { background: #def5e9; color: var(--green); font-weight: 650 }
 #chapters button[aria-current=true] :is(span,small) { color: var(--green) }
-.guideline { margin: auto 10px 0; padding-top: 18px; border-top: 1px solid var(--border) }
 #chapter-picker { display: none }
 body.expanded { overflow: hidden }
 body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) { display: none }
@@ -487,18 +486,59 @@ body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) {
   position: fixed;
   z-index: 4;
   inset: 0;
+  height: 100dvh;
   margin: 0;
+  background: #0b1917;
   animation: none;
 }
 #documents.expanded .panel {
-  display: flex;
   height: 100%;
-  flex-direction: column;
   border: none;
   border-radius: 0;
 }
-#documents.expanded .reader { display: block; flex: 1; min-height: 0 }
-#documents.expanded .stage { height: 100%; background: #122b25; --gap: 10px }
+#documents.expanded .reader { display: block; height: 100% }
+#documents.expanded .stage {
+  --gap: 0px;
+  height: 100%;
+  background: #0b1917;
+  overscroll-behavior: contain;
+  outline: none;
+}
+#documents.expanded[data-doc=report] #pages { --fit: 100cqw; gap: 10px }
+/* A fitted slide occupies one screen, including letterboxing on tall screens. */
+#documents.expanded[data-doc=slide] #pages {
+  gap: max(0px, 100cqh - var(--paper) * var(--ratio));
+}
+#documents.expanded[data-doc=slide] .stage.fitted:not(.dragging) {
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+#documents.expanded[data-doc=slide] .sheet { scroll-snap-align: center }
+#documents.expanded .tools {
+  position: absolute;
+  z-index: 1;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - 16px);
+  padding: 6px 9px;
+  border: 1px solid #ffffff35;
+  border-radius: 16px;
+  background: #0b2623ed;
+  box-shadow: 0 6px 28px #0004;
+  backdrop-filter: blur(12px);
+  transition: opacity .18s ease;
+}
+#documents.expanded .tabs { background: #ffffff12 }
+#documents.expanded .tabs button { color: #e5f5ef; padding-inline: 10px }
+#documents.expanded .tabs button[aria-pressed=true] { color: #072f26; background: #aff6bb }
+#documents.expanded :is(.controls, .page-field) { color: white }
+#documents.expanded .divider { background: #ffffff3d }
+#documents.expanded .tools :is(button:enabled, a):hover { background: #ffffff21; color: white }
+#documents.expanded .tools .tabs button[aria-pressed=true]:hover { background: #ceffd0; color: #072f26 }
+#documents.expanded.idle .tools { opacity: 0; pointer-events: none }
+#documents.expanded.idle .stage:not(.dragging) { cursor: none }
 
 @media (max-width: 1099px), (max-height: 590px) {
   [data-doc=slide] #chapters button { padding-block: 7px }
@@ -589,7 +629,7 @@ body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) {
   .stage { --gap: 9px; height: min(calc(56.25cqw + 32px), 67svh) }
   [data-doc=report] .stage { height: min(65svh, calc(141cqw + 16px)) }
   aside { order: -1; display: block; border: none; padding: 0 }
-  aside h2, #chapters, .guideline { display: none }
+  aside h2, #chapters { display: none }
   #chapter-picker {
     display: block;
     width: 100%;
@@ -640,11 +680,10 @@ body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) {
   .tools { padding-inline: 5px }
   .result-card strong { font-size: 1.75rem }
 }
-@media (max-height: 545px) and (orientation:landscape) {
+@media (max-width: 760px), (max-height: 545px) and (orientation:landscape) {
   #documents.expanded .tabs { display: none }
-  #documents.expanded .tools { padding: 3px 12px }
-  #documents.expanded .controls { flex: 0 1 420px; margin: auto; justify-content: space-between }
-  #documents.expanded .stage { --gap: 4px }
+  #documents.expanded .tools { width: min(512px, 100% - 12px); padding: 4px 7px }
+  #documents.expanded .controls { flex: 1; justify-content: space-between }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto }

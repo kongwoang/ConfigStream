@@ -8,9 +8,9 @@
   <meta name="description" content="How ConfigStream recovers router history and tracks routing authorizations with Kafka and Spark. Read the report, browse the slides and explore the experiments.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=3">
+  <link rel="stylesheet" href="style.css?v=4">
   <noscript><style>#documents .panel, a[href="#flow"] { display: none }</style></noscript>
-  <script defer src="reader.js?v=3"></script>
+  <script defer src="reader.js?v=4"></script>
   <script defer src="flow.js?v=2"></script>
 </head>
 <body>
@@ -58,7 +58,7 @@
         <h1>ConfigStream</h1>
         <p>Recovering configuration history from replayed data with Kafka and Spark.</p>
         <div class="actions">
-          <a class="button primary" href="report.pdf"><svg><use href="#paper"/></svg>Read report<svg><use href="#down"/></svg></a>
+          <a class="button primary" href="report.pdf?v=4"><svg><use href="#paper"/></svg>Read report<svg><use href="#down"/></svg></a>
           <a class="button secondary" href="slide.pdf"><svg><use href="#screen"/></svg>View slides<svg><use href="#down"/></svg></a>
         </div>
         <div class="hero-status" aria-label="Project highlights">
@@ -91,7 +91,7 @@
         <div class="flow-caption">
           <span id="step-count"></span>
           <p id="step-detail"></p>
-          <a href="report.pdf#page=12">Report p. 12 <svg><use href="#down"/></svg></a>
+          <a href="report.pdf?v=4#page=12">Report p. 12 <svg><use href="#down"/></svg></a>
         </div>
       </div>
     </section>
@@ -99,13 +99,13 @@
     <section id="documents" class="reveal" aria-labelledby="documents-heading" data-doc="slide">
       <div class="section-title">
         <div><span class="section-kicker">Slides &amp; report</span><h2 id="documents-heading">Documents</h2></div>
-        <p id="reader-help">Scroll or drag to read. Swipe sideways to turn a page.</p>
+        <p id="reader-help">Scroll or drag to read. Swipe to turn pages. Use + to zoom in fullscreen.</p>
       </div>
       <div class="panel">
         <div class="tools">
           <div class="tabs" role="group" aria-label="Choose a document">
             <button id="slides-tab" aria-pressed="true"><svg><use href="#screen"/></svg>Slides <span id="slide-count">30</span></button>
-            <button id="report-tab" aria-pressed="false"><svg><use href="#paper"/></svg>Report <span id="report-count">41</span></button>
+            <button id="report-tab" aria-pressed="false"><svg><use href="#paper"/></svg>Report <span id="report-count">42</span></button>
           </div>
           <div class="controls">
             <button id="prev-page" aria-label="Previous page" title="Previous page (←)" disabled><svg><use href="#prev"/></svg></button>
@@ -117,11 +117,11 @@
             <div class="divider"></div>
             <button id="zoom-out" aria-label="Zoom out" title="Zoom out"><svg><use href="#minus"/></svg></button>
             <button id="zoom-reset" aria-label="Reset zoom" title="Reset zoom">100%</button>
-            <button id="zoom-in" aria-label="Zoom in" title="Zoom in"><svg><use href="#plus"/></svg></button>
+            <button id="zoom-in" aria-label="Zoom in" title="Zoom in and enter fullscreen"><svg><use href="#plus"/></svg></button>
             <div class="divider"></div>
             <a id="pdf-page" href="slide.pdf#page=1" title="Open current page in PDF" aria-label="Open current page in PDF" target="_blank" rel="noopener"><svg><use href="#external"/></svg></a>
             <a id="save" href="slide.pdf" download="ConfigStream-Slides.pdf" aria-label="Download slides" title="Download slides"><svg><use href="#download"/></svg></a>
-            <button id="fullscreen" aria-label="Expand viewer" title="Expand viewer"><svg><use href="#expand"/></svg></button>
+            <button id="fullscreen" aria-label="Enter fullscreen" title="Enter fullscreen (F)" aria-keyshortcuts="f"><svg><use href="#expand"/></svg></button>
           </div>
         </div>
         <div class="reader">
@@ -132,18 +132,16 @@
             <h2>Contents</h2>
             <ol id="chapters"></ol>
             <select id="chapter-picker" aria-label="Go to section"></select>
-            <a class="guideline" href="https://datalab.vn/teaching/it4043e-big-data-storage-and-processing#ii-report-requirements" target="_blank" rel="noopener">Course guidelines <svg><use href="#external"/></svg></a>
           </aside>
         </div>
         <span class="sr-only" id="page-status" aria-live="polite"></span>
       </div>
-      <noscript>Open the <a href="report.pdf">report PDF</a> or the <a href="slide.pdf">slides PDF</a>.</noscript>
+      <noscript>Open the <a href="report.pdf?v=4">report PDF</a> or the <a href="slide.pdf">slides PDF</a>.</noscript>
     </section>
 
     <section id="results" class="reveal" aria-labelledby="results-heading">
       <div class="section-title">
         <div><span class="section-kicker">Measured outcomes</span><h2 id="results-heading">Key results</h2></div>
-        <a href="https://github.com/kongwoang/ConfigStream/tree/final/workloads/results">Experiment data <svg><use href="#external"/></svg></a>
       </div>
       <div class="results-grid">
         <article class="result-card" data-tone="mint">
@@ -151,21 +149,21 @@
           <h3>Router recovery</h3>
           <strong>3,000 <small>deliveries</small></strong>
           <p>After a Spark driver restart, all Kafka offsets were accounted for. Two versions and one configuration change remained.</p>
-          <a href="report.pdf#page=23">Recovery trial <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=4#page=19">Recovery trial <svg><use href="#up"/></svg></a>
         </article>
         <article class="result-card" data-tone="blue">
           <div class="result-icon"><svg><use href="#pulse"/></svg></div>
           <h3>Routing authorizations</h3>
           <strong>5,062,923 <small>observations</small></strong>
           <p>Spark recovered from an executor failure. The daily totals for all 14 days matched an independent SQLite calculation.</p>
-          <a href="report.pdf#page=18">RPKI workflow <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=4#page=21">RPKI workflow <svg><use href="#up"/></svg></a>
         </article>
         <article class="result-card" data-tone="lime">
           <div class="result-icon"><svg><use href="#database"/></svg></div>
           <h3>Storage efficiency</h3>
           <strong>92.55% <small>less space</small></strong>
           <p>Storing the first day and daily changes cut analytical storage from 47.76 to 3.56 MB. Savings across all measured files were about 17.5%.</p>
-          <a href="report.pdf#page=27">Storage comparison <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=4#page=25">Storage comparison <svg><use href="#up"/></svg></a>
         </article>
       </div>
     </section>

@@ -32,7 +32,7 @@
 - **RPKI** đi từ 14 tệp RIPE NCC qua Kafka → Spark → Parquet trên MinIO → Iceberg → Trino chạy SQL của dbt → JSON đã kiểm tra → RPKI States.
 - **Router** đi từ dữ liệu kiểm soát qua Kafka → Spark có trạng thái → Parquet và manifest → Spark batch, Iceberg, DuckDB, Trino và dbt → Elasticsearch → FastAPI → History.
 
-**Ba kết luận trong báo cáo.** Quy tắc định danh bảo toàn cặp phiên bản trong các ca đã thử (§3.1, §3.8). Thí nghiệm lưu tập đầu và 13 phần thay đổi giảm 92,55% dung lượng dữ liệu phân tích, khoảng 17,5% khi tính tất cả tệp đo được (§3.12). Đó là thí nghiệm lưu trữ riêng, Gold trực tiếp dùng mặt nạ bit. Khi có tải dồn, thay giới hạn mỗi lô tác động lớn hơn thêm executor trên máy này (§3.13).
+**Ba kết luận trong báo cáo.** Quy tắc định danh bảo toàn cặp phiên bản trong các ca đã thử (§3.3–3.5). Thí nghiệm lưu tập đầu và 13 phần thay đổi giảm 92,55% dung lượng dữ liệu phân tích, khoảng 17,5% khi tính tất cả tệp đo được (§3.10). Đó là thí nghiệm lưu trữ riêng, Gold trực tiếp dùng mặt nạ bit. Khi có tải dồn, thay giới hạn mỗi lô tác động lớn hơn thêm executor trên máy này (§3.13).
 
 ## 2. Demo trên một máy
 
@@ -160,7 +160,19 @@ Mở [stream](../infra/k8s/application.py#L141-L164) → [start_stateful](../src
 
 ## 5. Kinh nghiệm và số liệu nên nhớ
 
-**Khó nhất là xác minh tính đúng đắn trong giới hạn bộ nhớ.** Có thể trả lời bằng sự cố RIS ở §3.12 và §4.6.
+### Phạm vi của từng phép đo
+
+| Câu hỏi khi bảo vệ | Cách đối chiếu |
+| --- | --- |
+| Bản ghi Prometheus nhảy từ 5.085 về 0. Có phải Spark xử lý xong trong 5 giây? | [Log của lượt 1191c6ffd6](../workloads/results/milestone/rpki-cluster.json) chỉ cho biết số chờ tại hai mốc 20 và 25 giây. Sáu trigger cộng lại mất 10,237 giây theo Spark. Năm trigger cuối chỉ mất 3,518 giây. Hình 3.8 dùng thời lượng của Spark. |
+| Tăng mức giới hạn có giúp cả pipeline nhanh hơn không? | Ở §3.12, tổng thời gian trigger giảm 2,237 giây nhưng cả giai đoạn Spark chỉ chênh 0,03 giây. Mỗi mức có một lượt hoàn tất. §3.13 đo thời gian xử lý hết hàng đợi trong thí nghiệm khác. |
+| Vì sao có hai cột đỏ trên Airflow? | Hình 3.4 hiển thị cả lịch sử. Hai lượt trước bị treo khi tắt driver nên Airflow chặn công bố. Kiểm tra mã lượt thành công ở Hình 3.5 và cách xử lý ở §3.9. |
+| Tiết kiệm 92,55% có áp dụng cho cả hệ thống? | Hình 3.7 đo riêng tệp phân tích. Khi cộng kho nguồn, bảng tra vị trí, metadata, kết quả và tệp làm việc, trung vị giảm từ 251,98 xuống 207,90 MB. [Bảng kê](https://github.com/kongwoang/ConfigStream/blob/d08f82e65340c5b5c8d48998ec1025ca3aa3eb91/workloads/results/phase20/rpki-all-in-storage.json) chưa tính Kafka và checkpoint của cụm. |
+| 3.000 offset có đại diện cho 3.000 thiết bị? | Đó là một thiết bị, hai phiên bản và một thay đổi. Bảng 3.3 kiểm tra dữ liệu sau khi driver khởi động lại với cùng checkpoint. Khôi phục khi mất máy chủ cần một thử nghiệm riêng. |
+
+### Bài học khi chạy thử
+
+**Khó nhất là xác minh tính đúng đắn trong giới hạn bộ nhớ.** Có thể trả lời bằng sự cố RIS ở §3.15 và §4.6.
 
 > Sau khi 151 lô đã ghi xong, phép tổng hợp bị lỗi cấp phát 33.554.416 byte. Nhóm em chia dữ liệu theo định danh, sắp thứ tự để đối chiếu từng dòng. Lần sau vẫn hết heap ở bước lưu tạm cho checksum sau 271,528 giây. Nhóm chuyển phần lưu tạm sang đĩa, đọc lại 604 tệp Parquet với cùng heap 2 GiB. Sau 337,038 giây, cả 4.725.156 sự kiện đều khớp, không thiếu hay thừa định danh. Nhóm không phải nạp lại nguồn. Bài học là tách bước đã ghi thành công khỏi bước xác minh để chỉ chạy lại phần hỏng.
 
@@ -207,18 +219,18 @@ Giữ một executor rồi tăng giới hạn giảm khoảng 79% thời gian x�
 
 ### Bốn chương và 11 nhóm bài học
 
-[Báo cáo hiện tại](ConfigStream.pdf) có 41 trang PDF. Số trang dưới đây là số in trên giấy. Cộng 3 để nhập số trang vào trình đọc PDF. Bốn mục của từng bài học lần lượt nêu vấn đề, cách đã thử, giải pháp cuối và điều rút ra.
+[Báo cáo hiện tại](ConfigStream.pdf) có 42 trang PDF. Số trang dưới đây là số in trên giấy. Cộng 3 để nhập số trang vào trình đọc PDF. Bốn mục của từng bài học lần lượt nêu vấn đề, cách đã thử, giải pháp cuối và điều rút ra.
 
 | Chương | Trang in | Khi thầy hỏi |
 | --- | ---: | --- |
-| 1. Problem Definition | 1–7 | Bảng 1.2 giải thích bài toán. §1.5–1.7 nói về lựa chọn dữ liệu, giới hạn và so sánh xử lý. |
+| 1. Problem Definition | 1–7 | Bảng 1.2 giải thích bài toán. §1.3–1.4 giải thích dữ liệu và định danh. §1.7 so sánh cách xử lý và nêu giới hạn. |
 | 2. Architecture and Design | 8–12 | Hình 2.1–2.4 cho hai đường dữ liệu, điểm gây lỗi, XCom và nguồn của các bảng. |
-| 3. Implementation Details | 13–26 | §3.2 vị trí dịch vụ, §3.3–3.5 RPKI, §3.8–3.9 router, §3.12–3.14 lỗi bộ nhớ, tải và phục hồi. |
-| 4. Lessons Learned | 27–32 | Trang 27 nạp dữ liệu và Spark. Trang 28 streaming và lưu trữ. Trang 29 tích hợp và tối ưu. Trang 30 giám sát và mở rộng. Trang 31 kiểm thử và bảo mật. Trang 32 chịu lỗi và kết luận cho ba câu hỏi nghiên cứu. |
+| 3. Implementation Details | 13–27 | §3.1 biến đổi dữ liệu, §3.2 triển khai và giám sát, §3.3–3.5 router, §3.6–3.9 RPKI, §3.10–3.13 chi phí và tải, §3.14–3.15 kiểm chứng chéo. |
+| 4. Lessons Learned | 28–33 | Trang 28 nạp dữ liệu và Spark. Trang 29 streaming và lưu trữ. Trang 30 tích hợp và tối ưu. Trang 31 giám sát và mở rộng. Trang 32 kiểm thử và bảo mật. Trang 33 chịu lỗi, kết luận và ba ý chính. |
 
 **Những điểm chưa chứng minh.** Một broker, một node và PVC cục bộ chưa chứng minh HA. Chưa thử phục hồi toàn bộ catalog, checkpoint và chỉ mục trên máy khác. [Cảnh báo](../infra/monitor/alerts.yml) theo dõi gateway, backlog và lỗi phục hồi. Phát hiện dịch vụ lỗi và thử lại có giới hạn chưa phải circuit breaker hoặc cân bằng tải nhiều replica. §4.10 nêu rõ listener Kafka trong lab dùng plaintext và log yêu cầu chưa định danh người thao tác.
 
-**Tham khảo hai nhóm.** [Thư mục data của big-data-capstone](https://github.com/noeruchangd/big-data-capstone/tree/main/data) tách khởi tạo MySQL, schema, seed và thao tác truy vấn. Với ConfigStream, hãy mở [hướng dẫn nguồn](../data/README.md), [mã tải và kiểm tra](../data/download.py), [mẫu nhỏ](../data/sample/chunks.csv) và [đáp án từng ngày](../workloads/results/milestone/rpki-oracle.json) để người xem tự lần theo được dữ liệu. [BigData_Project](https://github.com/ngocanhpham-hust/BigData_Project#readme) trình bày riêng đường batch, streaming và serving trên cụm ba node. Khi trình bày ConfigStream, dùng Hình 3.2 để chỉ rõ thành phần trên host và trong K3s, sau đó dùng cùng một mã lượt để đi từ Airflow tới kết quả.
+**Tham khảo hai nhóm.** [Thư mục data của big-data-capstone](https://github.com/noeruchangd/big-data-capstone/tree/main/data) tách khởi tạo MySQL, schema, seed và thao tác truy vấn. Với ConfigStream, hãy mở [hướng dẫn nguồn](../data/README.md), [mã tải và kiểm tra](../data/download.py), [mẫu nhỏ](../data/sample/chunks.csv) và [đáp án từng ngày](../workloads/results/milestone/rpki-oracle.json) để người xem tự lần theo được dữ liệu. [BigData_Project](https://github.com/ngocanhpham-hust/BigData_Project#readme) trình bày riêng đường batch, streaming và serving trên cụm ba node. Khi trình bày ConfigStream, dùng Hình 3.1 để chỉ rõ thành phần trên host và trong K3s, sau đó dùng cùng một mã lượt để đi từ Airflow tới kết quả.
 
 ### Kiểm tra code và bằng chứng trước buổi demo
 

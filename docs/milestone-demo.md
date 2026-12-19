@@ -6,7 +6,7 @@
 
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
-**Cách kiểm tra.** Bảng 1.2 so sánh hai lịch sử cùng có giá trị 10, 20, 10. Nếu lần cuối là bản gửi lại của v1, giá trị mới nhất vẫn là 20. Nếu đó là phiên bản v3, giá trị đã quay về 10. Bảng 3.1 và Phụ lục A.4 kiểm tra 15 thứ tự nhận tin trong bộ nhớ. Thử nghiệm khởi động lại Spark ở mục 3.8 dùng riêng trường hợp gửi lại v1.
+**Cách kiểm tra.** Bảng 1.2 so sánh hai lịch sử cùng có giá trị 10, 20, 10. Nếu lần cuối là bản gửi lại của v1, giá trị mới nhất vẫn là 20. Nếu đó là phiên bản v3, giá trị đã quay về 10. Bảng 3.1 và Phụ lục A.4 kiểm tra 15 thứ tự nhận tin trong bộ nhớ. Thử nghiệm khởi động lại Spark ở mục 3.4 dùng riêng trường hợp gửi lại v1.
 
 **Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.3 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
 
@@ -49,18 +49,18 @@ KUBECONFIG="$PWD/.cache/phase20-k8s/kubeconfig" .tools/k8s/kubectl get pods -n c
 
 > Nhóm em dùng Airflow để điều phối hai công việc. Đầu tiên, Spark trên K3s ghi các gói Kafka vào Bronze, loại gói gửi lại rồi tách thành từng dòng ở Silver và tổng hợp lịch sử ở Gold. Khi Spark thành công, Airflow chuyển mã lần chạy cho tác vụ thứ hai để Trino và dbt kiểm tra dữ liệu trước khi cập nhật dashboard.
 
-Lượt dự phòng dưới đây dùng cùng tham số với Hình 3.3. Hình trong báo cáo ghi lượt `74bfee5a4c`. [Nhật ký diễn tập](../workloads/results/milestone/rpki-rehearsals.json) giữ cả lần MinIO từ chối kết nối trước khi gửi Kafka. Airflow chặn SQL. Runner hiện thử lại bước kết nối ban đầu sau 2, 4 và 8 giây.
+Lượt dự phòng dưới đây dùng cùng tham số với Hình 3.4. Hình trong báo cáo ghi lượt `74bfee5a4c`. [Nhật ký diễn tập](../workloads/results/milestone/rpki-rehearsals.json) giữ cả lần MinIO từ chối kết nối trước khi gửi Kafka. Airflow chặn SQL. Runner hiện thử lại bước kết nối ban đầu sau 2, 4 và 8 giây.
 
 1. **Graph (10 giây).** Trên slide 7 bấm [Open Airflow graph](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-04&tab=graph). Chỉ hai ô xanh và dòng `replay >> publish` trong [DAG](../infra/airflow/dags/rpki.py). Hai task chạy lần lượt trong 116,38 và 92,10 giây. [Cả lượt qua scheduler](../workloads/results/milestone/rpki-rehearsals.json) mất 213,90 giây, gồm thời gian điều phối, thay một executor và chạy Trino trên K3s.
 2. **XCom (10 giây).** Mở [XCom của kafka_spark_k3s](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-04&task_id=kafka_spark_k3s&tab=xcom). Giá trị `08aa822690` trỏ đến thư mục `closure-demo-08aa822690/` trên MinIO. Chỉ mã này đi qua XCom. Dữ liệu nằm trong các tệp Parquet.
 3. **MinIO (20 giây).** Chạy `RPKI_RUN=defense-20261214-04 make rpki-show`. Lệnh [đọc metadata Parquet](../infra/airflow/show_rpki.py) của 6 tệp Bronze, 2 tệp Silver và 12 tệp Gold. Giải thích vì sao sau khi loại trùng số dòng vẫn tăng. Bronze đếm 5.085 **lượt gửi**, gồm 14 lượt gửi lại. Mỗi gói chứa tới 1.000 dòng. Từ 5.071 gói riêng biệt, Silver có 5.062.923 **quan sát theo ngày**. Gold gom thành 367.204 **quyền định tuyến**.
 4. **Công bố (20 giây).** Mở [log của iceberg_trino_dbt](http://127.0.0.1:18080/dags/rpki_history/grid?dag_run_id=defense-20261214-04&task_id=iceberg_trino_dbt&tab=logs) và tìm `Trino on K3s: pod/rpki-trino-5ndfh` cùng `Verified 14 RPKI daily balances`. So mã truy vấn Trino `20261214_143800_00015_uduif` ở terminal với góc dưới [RPKI States](http://127.0.0.1:13000/rpki/). Chọn ngày 14 để thấy 256 − 453 = −197.
 
-**Vì sao task SQL mất 92,06 giây ở Hình 3.3?** Lượt cũ chạy Trino trên host mất 12,25 giây. Trên K3s, thời gian còn gồm tạo pod, chờ sẵn sàng, mở tunnel, kiểm tra và dọn pod. Trino báo khởi động xong sau 7,74 giây tính từ đầu task. Không thể quy hết chênh lệch cho khởi động.
+**Vì sao task SQL mất 92,06 giây ở Hình 3.4?** Lượt cũ chạy Trino trên host mất 12,25 giây. Trên K3s, thời gian còn gồm tạo pod, chờ sẵn sàng, mở tunnel, kiểm tra và dọn pod. Trino báo khởi động xong sau 7,74 giây tính từ đầu task. Không thể quy hết chênh lệch cho khởi động.
 
 **Nếu Silver lỗi thì sao?** Cả ba tầng dùng chung một ứng dụng Spark để tận dụng lại driver và executor trên một node. Nếu Spark gặp hai gói cùng khoá nhưng khác nội dung, task đầu thất bại và Airflow chặn task sau. Chạy lại task đầu tạo vùng dữ liệu mới. Riêng task SQL được thử lại một lần sau 10 giây trên cùng bộ tệp. Dashboard giữ bản đã kiểm tra gần nhất.
 
-Các liên kết trên trỏ tới lần chạy đã lưu trên máy demo. Nếu giao diện đang tắt, khởi động `make airflow-ui` và đăng nhập trước khi trình chiếu. Cần K3s và MinIO để đọc tệp. Trên máy khác, dùng `make rpki-show` để lấy liên kết của lần thành công gần nhất sau khi đã chạy DAG. Nếu terminal báo **Historical run**, dashboard đang dùng bản khác hoặc thiếu tệp xuất. Khi không có cụm, dùng ảnh tại mục 3.4 và 3.5 của báo cáo.
+Các liên kết trên trỏ tới lần chạy đã lưu trên máy demo. Nếu giao diện đang tắt, khởi động `make airflow-ui` và đăng nhập trước khi trình chiếu. Cần K3s và MinIO để đọc tệp. Trên máy khác, dùng `make rpki-show` để lấy liên kết của lần thành công gần nhất sau khi đã chạy DAG. Nếu terminal báo **Historical run**, dashboard đang dùng bản khác hoặc thiếu tệp xuất. Khi không có cụm, dùng ảnh tại mục 3.7 và 3.8 của báo cáo.
 
 ### Chạy lại RPKI trên K3s
 
@@ -98,7 +98,7 @@ Nếu cần chạy riêng ngoài scheduler, `make rpki-demo RPKI_LIMIT=1000` g�
 | Quan sát | Bằng chứng của lượt `74bfee5a4c` |
 | --- | --- |
 | Theo dõi pod trong terminal | Executor 1 bị xóa lúc 13:55:20 UTC. Executor 2 chạy lại task 0.1 từ 13:55:23 đến 13:55:28. Driver giữ nguyên. |
-| Mở [log đã lưu](../workloads/results/milestone/rpki-k3s.json) và chạy `RPKI_RUN=k3s-executor-20261214c make rpki-show` | Spark xác nhận đủ offset 0–5.084. Trino trả đúng 14 ngày. Hai cột đỏ ở Hình 3.3 là hai lần cũ bị treo khi tắt Py4J. Airflow chặn xuất mart cả hai lần. |
+| Mở [log đã lưu](../workloads/results/milestone/rpki-k3s.json) và chạy `RPKI_RUN=k3s-executor-20261214c make rpki-show` | Spark xác nhận đủ offset 0–5.084. Trino trả đúng 14 ngày. Hai cột đỏ ở Hình 3.4 là hai lần cũ bị treo khi tắt Py4J. Airflow chặn xuất mart cả hai lần. |
 | Mở [rollback](../infra/lakehouse/rpki.py) | Trino chèn trùng ngày 1 ở bảng phụ. `FOR VERSION AS OF` đọc lại 14 hàng. `rollback_to_snapshot` phục hồi bản hiện hành. Pod SQL chỉ tồn tại trong task thứ hai. |
 
 **Khi cụm rảnh**, chạy tuần tự các lệnh dưới đây trên VM demo có dữ liệu của lần Airflow thành công mới nhất. Mỗi lệnh restart làm gián đoạn một dịch vụ và giữ nguyên PVC. [Script](../infra/k8s/scripts/rpki_restart.py) kiểm tra cụm, controller, volume và tác vụ đang chạy trước khi xóa. Không chạy DAG khác trong lúc thử.
@@ -143,7 +143,7 @@ Các ô là trung vị của ba lượt. [Log từng executor](../workloads/resu
 
 **So sánh với bài nạp sẵn.** [Ba mức giới hạn](../workloads/results/milestone/rpki-cluster.json) 500, 1.000 và 2.000 từng mất 12,352 / 10,237 / 8,000 giây tính riêng các trigger. Các lượt đó chạy Trino trên host. Mức 500 chạy thủ công, hai mức sau dùng `airflow dags test` (128,34 và 117,66 giây). Lượt scheduler cũ ở mức 1.000 mất 120,17 giây. [Ảnh cũ lấy mẫu 5 giây](images/rpki-grafana.png) bỏ qua nhiều lô. Prometheus hiện lấy mẫu mỗi giây.
 
-**Nếu thầy hỏi sao không dùng script Arrow.** Arrow ghi nhanh hơn ở mẫu 360.226 dòng đã chuẩn bị sẵn. Với pipeline này, nhóm cần đọc lại Kafka, khôi phục theo checkpoint và bỏ qua 7 trong 14 tệp khi truy vấn một tuần. Xem mục 1.7, 3.6, 3.8 và 3.12.
+**Nếu thầy hỏi sao không dùng script Arrow.** Arrow ghi nhanh hơn ở mẫu 360.226 dòng đã chuẩn bị sẵn. Với pipeline này, nhóm cần đọc lại Kafka, khôi phục theo checkpoint và bỏ qua 7 trong 14 tệp khi truy vấn một tuần. Xem mục 1.7, 3.11, 3.4 và 3.15.
 
 **Pivot, UDAF và cache.** `make rpki-cohort` chạy [Spark local](../src/spark/competency/rpki_cohort.py) trên 5.062.923 quan sát. Hai bảng cùng chia 8 bucket theo ASN. [Kế hoạch và kết quả](../workloads/results/milestone/rpki-cohort.json) kiểm tra 100 ASN × 14 ngày và 100 biên độ lớn nhất trừ nhỏ nhất. Cả tập chỉ thuộc RIPE NCC nên dùng ASN để so sánh.
 

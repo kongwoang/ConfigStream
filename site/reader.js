@@ -4,7 +4,7 @@
   // Each outline follows its own contents page. PDF page numbers include front matter.
   const docs = {
     slide: {
-      title: "Slides", count: 30, lastSectionPage: 29,
+      title: "Slides", file: "slide.pdf", count: 30, lastSectionPage: 29,
       chapters: [
         { title: "Introduction", start: 3 },
         { title: "Architecture & Design", start: 6 },
@@ -15,12 +15,12 @@
       ],
     },
     report: {
-      title: "Report", count: 41, lastSectionPage: 35,
+      title: "Report", file: "report.pdf?v=4", count: 42, lastSectionPage: 36,
       chapters: [
         { title: "Problem Definition", start: 4 },
         { title: "Architecture and Design", start: 11 },
         { title: "Implementation Details", start: 16 },
-        { title: "Lessons Learned", start: 30 },
+        { title: "Lessons Learned", start: 31 },
       ],
     },
   };
@@ -35,6 +35,7 @@
   const outline = viewer.querySelector("#chapters");
   const picker = viewer.querySelector("#chapter-picker");
   const expand = viewer.querySelector("#fullscreen");
+  const toolbar = viewer.querySelector(".tools");
   const zoomOut = viewer.querySelector("#zoom-out");
   const zoomReset = viewer.querySelector("#zoom-reset");
   const zoomIn = viewer.querySelector("#zoom-in");
@@ -48,6 +49,7 @@
   let stride;
   let offset;
   let measuredHeight;
+  let hideTimer;
 
   function syncPage() {
     // Rotation can clamp scrollTop before ResizeObserver measures the new paper.
@@ -61,7 +63,7 @@
     input.value = page;
     prev.disabled = page === 1;
     next.disabled = page === docs[key].count;
-    pageLink.href = `${key}.pdf#page=${page}`;
+    pageLink.href = `${doc.file}#page=${page}`;
     pageLink.title = `Open page ${page} in PDF`;
     pageLink.setAttribute("aria-label", pageLink.title);
     viewer.querySelector("#page-status").textContent = `${docs[key].title}, page ${page} of ${docs[key].count}`;
@@ -90,7 +92,7 @@
     input.value = page;
     stage.scrollTo({
       top: (target - 1) * stride,
-      left: 0,
+      left: (stage.scrollWidth - stage.clientWidth) / 2,
       behavior: !reduced.matches && Math.abs(target - page) === 1 ? "smooth" : "instant",
     });
     syncPage();
@@ -103,14 +105,14 @@
     image.alt = `${docs[key].title}, page ${number}`;
     image.decoding = "async";
     image.draggable = false;
-    const href = `${key}.pdf#page=${number}`;
+    const href = `${docs[key].file}#page=${number}`;
     image.onerror = () => {
       const link = document.createElement("a");
       link.href = href;
       link.textContent = `Open page ${number} in PDF ↗`;
       sheet.replaceChildren(link);
     };
-    image.src = `preview/${key}-${twoDigits(number)}.jpg`;
+    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=4`;
     sheet.append(image);
   }
 
@@ -124,6 +126,7 @@
 
   function setZoom(value) {
     zoom = clamp(value, 75, 225);
+    stage.classList.toggle("fitted", zoom <= 100);
     zoomIn.disabled = zoom === 225;
     zoomOut.disabled = zoom === 75;
     zoomReset.textContent = zoom + "%";
@@ -142,7 +145,7 @@
     viewer.querySelector("#slides-tab").setAttribute("aria-pressed", key === "slide");
     viewer.querySelector("#report-tab").setAttribute("aria-pressed", key === "report");
     viewer.querySelector("#count").textContent = doc.count;
-    save.href = key + ".pdf";
+    save.href = doc.file;
     save.download = `ConfigStream-${doc.title}.pdf`;
     save.title = "Download " + doc.title.toLowerCase();
     save.setAttribute("aria-label", save.title);
@@ -175,17 +178,62 @@
     setZoom(100);
   }
 
-  function setExpanded(value) {
+  function showControls() {
+    clearTimeout(hideTimer);
+    if (!viewer.classList.contains("expanded")) return;
+    viewer.classList.remove("idle");
+    hideTimer = setTimeout(() => {
+      if (toolbar.querySelector(":focus-visible") || (matchMedia("(hover: hover)").matches && toolbar.matches(":hover"))) return;
+      viewer.classList.add("idle");
+    }, 2300);
+  }
+
+  function setExpanded(value, scale = 100) {
+    const current = page;
+    const atPageStart = Math.abs(stage.scrollTop - (current - 1) * stride) < 2;
     document.body.classList.toggle("expanded", value);
     viewer.classList.toggle("expanded", value);
+    viewer.classList.remove("idle");
     for (const el of document.querySelectorAll("header, #flow, #results, footer")) el.inert = value;
-    expand.title = value ? "Close expanded viewer (Esc)" : "Expand viewer";
+    expand.title = value ? "Exit fullscreen (Esc)" : "Enter fullscreen (F)";
     expand.setAttribute("aria-label", expand.title);
     expand.querySelector("use").setAttribute("href", value ? "#collapse" : "#expand");
-    setZoom(zoom);
-    expand.focus({ preventScroll: true });
+    zoomIn.title = value ? "Zoom in" : "Zoom in and enter fullscreen";
+    setZoom(scale);
+    if ((key === "slide" && scale <= 100) || (key === "report" && atPageStart)) goTo(current);
+    (value ? stage : expand).focus({ preventScroll: true });
+    showControls();
     if (!value) viewer.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
+
+  const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+
+  async function enterFullscreen(scale = 100) {
+    setExpanded(true, scale);
+    // Keep the viewport-sized layout if the browser only supports fullscreen video.
+    try {
+      if (viewer.requestFullscreen) await viewer.requestFullscreen({ navigationUI: "hide" });
+      else viewer.webkitRequestFullscreen?.();
+    } catch {
+      // Embedded browsers may deny the request. The exit control still works.
+    }
+  }
+
+  async function exitFullscreen() {
+    if (fullscreenElement() !== viewer) return setExpanded(false);
+    if (document.exitFullscreen) await document.exitFullscreen();
+    else document.webkitExitFullscreen();
+  }
+
+  function fullscreenChanged() {
+    // Escape and browser controls can exit without a key event reaching the page.
+    if (fullscreenElement() !== viewer && viewer.classList.contains("expanded")) setExpanded(false);
+  }
+  document.addEventListener("fullscreenchange", fullscreenChanged);
+  document.addEventListener("webkitfullscreenchange", fullscreenChanged);
+  viewer.addEventListener("pointermove", showControls);
+  viewer.addEventListener("pointerdown", showControls);
+  viewer.addEventListener("focusin", showControls);
 
   // Touch uses native inertial scrolling. Mouse and pen can grab the paper.
   stage.addEventListener("pointerdown", (event) => {
@@ -224,9 +272,12 @@
   prev.onclick = () => goTo(page - 1);
   next.onclick = () => goTo(page + 1);
   zoomOut.onclick = () => setZoom(zoom - 25);
-  zoomIn.onclick = () => setZoom(zoom + 25);
+  zoomIn.onclick = () => {
+    if (!viewer.classList.contains("expanded") && zoom >= 100) enterFullscreen(zoom + 25);
+    else setZoom(zoom + 25);
+  };
   zoomReset.onclick = () => setZoom(100);
-  expand.onclick = () => setExpanded(!viewer.classList.contains("expanded"));
+  expand.onclick = () => viewer.classList.contains("expanded") ? exitFullscreen() : enterFullscreen();
   input.onfocus = () => input.select();
   input.onchange = () => {
     if (/^\d+$/.test(input.value)) goTo(Number(input.value));
@@ -239,10 +290,14 @@
   // Leave ordinary page scrolling and form controls to the browser.
   viewer.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && viewer.classList.contains("expanded")) {
-      setExpanded(false);
+      exitFullscreen();
       return;
     }
     if (event.target.matches("input, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.key.toLowerCase() === "f" && !event.repeat) {
+      expand.click();
+      return;
+    }
     const targets = { ArrowLeft: page - 1, ArrowRight: page + 1, Home: 1, End: docs[key].count };
     if (Object.hasOwn(targets, event.key)) {
       event.preventDefault();
