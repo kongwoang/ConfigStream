@@ -1,16 +1,28 @@
 (() => {
   "use strict";
 
-  // Page numbers include front matter. Slides group experiments with implementation.
-  const chapters = [
-    { title: "Problem Definition",      slide: 3,  report: 4 },
-    { title: "Architecture and Design", slide: 6,  report: 11 },
-    { title: "Implementation Details",  slide: 13, report: 16 },
-    { title: "Lessons Learned",         slide: 28, report: 30 },
-  ];
+  // Each outline follows its own contents page. PDF page numbers include front matter.
   const docs = {
-    slide: { title: "Slides", count: 30, lastSectionPage: 29 },
-    report: { title: "Report", count: 41, lastSectionPage: 35 },
+    slide: {
+      title: "Slides", count: 30, lastSectionPage: 29,
+      chapters: [
+        { title: "Introduction", start: 3 },
+        { title: "Architecture & Design", start: 6 },
+        { title: "Implementation Details", start: 13 },
+        { title: "Experiments", start: 20 },
+        { title: "Conclusion", start: 26 },
+        { title: "Key Takeaways", start: 28 },
+      ],
+    },
+    report: {
+      title: "Report", count: 41, lastSectionPage: 35,
+      chapters: [
+        { title: "Problem Definition", start: 4 },
+        { title: "Architecture and Design", start: 11 },
+        { title: "Implementation Details", start: 16 },
+        { title: "Lessons Learned", start: 30 },
+      ],
+    },
   };
   const viewer = document.querySelector("#documents");
   const stage = viewer.querySelector(".stage");
@@ -54,13 +66,13 @@
     pageLink.setAttribute("aria-label", pageLink.title);
     viewer.querySelector("#page-status").textContent = `${docs[key].title}, page ${page} of ${docs[key].count}`;
 
-    // Front matter, appendices and references aren't part of a course chapter.
+    // Keep the cover, closing slide and back matter outside the sections.
     picker.value = "";
-    chapters.forEach((chapter, i) => {
-      const end = chapters[i + 1]?.[key] ?? docs[key].lastSectionPage + 1;
-      const active = chapter[key] <= page && page < end;
+    doc.chapters.forEach(({ start }, i) => {
+      const end = doc.chapters[i + 1]?.start ?? doc.lastSectionPage + 1;
+      const active = start <= page && page < end;
       outline.children[i].firstElementChild.setAttribute("aria-current", active);
-      if (active) picker.value = chapter[key];
+      if (active) picker.value = start;
     });
   }
 
@@ -137,14 +149,17 @@
 
     picker.replaceChildren(new Option("Jump to section", ""));
     picker.options[0].disabled = true;
-    outline.replaceChildren(...chapters.map((chapter, i) => {
-      const start = chapter[key];
+    outline.replaceChildren(...doc.chapters.map(({ title, start }, i) => {
       const item = document.createElement("li");
       const button = document.createElement("button");
-      button.innerHTML = `<span>${twoDigits(i + 1)}</span>${chapter.title}<small>p. ${start}</small>`;
+      const number = document.createElement("span");
+      const label = document.createElement("small");
+      number.textContent = twoDigits(i + 1);
+      label.textContent = `p. ${start}`;
+      button.append(number, title, label);
       button.addEventListener("click", () => goTo(start));
       item.append(button);
-      picker.add(new Option(`${twoDigits(i + 1)}  ${chapter.title} · p. ${start}`, start));
+      picker.add(new Option(`${number.textContent}  ${title} · ${label.textContent}`, start));
       return item;
     }));
 
