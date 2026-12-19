@@ -15,12 +15,12 @@
       ],
     },
     report: {
-      title: "Report", file: "report.pdf?v=6", count: 42, lastSectionPage: 36,
+      title: "Report", file: "report.pdf?v=7", count: 43, lastSectionPage: 37,
       chapters: [
-        { title: "Problem Definition", start: 4 },
-        { title: "Architecture and Design", start: 11 },
-        { title: "Implementation Details", start: 16 },
-        { title: "Lessons Learned", start: 31 },
+        { title: "Problem Definition", start: 5 },
+        { title: "Architecture and Design", start: 12 },
+        { title: "Implementation Details", start: 17 },
+        { title: "Lessons Learned", start: 32 },
       ],
     },
   };
@@ -112,7 +112,7 @@
       link.textContent = `Open page ${number} in PDF ↗`;
       sheet.replaceChildren(link);
     };
-    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=6`;
+    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=7`;
     sheet.append(image);
   }
 
