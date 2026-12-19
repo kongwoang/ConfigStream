@@ -32,7 +32,7 @@
 - **RPKI** đi từ 14 tệp RIPE NCC qua Kafka → Spark → Parquet trên MinIO → Iceberg → Trino chạy SQL của dbt → JSON đã kiểm tra → RPKI States.
 - **Router** đi từ dữ liệu kiểm soát qua Kafka → Spark có trạng thái → Parquet và manifest → Spark batch, Iceberg, DuckDB, Trino và dbt → Elasticsearch → FastAPI → History.
 
-**Ba kết luận trong báo cáo.** Quy tắc định danh bảo toàn cặp phiên bản trong các ca đã thử (§3.3–3.5). Thí nghiệm lưu tập đầu và 13 phần thay đổi giảm 92,55% dung lượng dữ liệu phân tích, khoảng 17,5% khi tính tất cả tệp đo được (§3.10). Đó là thí nghiệm lưu trữ riêng, Gold trực tiếp dùng mặt nạ bit. Khi có tải dồn, thay giới hạn mỗi lô tác động lớn hơn thêm executor trên máy này (§3.13).
+**Ba kết luận trong báo cáo.** Quy tắc định danh bảo toàn cặp phiên bản trong các ca đã thử (§3.3, §3.6–3.7). Thí nghiệm lưu tập đầu và 13 phần thay đổi giảm 92,55% dung lượng dữ liệu phân tích, khoảng 17,5% khi tính tất cả tệp đo được (§3.10). Đó là thí nghiệm lưu trữ riêng, Gold trực tiếp dùng mặt nạ bit. Khi có tải dồn, thay giới hạn mỗi lô tác động lớn hơn thêm executor trên máy này (§3.13).
 
 ## 2. Demo trên một máy
 
@@ -166,9 +166,9 @@ Mở [stream](../infra/k8s/application.py#L141-L164) → [start_stateful](../src
 | --- | --- |
 | Bản ghi Prometheus nhảy từ 5.085 về 0. Có phải Spark xử lý xong trong 5 giây? | [Log của lượt 1191c6ffd6](../workloads/results/milestone/rpki-cluster.json) chỉ cho biết số chờ tại hai mốc 20 và 25 giây. Sáu trigger cộng lại mất 10,237 giây theo Spark. Năm trigger cuối chỉ mất 3,518 giây. Hình 3.8 dùng thời lượng của Spark. |
 | Tăng mức giới hạn có giúp cả pipeline nhanh hơn không? | Ở §3.12, tổng thời gian trigger giảm 2,237 giây nhưng cả giai đoạn Spark chỉ chênh 0,03 giây. Mỗi mức có một lượt hoàn tất. §3.13 đo thời gian xử lý hết hàng đợi trong thí nghiệm khác. |
-| Vì sao có hai cột đỏ trên Airflow? | Hình 3.4 hiển thị cả lịch sử. Hai lượt trước bị treo khi tắt driver nên Airflow chặn công bố. Kiểm tra mã lượt thành công ở Hình 3.5 và cách xử lý ở §3.9. |
+| Vì sao có hai cột đỏ trên Airflow? | Hình 3.3 hiển thị cả lịch sử. Hai lượt trước bị treo khi tắt driver nên Airflow chặn công bố. Kiểm tra mã lượt thành công ở Hình 3.4 và cách xử lý ở §3.9. |
 | Tiết kiệm 92,55% có áp dụng cho cả hệ thống? | Hình 3.7 đo riêng tệp phân tích. Khi cộng kho nguồn, bảng tra vị trí, metadata, kết quả và tệp làm việc, trung vị giảm từ 251,98 xuống 207,90 MB. [Bảng kê](https://github.com/kongwoang/ConfigStream/blob/d08f82e65340c5b5c8d48998ec1025ca3aa3eb91/workloads/results/phase20/rpki-all-in-storage.json) chưa tính Kafka và checkpoint của cụm. |
-| 3.000 offset có đại diện cho 3.000 thiết bị? | Đó là một thiết bị, hai phiên bản và một thay đổi. Bảng 3.3 kiểm tra dữ liệu sau khi driver khởi động lại với cùng checkpoint. Khôi phục khi mất máy chủ cần một thử nghiệm riêng. |
+| 3.000 offset có đại diện cho 3.000 thiết bị? | Đó là một thiết bị, hai phiên bản và một thay đổi. Bảng 3.4 kiểm tra dữ liệu sau khi driver khởi động lại với cùng checkpoint. Khôi phục khi mất máy chủ cần một thử nghiệm riêng. |
 
 ### Bài học khi chạy thử
 
@@ -219,14 +219,14 @@ Giữ một executor rồi tăng giới hạn giảm khoảng 79% thời gian x�
 
 ### Bốn chương và 11 nhóm bài học
 
-[Báo cáo hiện tại](ConfigStream.pdf) có 42 trang PDF. Số trang dưới đây là số in trên giấy. Cộng 3 để nhập số trang vào trình đọc PDF. Bốn mục của từng bài học lần lượt nêu vấn đề, cách đã thử, giải pháp cuối và điều rút ra.
+[Báo cáo hiện tại](ConfigStream.pdf) có 44 trang PDF. Số trang dưới đây là số in trên giấy. Cộng 3 để nhập số trang vào trình đọc PDF. Bốn mục của từng bài học lần lượt nêu vấn đề, cách đã thử, giải pháp cuối và điều rút ra.
 
 | Chương | Trang in | Khi thầy hỏi |
 | --- | ---: | --- |
 | 1. Problem Definition | 1–7 | Bảng 1.2 giải thích bài toán. §1.3–1.4 giải thích dữ liệu và định danh. §1.7 so sánh cách xử lý và nêu giới hạn. |
 | 2. Architecture and Design | 8–12 | Hình 2.1–2.4 cho hai đường dữ liệu, điểm gây lỗi, XCom và nguồn của các bảng. |
-| 3. Implementation Details | 13–27 | §3.1 biến đổi dữ liệu, §3.2 triển khai và giám sát, §3.3–3.5 router, §3.6–3.9 RPKI, §3.10–3.13 chi phí và tải, §3.14–3.15 kiểm chứng chéo. |
-| 4. Lessons Learned | 28–33 | Trang 28 nạp dữ liệu và Spark. Trang 29 streaming và lưu trữ. Trang 30 tích hợp và tối ưu. Trang 31 giám sát và mở rộng. Trang 32 kiểm thử và bảo mật. Trang 33 chịu lỗi, kết luận và ba ý chính. |
+| 3. Implementation Details | 13–29 | §3.1–3.5 là implementation essentials. §3.6–3.15 là experiments and results, gồm recovery, rollback, storage, query plans, load, backlog và kiểm chứng chéo. |
+| 4. Lessons Learned | 30–35 | Trang 30 nạp dữ liệu và Spark. Trang 31 streaming và lưu trữ. Trang 32 tích hợp và tối ưu. Trang 33 giám sát và mở rộng. Trang 34 kiểm thử và bảo mật. Trang 35 chịu lỗi, kết luận và ba ý chính. |
 
 **Những điểm chưa chứng minh.** Một broker, một node và PVC cục bộ chưa chứng minh HA. Chưa thử phục hồi toàn bộ catalog, checkpoint và chỉ mục trên máy khác. [Cảnh báo](../infra/monitor/alerts.yml) theo dõi gateway, backlog và lỗi phục hồi. Phát hiện dịch vụ lỗi và thử lại có giới hạn chưa phải circuit breaker hoặc cân bằng tải nhiều replica. §4.10 nêu rõ listener Kafka trong lab dùng plaintext và log yêu cầu chưa định danh người thao tác.
 

@@ -24,7 +24,7 @@
     ],
     rpki: [
       ["globe", "RIPE NCC", "14 archives",
-        "The runner checks the daily archives for 1–14 September 2026 and copies them to MinIO."],
+        "Replay verified on 14 Dec 2026. The source window contains RIPE NCC archives dated 1–14 Sep 2026."],
       ["stream", "Kafka", "5,085 deliveries",
         "The producer sends 5,071 chunks and repeats the first chunk of each day, adding 14 retries."],
       ["database", "Bronze", "5,085 offsets",
