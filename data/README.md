@@ -1,28 +1,20 @@
-# Reproduce the RPKI replay
+# Data
 
-Run `make rpki-data` from the repository root. It verifies SHA-256 for 14 XZ archives
-(1–14 September 2026, **ripencc.tal**) against the [pinned inventory](../workloads/results/sources/rpki.json).
-Missing files are fetched into the ignored `.cache/phase13/` folder. The loader stops on a changed archive.
+Run `make rpki-data` from the repository root to fetch and verify the 14 RPKI archives used by the final replay.
 
-RIPE NCC publishes the [repository archive](https://github.com/RIPE-NCC/internet-dataset-descriptions/blob/main/rpki-repo-archive.md).
-Use the publisher's terms for the underlying data. No rights to redistribute those files are granted by this repository.
-Only aggregate measurements and a **synthetic** [example](sample/chunks.csv) are included here.
+- Dates: 1–14 September 2026
+- Source: `ripencc.tal`
+- Checks: SHA-256 against `workloads/results/sources/rpki.json`
+- Local cache: ignored `.cache/phase13/`
 
-Each Kafka key is a day and chunk number. The value contains up to 1,000 lines of
-`ASN,prefix,max_length`. The example expands each message into columns for readability.
-Offsets 0 and 1 are a retry. The first authorization returns on day 3, so its mask is 5
-(binary 101). A gap means absence in the observed set only.
-
-The [SQLite reference](../workloads/results/demo/rpki-oracle.json) projects daily membership
-and adjacent additions/removals from the retained milestone oracle in the final branch.
-Day 1 has no predecessor. The mart is compared with this reference only after SQL execution.
+The repository stores only aggregate results and a synthetic example in `sample/chunks.csv`. The underlying archives remain subject to RIPE NCC terms.
 
 ## Other datasets
 
-| Dataset | Code in this branch | Input |
+| Dataset | Code | Evidence |
 | --- | --- | --- |
-| TerraDS | [GraphFrames and MLlib](../src/analytics/terrads.py) | [Repository and version ledgers](../workloads/results/terrads/) |
-| [RIPE RIS](../workloads/results/sources/bgp.json) | [Reconcile retries with a sorted reference](../src/analytics/ris.py) | [Synthetic test](../tests/spark/test_ris_reconciliation.py) and [recorded recovery](../workloads/results/demo/) |
-| [OpenINTEL](../workloads/results/sources/dns.json) | [Compare observed DNS address sets](../src/analytics/dns.py) | [Synthetic test](../tests/spark/test_dns_history.py) and [recorded results](../workloads/results/demo/dns-acceptance.json) |
+| TerraDS | `src/analytics/terrads.py` | `workloads/results/terrads/` |
+| RIPE RIS | `src/analytics/ris.py` | `workloads/results/sources/bgp.json` |
+| OpenINTEL | `src/analytics/dns.py` | `workloads/results/sources/dns.json` |
 
-Only RPKI uses the live K3s replay. The final branch keeps the source loaders, fixtures and recorded receipts needed for the documented checks.
+Only RPKI uses the live K3s replay. The other datasets use recorded receipts and tests.

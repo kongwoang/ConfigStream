@@ -1,23 +1,30 @@
-# K3s trên máy demo
+# K3s setup
 
-[Kết quả phục hồi](../../workloads/results/demo/) · [Bootstrap cụm](platform/bootstrap.py) · [Triển khai dashboard](platform/deploy_dashboard.py)
+The final demo uses one Lima ARM64 VM named `configstream-k8s` with 3 CPUs, 6 GiB RAM and a 64 GiB disk.
 
-Cụm dùng [cấu hình Lima ARM64](platform/lima.yaml) cho `configstream-k8s`, 3 CPU, 6 GiB RAM và đĩa 64 GiB. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Quy trình trên `dev` mô tả cả lần thử 7 GiB trước đây. Với `final`, dùng [bootstrap.py](platform/bootstrap.py) và các công cụ trong [platform/](platform/) cho cấu hình 6 GiB.
-
-| Namespace | Thành phần |
+| Namespace | Services |
 | --- | --- |
-| `cs-infra` | [Kafka qua Strimzi](overlays/local/kafka.yaml) và [MinIO](base/minio.yaml) |
-| `cs-processing` | [Quyền của Spark và PVC](base/processing.yaml), [cấu hình stream](overlays/closure/configuration.yaml) và [pod Trino tạm](../trino/pod.yaml) |
-| `cs-app` | [Elasticsearch và FastAPI](overlays/demo/), [dashboard](overlays/frontend/) |
+| `cs-infra` | Kafka through Strimzi and MinIO |
+| `cs-processing` | Spark, PVCs and temporary Trino |
+| `cs-app` | Elasticsearch, FastAPI and the dashboard |
 
-Với RPKI, [Airflow trên host](../airflow/dags/rpki.py) chạy hai tác vụ. Tác vụ đầu nạp Kafka rồi submit Spark. Khi driver thành công và API sẵn sàng, tác vụ sau tạo một pod Trino với heap 768 MiB. Cần tải được image đã ghim trong manifest hoặc nạp sẵn image. Chừa dung lượng cho image mới ngoài ngưỡng trống 20 GiB của K3s. Các lệnh thử lỗi và đo tải nằm trong thư mục `scripts/` và các target tương ứng của `Makefile`.
+Use the pinned images in [`versions.json`](versions.json), the manifests under `base/` and `overlays/`, and the tools under [`platform/`](platform/).
 
-[platform/](platform/) chứa công cụ dựng VM, build image và triển khai dịch vụ. [scripts/](scripts/) chứa các bước chạy trên cụm đã sẵn sàng. Từ thư mục gốc, dùng `make rpki-demo` cho RPKI hoặc `make k8s-demo` cho router. Để xem tham số của một module, chạy `.venv/bin/python -m infra.k8s.scripts.rpki_demo --help`.
+## Commands
 
-[RPKI](scripts/rpki_demo.py) và [router](scripts/router_demo.py) dùng chung bước đóng gói và submit.
+From the repository root:
 
-1. [cluster.py](scripts/cluster.py) đóng gói các module được Git theo dõi dưới `src/` vào `source.zip`. Tên trong ZIP bắt đầu bằng tên package để executor import được. ConfigMap gắn mã này vào image đã chuẩn bị.
-2. [submit.py](scripts/submit.py) chạy [application.py](application.py) ở hai chế độ `seed` và `stream` cho RPKI. Router chạy `seed` → `fail-stream` → `stream` → `batch`.
-3. [router_demo.py](scripts/router_demo.py) kiểm tra số offset, số phiên bản, mã truy vấn, SHA-256 của manifest và trạng thái checkpoint trước và sau lỗi. [safety.py](scripts/safety.py) theo dõi ngân sách tài nguyên của lần chạy.
+```sh
+make rpki-demo
+make k8s-demo
+make status
+```
 
-Khi bị ngắt, giữ nguyên PVC và checkpoint. Phạm vi đã kiểm tra là khởi động lại tiến trình và pod trên một node. Mất node và chuyển đổi sang broker dự phòng chưa được kiểm thử.
+Useful entry points:
+
+- [`rpki_demo.py`](scripts/rpki_demo.py) runs the RPKI workflow.
+- [`router_demo.py`](scripts/router_demo.py) runs the router recovery test.
+- [`submit.py`](scripts/submit.py) submits Spark applications.
+- [`bootstrap.py`](platform/bootstrap.py) prepares the VM and cluster.
+
+Keep PVCs and checkpoints after a failure. The tested recovery scope covers process and pod restarts on one node. Node loss and broker failover were not tested.
