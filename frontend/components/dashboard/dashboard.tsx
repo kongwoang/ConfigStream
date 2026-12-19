@@ -558,7 +558,8 @@ function Content({
             )
           ) : (
             <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
-              No matched normalized-core receipt is retained in the final branch.
+              No matched normalized-core receipt is retained in the final
+              branch.
             </p>
           )}
         </TabsContent>
