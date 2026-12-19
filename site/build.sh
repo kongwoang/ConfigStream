@@ -9,7 +9,7 @@ cp docs/ConfigStream-Slides.pdf "$out/slide.pdf"
 command -v pdfinfo >/dev/null || { echo "pdfinfo is required (install poppler-utils)" >&2; exit 1; }
 command -v pdftoppm >/dev/null || { echo "pdftoppm is required (install poppler-utils)" >&2; exit 1; }
 
-# The reader fetches a single preview at a time. Keep the PDFs byte-for-byte intact.
+# The scrolling reader loads nearby previews. Keep the PDFs byte-for-byte intact.
 for file in report slide; do
   rm -f "$out/preview/$file"-*.jpg
   pages=$(pdfinfo "$out/$file.pdf" | awk '/^Pages:/ {print $2}')
@@ -21,5 +21,5 @@ for file in report slide; do
   done
   echo "$file: $pages pages"
 done
-cp site/index.html site/style.css site/reader.js site/stack.svg site/mark.svg \
+cp site/index.html site/style.css site/reader.js site/flow.js site/stack.svg site/mark.svg \
   site/geist.woff2 site/geist-license.txt "$out/"

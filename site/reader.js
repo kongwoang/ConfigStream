@@ -1,287 +1,285 @@
 (() => {
   "use strict";
 
-  document.documentElement.classList.add("js");
-
-  const documents = {
-    slide: {
-      label: "Slides",
-      count: 30,
-      pdf: "slide.pdf",
-      download: "ConfigStream-Slides.pdf",
-      alt: "ConfigStream presentation slide",
-      chapters: [
-        [1, "Cover"],
-        [2, "Outline"],
-        [4, "Introduction"],
-        [7, "Architecture and design"],
-        [8, "Data flow"],
-        [9, "Fault tolerance"],
-        [11, "Verify and serve"],
-        [14, "Data sources"],
-        [15, "Data transformation"],
-        [17, "Deploying on K3s"],
-        [18, "Membership mask"],
-        [19, "Replay and publication"],
-        [21, "Results"],
-        [22, "Terraform and Spark"],
-        [24, "Storage and memory"],
-        [25, "Streaming backlog"],
-        [27, "Conclusion"],
-        [29, "Key takeaways"],
-      ],
-    },
-    report: {
-      label: "Report",
-      count: 41,
-      pdf: "report.pdf",
-      download: "ConfigStream-Report.pdf",
-      alt: "ConfigStream project report page",
-      chapters: [
-        [1, "Title page"],
-        [2, "Abstract"],
-        [3, "Contents"],
-        [4, "Problem definition"],
-        [11, "System design"],
-        [16, "Implementation"],
-        [30, "Discussion"],
-        [36, "Appendix"],
-        [40, "References"],
-      ],
-    },
+  // Page numbers include front matter. Slides group experiments with implementation.
+  const chapters = [
+    { title: "Problem Definition",      slide: 3,  report: 4 },
+    { title: "Architecture and Design", slide: 6,  report: 11 },
+    { title: "Implementation Details",  slide: 13, report: 16 },
+    { title: "Lessons Learned",         slide: 28, report: 30 },
+  ];
+  const docs = {
+    slide: { title: "Slides", count: 30, lastSectionPage: 29 },
+    report: { title: "Report", count: 41, lastSectionPage: 35 },
   };
-
   const viewer = document.querySelector("#documents");
-  if (!viewer) return;
+  const stage = viewer.querySelector(".stage");
+  const pages = viewer.querySelector("#pages");
+  const input = viewer.querySelector("#page");
+  const prev = viewer.querySelector("#prev-page");
+  const next = viewer.querySelector("#next-page");
+  const pageLink = viewer.querySelector("#pdf-page");
+  const save = viewer.querySelector("#save");
+  const outline = viewer.querySelector("#chapters");
+  const picker = viewer.querySelector("#chapter-picker");
+  const expand = viewer.querySelector("#fullscreen");
+  const zoomOut = viewer.querySelector("#zoom-out");
+  const zoomReset = viewer.querySelector("#zoom-reset");
+  const zoomIn = viewer.querySelector("#zoom-in");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+  const twoDigits = (n) => String(n).padStart(2, "0");
+  let key;
+  let page;
+  let zoom = 100;
+  let drag;
+  let stride;
+  let offset;
+  let measuredHeight;
 
-  const preview = document.querySelector("#preview");
-  const pageLink = document.querySelector("#pdf-page");
-  const pageInput = document.querySelector("#page");
-  const pageCount = document.querySelector("#count");
-  const status = document.querySelector("#page-status");
-  const previous = document.querySelector("#prev-page");
-  const next = document.querySelector("#next-page");
-  const save = document.querySelector("#save");
-  const fallback = document.querySelector("#fallback");
-  const chapters = document.querySelector("#chapters");
-  const chapterPicker = document.querySelector("#chapter-picker");
-  const fullscreen = document.querySelector("#fullscreen");
-  const slideTab = document.querySelector("#slides-tab");
-  const reportTab = document.querySelector("#report-tab");
-  const progress = document.querySelector("#scroll-progress");
-  const hero = document.querySelector(".hero");
+  function syncPage() {
+    // Rotation can clamp scrollTop before ResizeObserver measures the new paper.
+    // Keep the last position in page units until the layout is ready.
+    if (stage.scrollHeight !== measuredHeight) return;
+    const doc = docs[key];
+    doc.position = (stage.scrollTop + offset) / stride;
+    const number = clamp(Math.round(doc.position) + 1, 1, doc.count);
+    if (page === number) return;
+    page = number;
+    input.value = page;
+    prev.disabled = page === 1;
+    next.disabled = page === docs[key].count;
+    pageLink.href = `${key}.pdf#page=${page}`;
+    pageLink.title = `Open page ${page} in PDF`;
+    pageLink.setAttribute("aria-label", pageLink.title);
+    viewer.querySelector("#page-status").textContent = `${docs[key].title}, page ${page} of ${docs[key].count}`;
 
-  let documentKey = "slide";
-  let currentPage = 1;
-  let expanded = false;
-  let requestedPreview = "";
-
-  function updateScrollProgress() {
-    if (!progress) return;
-    const distance = document.documentElement.scrollHeight - window.innerHeight;
-    progress.style.transform = `scaleX(${distance > 0 ? window.scrollY / distance : 0})`;
-  }
-
-  function revealSections() {
-    const sections = document.querySelectorAll(".reveal");
-    if (!("IntersectionObserver" in window)) {
-      sections.forEach((section) => section.classList.add("is-visible"));
-      return;
-    }
-    const observer = new IntersectionObserver((entries, currentObserver) => {
-      entries.forEach((entry) => {
-        if (!entry.isIntersecting) return;
-        entry.target.classList.add("is-visible");
-        currentObserver.unobserve(entry.target);
-      });
-    }, { threshold: 0.08 });
-    sections.forEach((section) => observer.observe(section));
-  }
-
-  function setupHeroMotion() {
-    if (!hero || !window.matchMedia("(pointer: fine)").matches) return;
-    hero.addEventListener("pointermove", (event) => {
-      const bounds = hero.getBoundingClientRect();
-      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
-      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
-      hero.style.setProperty("--pointer-x", x.toFixed(3));
-      hero.style.setProperty("--pointer-y", y.toFixed(3));
-    });
-    hero.addEventListener("pointerleave", () => {
-      hero.style.setProperty("--pointer-x", "0");
-      hero.style.setProperty("--pointer-y", "0");
+    // Front matter, appendices and references aren't part of a course chapter.
+    picker.value = "";
+    chapters.forEach((chapter, i) => {
+      const end = chapters[i + 1]?.[key] ?? docs[key].lastSectionPage + 1;
+      const active = chapter[key] <= page && page < end;
+      outline.children[i].firstElementChild.setAttribute("aria-current", active);
+      if (active) picker.value = chapter[key];
     });
   }
 
-  const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
-
-  function pageNumber(value) {
-    const parsed = Number.parseInt(String(value).trim(), 10);
-    return Number.isFinite(parsed) ? parsed : currentPage;
+  function measure() {
+    const first = pages.children[0].getBoundingClientRect();
+    stride = pages.children[1].getBoundingClientRect().top - first.top;
+    offset = (stage.clientHeight - first.height) / 2 - parseFloat(getComputedStyle(pages).paddingTop);
+    measuredHeight = stage.scrollHeight;
+    stage.scrollTop = (docs[key].position ?? -0.5) * stride - offset;
+    syncPage();
   }
 
-  function pagePath(key, page) {
-    return `preview/${key}-${String(page).padStart(2, "0")}.jpg`;
-  }
-
-  function setPreviewFallback(isMissing) {
-    if (preview) preview.hidden = isMissing;
-    if (fallback) fallback.hidden = !isMissing;
-  }
-
-  function chapterForPage(page) {
-    const entries = documents[documentKey].chapters;
-    let active = entries[0];
-    for (const entry of entries) {
-      if (entry[0] <= page) active = entry;
-      else break;
-    }
-    return active;
-  }
-
-  function renderChapters() {
-    const entries = documents[documentKey].chapters;
-    if (chapters) {
-      chapters.replaceChildren(
-        ...entries.map(([page, title]) => {
-          const item = document.createElement("li");
-          const button = document.createElement("button");
-          const number = document.createElement("span");
-          number.textContent = String(page).padStart(2, "0");
-          button.type = "button";
-          button.append(number, document.createTextNode(title));
-          button.addEventListener("click", () => setPage(page));
-          item.append(button);
-          return item;
-        }),
-      );
-    }
-    if (chapterPicker) {
-      chapterPicker.replaceChildren(
-        ...entries.map(([page, title]) => {
-          const option = document.createElement("option");
-          option.value = String(page);
-          option.textContent = `${String(page).padStart(2, "0")} · ${title}`;
-          return option;
-        }),
-      );
-      chapterPicker.onchange = () => setPage(pageNumber(chapterPicker.value));
-    }
-  }
-
-  function updateActiveChapter() {
-    const activePage = chapterForPage(currentPage)[0];
-    chapters?.querySelectorAll("button").forEach((button, index) => {
-      const isCurrent = documents[documentKey].chapters[index][0] === activePage;
-      if (isCurrent) button.setAttribute("aria-current", "true");
-      else button.removeAttribute("aria-current");
+  function goTo(number) {
+    const target = clamp(number, 1, docs[key].count);
+    input.value = page;
+    stage.scrollTo({
+      top: (target - 1) * stride,
+      left: 0,
+      behavior: !reduced.matches && Math.abs(target - page) === 1 ? "smooth" : "instant",
     });
-    if (chapterPicker) chapterPicker.value = String(activePage);
+    syncPage();
   }
 
-  function setPage(value, { focus = false } = {}) {
-    const definition = documents[documentKey];
-    currentPage = clamp(pageNumber(value), 1, definition.count);
-    const source = pagePath(documentKey, currentPage);
-    viewer.dataset.doc = documentKey;
-    if (pageInput) pageInput.value = String(currentPage);
-    if (pageCount) pageCount.textContent = String(definition.count);
-    if (previous) previous.disabled = currentPage === 1;
-    if (next) next.disabled = currentPage === definition.count;
-    if (pageLink) {
-      pageLink.href = `${definition.pdf}#page=${currentPage}`;
-      pageLink.setAttribute("aria-label", `Open ${definition.label.toLowerCase()} page ${currentPage} as PDF`);
-    }
-    if (save) {
-      save.href = definition.pdf;
-      save.download = definition.download;
-      save.setAttribute("aria-label", `Download ${definition.label.toLowerCase()}`);
-      save.title = `Download ${definition.label.toLowerCase()}`;
-    }
-    if (preview) {
-      preview.alt = `${definition.alt}, page ${currentPage}`;
-      requestedPreview = source;
-      preview.classList.remove("page-swap");
-      requestAnimationFrame(() => preview.classList.add("page-swap"));
-      preview.src = source;
-    }
-    setPreviewFallback(false);
-    updateActiveChapter();
-    if (status) status.textContent = `${definition.label}, page ${currentPage} of ${definition.count}`;
-    if (focus) pageInput?.focus();
+  // Reserve each sheet's size upfront so unloaded images never move the scrollbar.
+  function loadSheet(sheet) {
+    const number = sheet.dataset.page;
+    const image = new Image();
+    image.alt = `${docs[key].title}, page ${number}`;
+    image.decoding = "async";
+    image.draggable = false;
+    const href = `${key}.pdf#page=${number}`;
+    image.onerror = () => {
+      const link = document.createElement("a");
+      link.href = href;
+      link.textContent = `Open page ${number} in PDF ↗`;
+      sheet.replaceChildren(link);
+    };
+    image.src = `preview/${key}-${twoDigits(number)}.jpg`;
+    sheet.append(image);
   }
 
-  function setDocument(key) {
-    if (!documents[key] || key === documentKey) return;
-    documentKey = key;
-    currentPage = 1;
-    slideTab?.setAttribute("aria-pressed", String(key === "slide"));
-    reportTab?.setAttribute("aria-pressed", String(key === "report"));
-    renderChapters();
-    setPage(1);
+  const nearby = "IntersectionObserver" in window && new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (!isIntersecting || !target.isConnected) continue;
+      nearby.unobserve(target);
+      loadSheet(target);
+    }
+  }, { root: stage, rootMargin: "720px 0px" });
+
+  function setZoom(value) {
+    zoom = clamp(value, 75, 225);
+    zoomIn.disabled = zoom === 225;
+    zoomOut.disabled = zoom === 75;
+    zoomReset.textContent = zoom + "%";
+    pages.style.setProperty("--zoom", zoom / 100);
+    measure();
+    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    stage.classList.toggle("pan", stage.scrollWidth > stage.clientWidth);
+  }
+
+  function showDocument(name) {
+    if (name === key) return;
+    key = name;
+    page = null;
+    viewer.dataset.doc = key;
+    const doc = docs[key];
+    viewer.querySelector("#slides-tab").setAttribute("aria-pressed", key === "slide");
+    viewer.querySelector("#report-tab").setAttribute("aria-pressed", key === "report");
+    viewer.querySelector("#count").textContent = doc.count;
+    save.href = key + ".pdf";
+    save.download = `ConfigStream-${doc.title}.pdf`;
+    save.title = "Download " + doc.title.toLowerCase();
+    save.setAttribute("aria-label", save.title);
+
+    picker.replaceChildren(new Option("Jump to section", ""));
+    picker.options[0].disabled = true;
+    outline.replaceChildren(...chapters.map((chapter, i) => {
+      const start = chapter[key];
+      const item = document.createElement("li");
+      const button = document.createElement("button");
+      button.innerHTML = `<span>${twoDigits(i + 1)}</span>${chapter.title}<small>p. ${start}</small>`;
+      button.addEventListener("click", () => goTo(start));
+      item.append(button);
+      picker.add(new Option(`${twoDigits(i + 1)}  ${chapter.title} · p. ${start}`, start));
+      return item;
+    }));
+
+    if (nearby) nearby.disconnect();
+    pages.replaceChildren(...Array.from({ length: doc.count }, (_, i) => {
+      const sheet = document.createElement("div");
+      sheet.className = "sheet";
+      sheet.dataset.page = i + 1;
+      if (nearby) nearby.observe(sheet);
+      else loadSheet(sheet);
+      return sheet;
+    }));
+    setZoom(100);
   }
 
   function setExpanded(value) {
-    expanded = Boolean(value);
-    document.body.classList.toggle("expanded", expanded);
-    viewer.classList.toggle("expanded", expanded);
-    if (fullscreen) {
-      fullscreen.setAttribute("aria-label", expanded ? "Close expanded viewer" : "Expand viewer");
-      fullscreen.title = expanded ? "Close expanded viewer (Esc)" : "Expand viewer";
-      fullscreen.querySelector("use")?.setAttribute("href", expanded ? "#collapse" : "#expand");
-    }
+    document.body.classList.toggle("expanded", value);
+    viewer.classList.toggle("expanded", value);
+    for (const el of document.querySelectorAll("header, #flow, #results, footer")) el.inert = value;
+    expand.title = value ? "Close expanded viewer (Esc)" : "Expand viewer";
+    expand.setAttribute("aria-label", expand.title);
+    expand.querySelector("use").setAttribute("href", value ? "#collapse" : "#expand");
+    setZoom(zoom);
+    expand.focus({ preventScroll: true });
+    if (!value) viewer.scrollIntoView({ block: "nearest", behavior: "instant" });
   }
 
-  previous?.addEventListener("click", () => setPage(currentPage - 1));
-  next?.addEventListener("click", () => setPage(currentPage + 1));
-  slideTab?.addEventListener("click", () => setDocument("slide"));
-  reportTab?.addEventListener("click", () => setDocument("report"));
-  fullscreen?.addEventListener("click", () => setExpanded(!expanded));
-  preview?.addEventListener("load", () => {
-    if (preview.getAttribute("src") === requestedPreview) setPreviewFallback(false);
+  // Touch uses native inertial scrolling. Mouse and pen can grab the paper.
+  stage.addEventListener("pointerdown", (event) => {
+    if (!event.isPrimary || event.button !== 0 || event.target.closest("a")) return;
+    if (event.clientX >= stage.getBoundingClientRect().left + stage.clientWidth) return;
+    drag = {
+      id: event.pointerId, x: event.clientX, y: event.clientY,
+      top: stage.scrollTop, left: stage.scrollLeft, page,
+    };
+    stage.setPointerCapture(event.pointerId);
+    if (event.pointerType !== "touch") stage.classList.add("dragging");
   });
-  preview?.addEventListener("error", () => {
-    if (preview.getAttribute("src") === requestedPreview) setPreviewFallback(true);
+  stage.addEventListener("pointermove", (event) => {
+    if (event.pointerId !== drag?.id || event.pointerType === "touch") return;
+    stage.scrollTop = drag.top + drag.y - event.clientY;
+    stage.scrollLeft = drag.left + drag.x - event.clientX;
   });
-
-  pageInput?.addEventListener("change", () => setPage(pageInput.value, { focus: true }));
-  pageInput?.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      setPage(pageInput.value, { focus: true });
+  stage.addEventListener("pointerup", (event) => {
+    if (event.pointerId !== drag?.id || stage.classList.contains("pan")) return;
+    const dx = drag.x - event.clientX;
+    const dy = drag.y - event.clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      goTo(drag.page + Math.sign(dx));
     }
   });
+  stage.addEventListener("lostpointercapture", (event) => {
+    if (event.pointerId !== drag?.id) return;
+    drag = null;
+    stage.classList.remove("dragging");
+  });
 
-  document.addEventListener("keydown", (event) => {
-    const target = event.target;
-    const typing = target instanceof HTMLInputElement || target instanceof HTMLSelectElement || target instanceof HTMLTextAreaElement;
-    if (event.key === "Escape" && expanded) {
-      event.preventDefault();
+  stage.addEventListener("scroll", syncPage, { passive: true });
+  viewer.querySelector("#slides-tab").onclick = () => showDocument("slide");
+  viewer.querySelector("#report-tab").onclick = () => showDocument("report");
+  picker.onchange = () => goTo(Number(picker.value));
+  prev.onclick = () => goTo(page - 1);
+  next.onclick = () => goTo(page + 1);
+  zoomOut.onclick = () => setZoom(zoom - 25);
+  zoomIn.onclick = () => setZoom(zoom + 25);
+  zoomReset.onclick = () => setZoom(100);
+  expand.onclick = () => setExpanded(!viewer.classList.contains("expanded"));
+  input.onfocus = () => input.select();
+  input.onchange = () => {
+    if (/^\d+$/.test(input.value)) goTo(Number(input.value));
+    else input.value = page;
+  };
+  input.onkeydown = (event) => {
+    if (event.key === "Enter") stage.focus({ preventScroll: true });
+  };
+
+  // Leave ordinary page scrolling and form controls to the browser.
+  viewer.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && viewer.classList.contains("expanded")) {
       setExpanded(false);
-      fullscreen?.focus();
       return;
     }
-    if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (event.key === "ArrowLeft" || event.key === "ArrowUp") {
+    if (event.target.matches("input, select") || event.metaKey || event.ctrlKey || event.altKey) return;
+    const targets = { ArrowLeft: page - 1, ArrowRight: page + 1, Home: 1, End: docs[key].count };
+    if (Object.hasOwn(targets, event.key)) {
       event.preventDefault();
-      setPage(currentPage - 1);
-    } else if (event.key === "ArrowRight" || event.key === "ArrowDown" || event.key === " ") {
-      event.preventDefault();
-      setPage(currentPage + 1);
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setPage(1);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setPage(documents[documentKey].count);
+      goTo(targets[event.key]);
     }
   });
 
-  window.addEventListener("scroll", updateScrollProgress, { passive: true });
-  window.addEventListener("resize", updateScrollProgress, { passive: true });
-  renderChapters();
-  setPage(1);
-  revealSections();
-  setupHeroMotion();
-  updateScrollProgress();
+  showDocument("slide");
+  new ResizeObserver(() => setZoom(zoom)).observe(stage);
+  // Keep real PDF links for new tabs and browsers without JavaScript.
+  for (const link of document.querySelectorAll(".actions a, .flow-caption a, .result-card a")) {
+    link.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      showDocument(link.pathname.endsWith("/slide.pdf") ? "slide" : "report");
+      const number = new URLSearchParams(link.hash.slice(1)).get("page");
+      if (number) goTo(Number(number));
+      viewer.scrollIntoView();
+      stage.focus({ preventScroll: true });
+    });
+  }
+
+  const progress = document.querySelector("#scroll-progress");
+  function updateProgress() {
+    const distance = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = `scaleX(${distance > 0 ? window.scrollY / distance : 0})`;
+  }
+  window.addEventListener("scroll", updateProgress, { passive: true });
+  window.addEventListener("resize", updateProgress);
+  window.addEventListener("load", updateProgress);
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          entry.target.classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      }
+    });
+    document.querySelectorAll(".reveal").forEach((section) => observer.observe(section));
+  }
+  const hero = document.querySelector(".hero");
+  if (matchMedia("(pointer: fine)").matches) {
+    hero.addEventListener("pointermove", (event) => {
+      if (reduced.matches) return;
+      const box = hero.getBoundingClientRect();
+      hero.style.setProperty("--pointer-x", (event.clientX - box.left) / box.width - .5);
+      hero.style.setProperty("--pointer-y", (event.clientY - box.top) / box.height - .5);
+    });
+    hero.addEventListener("pointerleave", () => {
+      hero.style.removeProperty("--pointer-x");
+      hero.style.removeProperty("--pointer-y");
+    });
+  }
 })();

@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 440" fill="none">
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      .packets { animation: travel 2.6s linear infinite }
+      @keyframes travel { to { stroke-dashoffset: -90 } }
+    }
+  </style>
   <defs>
     <pattern id="mesh" width="72" height="36" patternUnits="userSpaceOnUse">
       <path d="M0 0 72 36M72 0 0 36" stroke="#8af6c8" stroke-opacity=".2" stroke-width=".85"/>
@@ -64,7 +70,7 @@
     </g>
   </g>
   <use href="#routes" stroke="#57cca4" stroke-width="1.25"/>
-  <use href="#routes" stroke="#cfffa8" stroke-width="2" stroke-dasharray="15 75"/>
+  <use class="packets" href="#routes" stroke="#cfffa8" stroke-width="2.5" stroke-dasharray="15 75"/>
   <use href="#node" x="55" y="259"/><use href="#node" x="158" y="356"/>
   <use href="#node" x="633" y="289"/><use href="#node" x="629" y="101"/>
   <use href="#cube" x="107" y="121"/><use href="#cube" x="569" y="349"/>
