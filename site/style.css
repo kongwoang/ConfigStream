@@ -39,11 +39,14 @@ nav a:hover { color: #aaf6c2 }
 .eyebrow span { color: #64a996; margin-inline: 9px }
 h1 { font-size: clamp(3.4rem,6.9vw,5.85rem); font-weight: 620; letter-spacing: -.059em; line-height: 1.09; margin: 14px 0 16px }
 .intro p { font-size: clamp(1.14rem,1.66vw,1.41rem); line-height: 1.45; color: #d4e7e0; max-width: 25em; letter-spacing: -.019em }
-.course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 14px; color: #b9d9d0 !important; font-size: .86rem !important; line-height: 1.4 !important; letter-spacing: .005em !important }
+.course-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 18px; padding-top: 12px; border-top: 1px solid #b7ffe129; color: #b9d9d0 !important; font-size: .86rem !important; line-height: 1.4 !important; letter-spacing: .005em !important }
 .course-meta a { color: #c8f3dc; border-bottom: 1px solid #a7f1be70 }
 .course-meta a:hover { color: #a7f1be; border-bottom-color: #a7f1be }
 .team-meta { margin-top: 10px !important; max-width: 39em !important; color: #9fc8bc !important; font-size: .76rem !important; line-height: 1.45 !important; letter-spacing: .01em !important }
 .team-meta span { color: #a7f1be; font-weight: 700; letter-spacing: .1em; text-transform: uppercase }
+@media (max-width: 600px) {
+  .course-meta > span { display: none }
+}
 .actions { margin-top: 32px; gap: 14px }
 .button { gap: 10px; padding: 13px 19px; font-weight: 600; border-radius: 9px; font-size: .97rem; transition: background .16s }
 .button svg:last-child { width: 17px; margin-left: 6px }
