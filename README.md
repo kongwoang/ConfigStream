@@ -128,6 +128,6 @@ The local dashboard submits one DAG at a time. Spark temporarily pauses search o
 
 ---
 
-[CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml) · [Report](docs/ConfigStream.pdf) · [Experiments](workloads/results/milestone/) · [Development branch](https://github.com/kongwoang/ConfigStream/tree/dev)
+[CI](https://github.com/kongwoang/ConfigStream/actions/workflows/ci.yml) · [Report](docs/ConfigStream.pdf) · [Evidence index](workloads/results/README.md) · [Demo guide](docs/milestone-demo.md)
 
 **IT4043E · Group 4** &nbsp; Pham Cong Hoang · Le Tien Hop · Mai Vu Hoang · Nguyen Duc Dung

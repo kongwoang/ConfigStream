@@ -8,9 +8,9 @@
   <meta name="description" content="How ConfigStream recovers router history and tracks routing authorizations with Kafka and Spark. Read the report, browse the slides and explore the experiments.">
   <link rel="icon" href="mark.svg" type="image/svg+xml">
   <link rel="preload" href="geist.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="style.css?v=6">
   <noscript><style>#documents .panel, a[href="#flow"] { display: none }</style></noscript>
-  <script defer src="reader.js?v=5"></script>
+  <script defer src="reader.js?v=6"></script>
   <script defer src="flow.js?v=3"></script>
 </head>
 <body>
@@ -58,7 +58,7 @@
         <h1>ConfigStream</h1>
         <p>Recovering configuration history from replayed data with Kafka and Spark.</p>
         <div class="actions">
-          <a class="button primary" href="report.pdf?v=5"><svg><use href="#paper"/></svg>Read report<svg><use href="#down"/></svg></a>
+          <a class="button primary" href="report.pdf?v=6"><svg><use href="#paper"/></svg>Read report<svg><use href="#down"/></svg></a>
           <a class="button secondary" href="slide.pdf"><svg><use href="#screen"/></svg>View slides<svg><use href="#down"/></svg></a>
         </div>
         <div class="hero-status" aria-label="Project highlights">
@@ -91,7 +91,7 @@
         <div class="flow-caption">
           <span id="step-count"></span>
           <p id="step-detail"></p>
-          <a href="report.pdf?v=5#page=12">Report p. 12 <svg><use href="#down"/></svg></a>
+          <a href="report.pdf?v=6#page=12">Report p. 12 <svg><use href="#down"/></svg></a>
         </div>
       </div>
     </section>
@@ -105,7 +105,7 @@
         <div class="tools">
           <div class="tabs" role="group" aria-label="Choose a document">
             <button id="slides-tab" aria-pressed="true"><svg><use href="#screen"/></svg>Slides <span id="slide-count">30</span></button>
-            <button id="report-tab" aria-pressed="false"><svg><use href="#paper"/></svg>Report <span id="report-count">44</span></button>
+            <button id="report-tab" aria-pressed="false"><svg><use href="#paper"/></svg>Report <span id="report-count">42</span></button>
           </div>
           <div class="controls">
             <button id="prev-page" aria-label="Previous page" title="Previous page (←)" disabled><svg><use href="#prev"/></svg></button>
@@ -136,7 +136,7 @@
         </div>
         <span class="sr-only" id="page-status" aria-live="polite"></span>
       </div>
-      <noscript>Open the <a href="report.pdf?v=5">report PDF</a> or the <a href="slide.pdf">slides PDF</a>.</noscript>
+      <noscript>Open the <a href="report.pdf?v=6">report PDF</a> or the <a href="slide.pdf">slides PDF</a>.</noscript>
     </section>
 
     <section id="results" class="reveal" aria-labelledby="results-heading">
@@ -149,21 +149,21 @@
           <h3>Router recovery</h3>
           <strong>3,000 <small>deliveries</small></strong>
           <p>After a Spark driver restart, all Kafka offsets were accounted for. Two versions and one configuration change remained.</p>
-          <a href="report.pdf?v=5#page=23">Recovery trial <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=6#page=21">Recovery trial <svg><use href="#up"/></svg></a>
         </article>
         <article class="result-card" data-tone="blue">
           <div class="result-icon"><svg><use href="#pulse"/></svg></div>
           <h3>Routing authorizations</h3>
           <strong>5,062,923 <small>observations</small></strong>
           <p>Spark recovered from an executor failure. The daily totals for all 14 days matched an independent SQLite calculation.</p>
-          <a href="report.pdf?v=5#page=25">RPKI workflow <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=6#page=23">RPKI workflow <svg><use href="#up"/></svg></a>
         </article>
         <article class="result-card" data-tone="lime">
           <div class="result-icon"><svg><use href="#database"/></svg></div>
           <h3>Storage efficiency</h3>
           <strong>92.55% <small>less space</small></strong>
           <p>Storing the first day and daily changes cut analytical storage from 47.76 to 3.56 MB. Savings across all measured files were about 17.5%.</p>
-          <a href="report.pdf?v=5#page=26">Storage comparison <svg><use href="#up"/></svg></a>
+          <a href="report.pdf?v=6#page=24">Storage comparison <svg><use href="#up"/></svg></a>
         </article>
       </div>
     </section>

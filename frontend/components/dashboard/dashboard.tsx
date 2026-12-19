@@ -540,20 +540,26 @@ function Content({
             B0 writes Parquet directly. B2 uses Spark batch and B3 adds Kafka.
             Each ran three times on the same normalized input.
           </p>
-          {table(
-            catalog.processing.map((item) =>
-              row(
-                `${item.workload}-${item.mode}-${item.repetition}`,
-                `${String(item.workload).toUpperCase()} · ${item.mode} · repeat ${item.repetition}`,
-                seconds(Number(item.seconds)),
-                `${count(Number(item.rows))} normalized rows`,
-                String(item.status),
-                String(item.artifact),
-                item,
-                "MEASURED NORMALIZED-CORE EXPERIMENT",
+          {catalog.processing.length > 0 ? (
+            table(
+              catalog.processing.map((item) =>
+                row(
+                  `${item.workload}-${item.mode}-${item.repetition}`,
+                  `${String(item.workload).toUpperCase()} · ${item.mode} · repeat ${item.repetition}`,
+                  seconds(Number(item.seconds)),
+                  `${count(Number(item.rows))} normalized rows`,
+                  String(item.status),
+                  String(item.artifact),
+                  item,
+                  "MEASURED NORMALIZED-CORE EXPERIMENT",
+                ),
               ),
-            ),
-            "Matched normalized-core trials",
+              "Matched normalized-core trials",
+            )
+          ) : (
+            <p className="rounded-lg border border-dashed px-4 py-3 text-sm text-muted-foreground">
+              No matched normalized-core receipt is retained in the final branch.
+            </p>
           )}
         </TabsContent>
         <TabsContent value="findings" className="mt-4 space-y-4">

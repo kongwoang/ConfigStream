@@ -1,6 +1,6 @@
 # ConfigStream · Demo IT4043E nhóm 4
 
-[Guideline của thầy](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing) · [Tải báo cáo PDF](https://github.com/kongwoang/ConfigStream/raw/refs/heads/final/docs/ConfigStream.pdf?download=1) · [Sơ đồ Draw.io](figures/configstream.drawio) · [Nguồn LaTeX trên nhánh dev](https://github.com/kongwoang/ConfigStream/tree/dev/docs/final/report) · [Kết quả chạy](../workloads/results/milestone/)
+[Guideline của thầy](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing) · [Tải báo cáo PDF](https://github.com/kongwoang/ConfigStream/raw/refs/heads/final/docs/ConfigStream.pdf?download=1) · [Sơ đồ Draw.io](figures/configstream.drawio) · [Mã nguồn và kết quả](https://github.com/kongwoang/ConfigStream/tree/final) · [Kết quả chạy](../workloads/results/milestone/)
 
 [Ôn bảo vệ theo câu hỏi](defense-guide.md) · Giải thích từng dòng Spark, kiểm tra kết quả sau lỗi và đối chiếu sáu nhóm kỹ năng với guideline.
 
@@ -8,7 +8,7 @@
 
 **Cách kiểm tra.** Bảng 1.2 so sánh hai lịch sử cùng có giá trị 10, 20, 10. Nếu lần cuối là bản gửi lại của v1, giá trị mới nhất vẫn là 20. Nếu đó là phiên bản v3, giá trị đã quay về 10. Bảng 3.1 và Phụ lục A.4 kiểm tra 15 thứ tự nhận tin trong bộ nhớ. Thử nghiệm khởi động lại Spark ở mục 3.6 dùng riêng trường hợp gửi lại v1.
 
-**Vì sao chọn bốn nguồn?** Ở slide 3, mở [khảo sát 23 ứng viên](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase13-dataset-survey.md) hoặc Phụ lục A.3 trong báo cáo. Trong [mẫu Terraform](https://github.com/kongwoang/ConfigStream/blob/dev/docs/phase12-acceptance.md), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
+**Vì sao chọn bốn nguồn?** Ở slide 3, mở [mô tả nguồn](../data/README.md) hoặc Phụ lục A.3 trong báo cáo. Trong [mẫu Terraform](../workloads/results/terrads/replay-validation.json), 53 tệp có 59 lần trở về nội dung cũ, nhưng 5.040 trong 6.505 tệp chỉ có một phiên bản. Nhóm dùng RPKI để kiểm tra khả năng dựng lại tập quyền từng ngày, RIS để đo tốc độ sự kiện ở nguồn và DNS để xem khi nào thiếu dữ liệu khiến kết luận thiếu căn cứ. Hình 1.1 dùng thời gian gốc của RIS. Slide 8 đo số tin đang chờ khi producer vẫn gửi tin.
 
 ## Hai luồng trong báo cáo
 
@@ -216,7 +216,7 @@ Sau khi runner đã khôi phục dịch vụ, nhấn Ctrl+C ở terminal thứ n
 LIMA_HOME="$HOME/.configstream-k8s-lima" .tools/lima/bin/limactl stop configstream-k8s
 ```
 
-Nếu máy chưa có cụm, xem [hướng dẫn triển khai](../infra/k8s/README.md). Demo này cần image được ghim trong `infra/k8s/versions.json`, PVC, credential và API đã cấu hình. `make demo-ui` chỉ chạy giao diện local, có thể xem kết quả đã lưu trên máy khi VM tắt. Nếu mất kết nối lúc khôi phục, kiểm tra `kubectl -n cs-app get sts,deploy,pods` trên đúng kubeconfig và [runbook phục hồi](https://github.com/kongwoang/ConfigStream/blob/dev/docs/kubernetes-recovery.md). Không xoá PVC hay sửa checkpoint để làm demo chạy lại.
+Nếu máy chưa có cụm, xem [hướng dẫn triển khai](../infra/k8s/README.md). Demo này cần image được ghim trong `infra/k8s/versions.json`, PVC, credential và API đã cấu hình. `make demo-ui` chỉ chạy giao diện local, có thể xem kết quả đã lưu trên máy khi VM tắt. Nếu mất kết nối lúc khôi phục, kiểm tra `kubectl -n cs-app get sts,deploy,pods` trên đúng kubeconfig và [hướng dẫn phục hồi](../infra/k8s/README.md). Không xoá PVC hay sửa checkpoint để làm demo chạy lại.
 
 ## 2. Airflow, GraphFrames, MLlib và Trino
 
