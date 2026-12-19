@@ -2,6 +2,8 @@
 
 [Guideline của thầy](https://datalab.vn/teaching/it4043e-big-data-storage-and-processing) · [Tải báo cáo PDF](https://github.com/kongwoang/ConfigStream/raw/refs/heads/final/docs/ConfigStream.pdf?download=1) · [Sơ đồ Draw.io](figures/configstream.drawio) · [Nguồn LaTeX trên nhánh dev](https://github.com/kongwoang/ConfigStream/tree/dev/docs/final/report) · [Kết quả chạy](../workloads/results/milestone/)
 
+[Ôn bảo vệ theo câu hỏi](defense-guide.md) · Giải thích từng dòng Spark, kiểm tra kết quả sau lỗi và đối chiếu sáu nhóm kỹ năng với guideline.
+
 **Câu hỏi mở đầu** — Router đổi `timeout=10` thành `timeout=20`. Kafka nhận v1, v2 rồi lại v1. Khi Spark gặp lỗi sau khi ghi MinIO, làm sao chứng minh hệ thống vẫn chỉ ghi nhận một thay đổi?
 
 **Cách kiểm tra.** Bảng 1.2 so sánh hai lịch sử cùng có giá trị 10, 20, 10. Nếu lần cuối là bản gửi lại của v1, giá trị mới nhất vẫn là 20. Nếu đó là phiên bản v3, giá trị đã quay về 10. Bảng 3.1 và Phụ lục A.4 kiểm tra 15 thứ tự nhận tin trong bộ nhớ. Thử nghiệm khởi động lại Spark ở mục 3.8 dùng riêng trường hợp gửi lại v1.

@@ -54,6 +54,8 @@ service-account*.json
 
 # Local report/slide inspection output
 /_qa*/
+/output/
+/tmp/
 /.cache_code_index.txt
 /ruff_check.txt
 /ruff_format.txt
