@@ -1,6 +1,8 @@
 (() => {
   "use strict";
 
+  document.documentElement.classList.add("js");
+
   const documents = {
     slide: {
       label: "Slides",
@@ -66,11 +68,50 @@
   const fullscreen = document.querySelector("#fullscreen");
   const slideTab = document.querySelector("#slides-tab");
   const reportTab = document.querySelector("#report-tab");
+  const progress = document.querySelector("#scroll-progress");
+  const hero = document.querySelector(".hero");
 
   let documentKey = "slide";
   let currentPage = 1;
   let expanded = false;
   let requestedPreview = "";
+
+  function updateScrollProgress() {
+    if (!progress) return;
+    const distance = document.documentElement.scrollHeight - window.innerHeight;
+    progress.style.transform = `scaleX(${distance > 0 ? window.scrollY / distance : 0})`;
+  }
+
+  function revealSections() {
+    const sections = document.querySelectorAll(".reveal");
+    if (!("IntersectionObserver" in window)) {
+      sections.forEach((section) => section.classList.add("is-visible"));
+      return;
+    }
+    const observer = new IntersectionObserver((entries, currentObserver) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add("is-visible");
+        currentObserver.unobserve(entry.target);
+      });
+    }, { threshold: 0.08 });
+    sections.forEach((section) => observer.observe(section));
+  }
+
+  function setupHeroMotion() {
+    if (!hero || !window.matchMedia("(pointer: fine)").matches) return;
+    hero.addEventListener("pointermove", (event) => {
+      const bounds = hero.getBoundingClientRect();
+      const x = (event.clientX - bounds.left) / bounds.width - 0.5;
+      const y = (event.clientY - bounds.top) / bounds.height - 0.5;
+      hero.style.setProperty("--pointer-x", x.toFixed(3));
+      hero.style.setProperty("--pointer-y", y.toFixed(3));
+    });
+    hero.addEventListener("pointerleave", () => {
+      hero.style.setProperty("--pointer-x", "0");
+      hero.style.setProperty("--pointer-y", "0");
+    });
+  }
 
   const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
 
@@ -160,6 +201,8 @@
     if (preview) {
       preview.alt = `${definition.alt}, page ${currentPage}`;
       requestedPreview = source;
+      preview.classList.remove("page-swap");
+      requestAnimationFrame(() => preview.classList.add("page-swap"));
       preview.src = source;
     }
     setPreviewFallback(false);
@@ -234,6 +277,11 @@
     }
   });
 
+  window.addEventListener("scroll", updateScrollProgress, { passive: true });
+  window.addEventListener("resize", updateScrollProgress, { passive: true });
   renderChapters();
   setPage(1);
+  revealSections();
+  setupHeroMotion();
+  updateScrollProgress();
 })();

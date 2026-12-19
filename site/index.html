@@ -22,7 +22,13 @@
     <symbol id="expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></symbol>
     <symbol id="collapse" viewBox="0 0 24 24"><path d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5"/></symbol>
     <symbol id="repo" viewBox="0 0 24 24"><path d="M9 21v-4c-4 1-4-2-6-2m12 6v-3.5c0-1.4-.4-2-1-2.5 4-.4 6.5-2.1 6.5-6 0-1.4-.5-2.6-1.5-3.5.2-.9.3-2.2-.2-3.5-1.6 0-3.2.9-4 1.5a13 13 0 0 0-5.6 0C8.4 2.9 6.8 2 5.2 2c-.5 1.3-.4 2.6-.2 3.5A4.6 4.6 0 0 0 3.5 9c0 3.9 2.5 5.6 6.5 6-.6.5-1 1.1-1 2.5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 19 6v5c0 4.6-2.8 8.1-7 10-4.2-1.9-7-5.4-7-10V6Zm-3 9 2 2 4-4"/></symbol>
+    <symbol id="pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-6 4 12 2-6h6"/></symbol>
+    <symbol id="database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="7" ry="3"/><path d="M5 5v7c0 1.7 3.1 3 7 3s7-1.3 7-3V5m-14 7v7c0 1.7 3.1 3 7 3s7-1.3 7-3v-7"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></symbol>
   </svg>
+
+  <div class="scroll-progress" aria-hidden="true"><span id="scroll-progress"></span></div>
 
   <header id="top">
     <nav class="wrap" aria-label="Main">
@@ -40,13 +46,27 @@
           <a class="button primary" href="report.pdf" target="_blank" rel="noopener"><svg><use href="#paper"/></svg>Report PDF<svg><use href="#external"/></svg></a>
           <a class="button secondary" href="slide.pdf" target="_blank" rel="noopener"><svg><use href="#screen"/></svg>Slides PDF<svg><use href="#external"/></svg></a>
         </div>
+        <div class="hero-status" aria-label="Project highlights">
+          <span><i class="status-dot"></i>Recovery verified</span>
+          <span><b>3,000</b> deliveries</span>
+          <span><b>14 days</b> of RPKI history</span>
+        </div>
       </div>
       <img class="art" src="stack.svg" alt="" fetchpriority="high" width="680" height="440">
+      <div class="hero-grid" aria-hidden="true"></div>
+      <div class="scroll-cue" aria-hidden="true"><span>Explore the evidence</span><svg><use href="#down"/></svg></div>
     </div>
   </header>
 
   <main class="wrap">
-    <section id="documents" aria-label="Document viewer">
+    <section id="documents" class="reveal" aria-label="Document viewer">
+      <div class="viewer-intro">
+        <div>
+          <span class="section-kicker">Evidence library</span>
+          <h2>Browse the full story</h2>
+        </div>
+        <p>Move through the report and presentation one page at a time, with the experiment evidence beside you.</p>
+      </div>
       <div class="tools">
         <div class="tabs" role="group" aria-label="Choose a document">
           <button id="slides-tab" aria-pressed="true"><svg><use href="#screen"/></svg>Slides <span id="slide-count">30</span></button>
@@ -81,25 +101,28 @@
       <noscript>For the complete documents, open the <a href="report.pdf">report PDF</a> or the <a href="slide.pdf">slides PDF</a>.</noscript>
     </section>
 
-    <section id="results" aria-labelledby="results-heading">
+    <section id="results" class="reveal" aria-labelledby="results-heading">
       <div class="section-title">
-        <h2 id="results-heading">Key results</h2>
+        <div><span class="section-kicker">Measured outcomes</span><h2 id="results-heading">Key results</h2></div>
         <a href="https://github.com/kongwoang/ConfigStream/tree/final/workloads/results">Experiment data <svg><use href="#external"/></svg></a>
       </div>
       <div class="results-grid">
-        <article>
+        <article class="result-card" data-tone="mint">
+          <div class="result-icon"><svg><use href="#shield"/></svg></div>
           <h3>Router recovery</h3>
           <strong>3,000 <small>deliveries</small></strong>
           <p>After a Spark driver restart, all Kafka offsets were accounted for. Two versions and one configuration change remained.</p>
           <a href="report.pdf#page=23">Recovery trial <svg><use href="#external"/></svg></a>
         </article>
-        <article>
+        <article class="result-card" data-tone="blue">
+          <div class="result-icon"><svg><use href="#pulse"/></svg></div>
           <h3>Routing authorizations</h3>
           <strong>5,062,923 <small>observations</small></strong>
           <p>Spark recovered from an executor failure. The daily totals for all 14 days matched an independent SQLite calculation.</p>
           <a href="report.pdf#page=18">RPKI workflow <svg><use href="#external"/></svg></a>
         </article>
-        <article>
+        <article class="result-card" data-tone="lime">
+          <div class="result-icon"><svg><use href="#database"/></svg></div>
           <h3>Storage efficiency</h3>
           <strong>92.55% <small>less space</small></strong>
           <p>Storing the first day and daily changes cut analytical storage from 47.76 to 3.56 MB. Savings across all measured files were about 17.5%.</p>
