@@ -1,6 +1,6 @@
 # K3s trên máy demo
 
-[Hướng dẫn chạy](../../docs/milestone-demo.md) · [Kết quả phục hồi](../../workloads/results/milestone/) · [Bootstrap cụm](platform/bootstrap.py) · [Triển khai dashboard](platform/deploy_dashboard.py)
+[Hướng dẫn chạy](../../docs/milestone-demo.md) · [Kết quả phục hồi](../../workloads/results/demo/) · [Bootstrap cụm](platform/bootstrap.py) · [Triển khai dashboard](platform/deploy_dashboard.py)
 
 Cụm dùng [cấu hình Lima ARM64](platform/lima.yaml) cho `configstream-k8s`, 3 CPU, 6 GiB RAM và đĩa 64 GiB. Demo cần image đã ghim trong [versions.json](versions.json), PVC, thông tin xác thực và kubeconfig riêng của cụm. Các tệp riêng tư nằm ngoài Git. Quy trình trên `dev` mô tả cả lần thử 7 GiB trước đây. Với `final`, dùng [bootstrap.py](platform/bootstrap.py) và các công cụ trong [platform/](platform/) cho cấu hình 6 GiB.
 

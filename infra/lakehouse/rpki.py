@@ -15,7 +15,7 @@ from infra.trino.check import query
 from infra.trino.cluster import run
 from lake.client import s3_client
 
-ORACLE = Path("workloads/results/milestone/rpki-oracle.json")
+ORACLE = Path("workloads/results/demo/rpki-oracle.json")
 MART = "iceberg.lab.rpki_daily"
 
 

@@ -9,7 +9,7 @@ export const percentSaving = (baseline: number, candidate: number) =>
 export function sourceUrl(commit: string, path: string) {
   if (
     !/^[a-f0-9]{40}$/.test(commit) ||
-    !/^(workloads\/results\/[a-z0-9-]+\/[a-z0-9-]+\.json|tests\/fixtures\/phase16\/mrt\.json)$/.test(
+    !/^(workloads\/results(?:\/[a-z0-9-]+)+\.json|tests\/fixtures\/phase16\/mrt\.json)$/.test(
       path,
     )
   )

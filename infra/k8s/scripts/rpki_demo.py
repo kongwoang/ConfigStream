@@ -26,7 +26,7 @@ from infra.k8s.scripts.safety import validate_live_campaign
 from infra.k8s.scripts.submit import submit
 from lake.client import s3_client
 
-SOURCE = Path("workloads/results/dataset-feasibility/rpki.json")
+SOURCE = Path("workloads/results/sources/rpki.json")
 
 
 def cluster(limit, load=False, *, scale=None):

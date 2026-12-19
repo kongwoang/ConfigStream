@@ -3,7 +3,7 @@ import { z } from "zod";
 const artifact = z
   .string()
   .regex(
-    /^(workloads\/results\/[a-z0-9-]+\/[a-z0-9-]+\.json|tests\/fixtures\/phase16\/mrt\.json)$/,
+    /^(workloads\/results(?:\/[a-z0-9-]+)+\.json|tests\/fixtures\/phase16\/mrt\.json)$/,
   );
 const numeric = z.number().finite().nonnegative();
 const scalar = z.union([

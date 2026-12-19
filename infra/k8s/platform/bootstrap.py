@@ -247,7 +247,7 @@ def main():
     args = parser.parse_args()
     if not args.install:
         parser.error("Explicit --install and registered owner approval required")
-    policy = json.loads((ROOT / "workloads/results/phase20-k8s/execution-policy.json").read_text())
+    policy = json.loads((ROOT / "workloads/results/policies/k8s/execution-policy.json").read_text())
     if policy["owner_reply"] != "Duyệt VM riêng và bounded fixtures" or policy["vm_name"] != VM:
         raise RuntimeError("Owner-approved dedicated platform policy missing")
     PRIVATE.mkdir(parents=True, exist_ok=True)

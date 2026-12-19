@@ -22,7 +22,7 @@ from infra.k8s.platform.bootstrap import (
     guest,
 )
 
-POLICY = ROOT / "workloads/results/phase20-k8s/closure-policy-amendment.json"
+POLICY = ROOT / "workloads/results/policies/k8s/closure-policy-amendment.json"
 CAMPAIGNS = ROOT / ".cache/phase20-k8s-closure"
 
 

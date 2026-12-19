@@ -8,6 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP = {
     ".git",
     ".cache",
+    ".venv",
     "frontend/node_modules",
     "frontend/out",
     "dist",

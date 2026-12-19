@@ -6,7 +6,7 @@ import pytest
 
 from infra.trino import check as trino_check
 
-EVIDENCE = Path("workloads/results/milestone")
+EVIDENCE = Path("workloads/results/demo")
 
 
 def test_airflow_receipt_and_trino_guard(tmp_path, monkeypatch):

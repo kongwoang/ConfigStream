@@ -387,7 +387,7 @@ test("replay shows a verified readback and detects a changed manifest", async ({
 }) => {
   const { readFile } = await import("node:fs/promises");
   const data = JSON.parse(
-    await readFile("../workloads/results/milestone/recovery-3000.json", "utf8"),
+    await readFile("../workloads/results/demo/recovery-3000.json", "utf8"),
   );
   await page.route("**/demo-run.json", (route) =>
     route.fulfill({ json: data }),

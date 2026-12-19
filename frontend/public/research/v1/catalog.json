@@ -3,39 +3,39 @@
   "generated_at": "2026-12-19T15:48:45+00:00",
   "artifact_commit": "77b8607d2e751c89576ec252e0898ad1ee071fe3",
   "artifacts": {
-    "workloads/results/dataset-feasibility/bgp.json": {
+    "workloads/results/sources/bgp.json": {
       "sha256": "04e3e8b4176190b857d7d4a405835a940bfa2780a5a38659471b1286a6b557cf",
       "code_commit": null
     },
-    "workloads/results/milestone/resources.json": {
+    "workloads/results/demo/resources.json": {
       "sha256": "189c933bf81d198706ca1f8833276b90b007233075b0c62bcdfb9d188f5cc02d",
       "code_commit": null
     },
-    "workloads/results/milestone/rpki-cluster.json": {
+    "workloads/results/demo/rpki-cluster.json": {
       "sha256": "6905335bff214cf2b0800750b71624822a075de5e019c3a38abbd08bd7259f79",
       "code_commit": null
     },
-    "workloads/results/milestone/rpki-k3s.json": {
+    "workloads/results/demo/rpki-k3s.json": {
       "sha256": "3a39f816766ded6ff00f3664c8fbfe242f531cf0cfc9d7cc6668b02ff82c0cb3",
       "code_commit": null
     },
-    "workloads/results/milestone/rpki-restarts.json": {
+    "workloads/results/demo/rpki-restarts.json": {
       "sha256": "c2cb0b6f2f31fe7ce23cb70864a358a58ca47c038eb68faea8faf867e925f0ad",
       "code_commit": null
     },
-    "workloads/results/phase18-finalization/full-hour-validation.json": {
+    "workloads/results/demo/ris-full-hour-validation.json": {
       "sha256": "f2f6cd1cb4b744c2afc00dc700ddd03d0c5f08b488472434ac65dd191d38ab10",
       "code_commit": "496e48f7771dad28c49386fceb452b16e956b490"
     },
-    "workloads/results/phase18-finalization/root-cause-analysis.json": {
+    "workloads/results/demo/ris-root-cause-analysis.json": {
       "sha256": "c493476767f8aeee68b1aa3a9e3b54f76b5db30d4cc774ea35c7e1bd85abc7b2",
       "code_commit": null
     },
-    "workloads/results/phase19/acceptance.json": {
+    "workloads/results/demo/dns-acceptance.json": {
       "sha256": "bead1567c913c509f36def5beaeebe2265d93360d965c99c06e4aeabf0149808",
       "code_commit": null
     },
-    "workloads/results/phase20/rpki-representations.json": {
+    "workloads/results/demo/rpki-representations.json": {
       "sha256": "838c571a3b7cc0c51bf7647e1935a7703984be23ec082610eca419c1270f0658",
       "code_commit": null
     },
@@ -63,7 +63,7 @@
       "count": 14,
       "unit": "complete daily observations",
       "scope": "ripencc.tal; 2026-09-01 through 2026-09-14; pinned reference only",
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
+      "artifact": "workloads/results/demo/rpki-k3s.json",
       "field": "complete_days",
       "qualifier": "Complete scoped observed membership; no operator-operation claim.",
       "evidence": "ACCEPTED REAL-SOURCE AGGREGATE",
@@ -75,7 +75,7 @@
       "count": 4725156,
       "unit": "native event occurrences",
       "scope": "rrc00 · 2026-09-01 00:00–01:00 UTC",
-      "artifact": "workloads/results/phase18-finalization/full-hour-validation.json",
+      "artifact": "workloads/results/demo/ris-full-hour-validation.json",
       "field": "logical_occurrences",
       "qualifier": "Accepted through retained-history recovery; UPDATEs do not establish a complete routing table.",
       "evidence": "ACCEPTED REAL-SOURCE AGGREGATE",
@@ -87,7 +87,7 @@
       "count": 2234863,
       "unit": "raw measurements",
       "scope": "Two selected .li zonefile-basis objects · 2026-09-01–02",
-      "artifact": "workloads/results/phase19/acceptance.json",
+      "artifact": "workloads/results/demo/dns-acceptance.json",
       "field": "raw_source_rows",
       "qualifier": "Source completeness leaves entity coverage and resolver/vantage unknown.",
       "evidence": "ACCEPTED REAL-SOURCE AGGREGATE",
@@ -104,8 +104,8 @@
       "observation_id": "671c611d80d3c4d7a6e0d9bd855eeb55b612ab002fe43c89310f8dce5db4b246",
       "set_digest": "accf40b30bcfd206e48ecf14e56e14e14688df25639d1358e8b50b3ca7790ee0",
       "reconstruction_seconds": 1.725030209054239,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-02",
@@ -116,8 +116,8 @@
       "observation_id": "5323bbf14630579808f25abaecc99329bae711b211e4a7af3f5be80dbe39c907",
       "set_digest": "957b4a1a9ec92a83cef2af1c00c68c921985fdd57ba51f50c4b042f8d5d4bb91",
       "reconstruction_seconds": 8.182096374919638,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-03",
@@ -128,8 +128,8 @@
       "observation_id": "e99282c8226a78790c566848e222aec5e5dfd99334b8b112e809b1459a2fca2e",
       "set_digest": "588eefbd298d4a60b31b5a6095b5789fb5d7a53cf8bbfe510727f02aebbc15c7",
       "reconstruction_seconds": 13.651164875016548,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-04",
@@ -140,8 +140,8 @@
       "observation_id": "fcf2e49d19ccfdb799522f57f4be94c67fa07bec2e6737fba530117c3e7be56c",
       "set_digest": "7fc46685343796a9666c7caded59e9de82fb67b1a3821b8765f77e442e5a86cf",
       "reconstruction_seconds": 29.419273791951127,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-05",
@@ -152,8 +152,8 @@
       "observation_id": "1886ef496395a392dbb36983798899cf6bf94f79b189db5f2d65b38f332fc622",
       "set_digest": "a8b64d6bd01dbb2f3c8177ed5c0f223516a16471169c8dc3a01a1589de1a7422",
       "reconstruction_seconds": 30.185639582923613,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-06",
@@ -164,8 +164,8 @@
       "observation_id": "2834715ec47f290242e40a5c0810fe406ce10b3405a29250d1c755d3ac959cdb",
       "set_digest": "d515d652dc31c6d672ffacf65f202febeab84c8ff8abb328853594f9474e0ca4",
       "reconstruction_seconds": 38.68590995797422,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-07",
@@ -176,8 +176,8 @@
       "observation_id": "d26ee77ba8f6b1a9f37c709718f5d93c4fe876c16c7a1d2a2c1882ef44390e8b",
       "set_digest": "bc2693f272ddc9b40e4d5734453321958cbdd216444516467d53ebe7e28876ec",
       "reconstruction_seconds": 47.34852649993263,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-08",
@@ -188,8 +188,8 @@
       "observation_id": "ad0dd43691c3bdbc271cd190c5f45cb0c1f96cb9041673c9c3fde59d8bc4bae9",
       "set_digest": "4d317edc5f6d7873819288a00e6569b15b4b385439c0c6884f1a2e49f3bf1494",
       "reconstruction_seconds": 56.05512604198884,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-09",
@@ -200,8 +200,8 @@
       "observation_id": "99e4757f519932804fffc910bd9e792541e845e1a45fde87fcfcfd38229e7451",
       "set_digest": "d63819c13f70f49d277737c47a23d2fe2c7720a60322e01582e863cfc6320119",
       "reconstruction_seconds": 68.1503069170285,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-10",
@@ -212,8 +212,8 @@
       "observation_id": "58f1782fd7a0de96eb7f0a313d271dc07d1440bd019c9abba283208b278ce3fc",
       "set_digest": "1f9127c069a400aae37af1a53c1f59a4bc25f859ca3bed332d1df72500388336",
       "reconstruction_seconds": 77.09348174999468,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-11",
@@ -224,8 +224,8 @@
       "observation_id": "d924de699fc2dcd2a8c93154ff13897e3cb6f3e9e8df9f70354928d618a5ffbd",
       "set_digest": "7dd8c49d6de4bf3367113266a1f60a74cf2056c2d7a219284284b2072a449398",
       "reconstruction_seconds": 90.8552556670038,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-12",
@@ -236,8 +236,8 @@
       "observation_id": "7cd19057d45cd07315ae3053c40419c3328a65292b5247a47a037f95c41adb28",
       "set_digest": "8df7c90bf09ae052ad36da4dfc8b34b16a16bebc31a43e044db668d272c09a60",
       "reconstruction_seconds": 110.37152291694656,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-13",
@@ -248,8 +248,8 @@
       "observation_id": "292038f66bcd5da57253804df0ff0d9b8d15db4658408c4cb9ed8225bb626460",
       "set_digest": "c209b4297c2ea7d3d28b5b1f5ec051d7c9c3b96f08a109dfcbaf7caa13aa1afe",
       "reconstruction_seconds": 121.28771054197568,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     },
     {
       "date": "2026-09-14",
@@ -260,8 +260,8 @@
       "observation_id": "d7ad51ae29ae892d859e685b3545c869aa618aba077f04e973fa08a3223be0d0",
       "set_digest": "446a76c9b31b15a0fd70f6339a9d886a7697bccb580d1e78f9ee5f8b7e3c3cf5",
       "reconstruction_seconds": 134.52632020809688,
-      "artifact": "workloads/results/milestone/rpki-k3s.json",
-      "transition_artifact": "workloads/results/milestone/rpki-k3s.json"
+      "artifact": "workloads/results/demo/rpki-k3s.json",
+      "transition_artifact": "workloads/results/demo/rpki-k3s.json"
     }
   ],
   "ris_minutes": [
@@ -270,420 +270,420 @@
       "announcement": 126786,
       "withdrawal": 4322,
       "occurrences": 131108,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:01:00+00:00",
       "announcement": 49267,
       "withdrawal": 4363,
       "occurrences": 53630,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:02:00+00:00",
       "announcement": 58874,
       "withdrawal": 4216,
       "occurrences": 63090,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:03:00+00:00",
       "announcement": 64853,
       "withdrawal": 5035,
       "occurrences": 69888,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:04:00+00:00",
       "announcement": 49305,
       "withdrawal": 3120,
       "occurrences": 52425,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:05:00+00:00",
       "announcement": 119962,
       "withdrawal": 3630,
       "occurrences": 123592,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:06:00+00:00",
       "announcement": 63291,
       "withdrawal": 4771,
       "occurrences": 68062,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:07:00+00:00",
       "announcement": 85022,
       "withdrawal": 3868,
       "occurrences": 88890,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:08:00+00:00",
       "announcement": 54886,
       "withdrawal": 4006,
       "occurrences": 58892,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:09:00+00:00",
       "announcement": 86032,
       "withdrawal": 5575,
       "occurrences": 91607,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:10:00+00:00",
       "announcement": 124551,
       "withdrawal": 4823,
       "occurrences": 129374,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:11:00+00:00",
       "announcement": 122495,
       "withdrawal": 4048,
       "occurrences": 126543,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:12:00+00:00",
       "announcement": 57022,
       "withdrawal": 3475,
       "occurrences": 60497,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:13:00+00:00",
       "announcement": 123450,
       "withdrawal": 4519,
       "occurrences": 127969,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:14:00+00:00",
       "announcement": 53946,
       "withdrawal": 4334,
       "occurrences": 58280,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:15:00+00:00",
       "announcement": 52113,
       "withdrawal": 3053,
       "occurrences": 55166,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:16:00+00:00",
       "announcement": 47311,
       "withdrawal": 3722,
       "occurrences": 51033,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:17:00+00:00",
       "announcement": 121845,
       "withdrawal": 4030,
       "occurrences": 125875,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:18:00+00:00",
       "announcement": 45060,
       "withdrawal": 4093,
       "occurrences": 49153,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:19:00+00:00",
       "announcement": 38623,
       "withdrawal": 3639,
       "occurrences": 42262,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:20:00+00:00",
       "announcement": 42784,
       "withdrawal": 3844,
       "occurrences": 46628,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:21:00+00:00",
       "announcement": 87305,
       "withdrawal": 3973,
       "occurrences": 91278,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:22:00+00:00",
       "announcement": 79705,
       "withdrawal": 4018,
       "occurrences": 83723,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:23:00+00:00",
       "announcement": 44492,
       "withdrawal": 2631,
       "occurrences": 47123,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:24:00+00:00",
       "announcement": 61589,
       "withdrawal": 2845,
       "occurrences": 64434,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:25:00+00:00",
       "announcement": 51842,
       "withdrawal": 4409,
       "occurrences": 56251,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:26:00+00:00",
       "announcement": 154698,
       "withdrawal": 8777,
       "occurrences": 163475,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:27:00+00:00",
       "announcement": 46140,
       "withdrawal": 4169,
       "occurrences": 50309,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:28:00+00:00",
       "announcement": 47948,
       "withdrawal": 4555,
       "occurrences": 52503,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:29:00+00:00",
       "announcement": 42503,
       "withdrawal": 3780,
       "occurrences": 46283,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:30:00+00:00",
       "announcement": 60999,
       "withdrawal": 3712,
       "occurrences": 64711,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:31:00+00:00",
       "announcement": 128043,
       "withdrawal": 5670,
       "occurrences": 133713,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:32:00+00:00",
       "announcement": 60976,
       "withdrawal": 5416,
       "occurrences": 66392,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:33:00+00:00",
       "announcement": 44659,
       "withdrawal": 3321,
       "occurrences": 47980,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:34:00+00:00",
       "announcement": 40286,
       "withdrawal": 2833,
       "occurrences": 43119,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:35:00+00:00",
       "announcement": 132661,
       "withdrawal": 4362,
       "occurrences": 137023,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:36:00+00:00",
       "announcement": 39941,
       "withdrawal": 4458,
       "occurrences": 44399,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:37:00+00:00",
       "announcement": 38268,
       "withdrawal": 3337,
       "occurrences": 41605,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:38:00+00:00",
       "announcement": 55124,
       "withdrawal": 3290,
       "occurrences": 58414,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:39:00+00:00",
       "announcement": 55656,
       "withdrawal": 3421,
       "occurrences": 59077,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:40:00+00:00",
       "announcement": 140594,
       "withdrawal": 5197,
       "occurrences": 145791,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:41:00+00:00",
       "announcement": 42429,
       "withdrawal": 3876,
       "occurrences": 46305,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:42:00+00:00",
       "announcement": 79734,
       "withdrawal": 7288,
       "occurrences": 87022,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:43:00+00:00",
       "announcement": 60457,
       "withdrawal": 5430,
       "occurrences": 65887,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:44:00+00:00",
       "announcement": 62966,
       "withdrawal": 4760,
       "occurrences": 67726,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:45:00+00:00",
       "announcement": 128245,
       "withdrawal": 4229,
       "occurrences": 132474,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:46:00+00:00",
       "announcement": 56808,
       "withdrawal": 3713,
       "occurrences": 60521,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:47:00+00:00",
       "announcement": 53840,
       "withdrawal": 3927,
       "occurrences": 57767,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:48:00+00:00",
       "announcement": 67313,
       "withdrawal": 4891,
       "occurrences": 72204,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:49:00+00:00",
       "announcement": 134626,
       "withdrawal": 4869,
       "occurrences": 139495,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:50:00+00:00",
       "announcement": 45801,
       "withdrawal": 3952,
       "occurrences": 49753,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:51:00+00:00",
       "announcement": 62795,
       "withdrawal": 4147,
       "occurrences": 66942,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:52:00+00:00",
       "announcement": 64802,
       "withdrawal": 5020,
       "occurrences": 69822,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:53:00+00:00",
       "announcement": 65918,
       "withdrawal": 3799,
       "occurrences": 69717,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:54:00+00:00",
       "announcement": 175071,
       "withdrawal": 6797,
       "occurrences": 181868,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:55:00+00:00",
       "announcement": 82577,
       "withdrawal": 6506,
       "occurrences": 89083,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:56:00+00:00",
       "announcement": 66161,
       "withdrawal": 4487,
       "occurrences": 70648,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:57:00+00:00",
       "announcement": 51855,
       "withdrawal": 4961,
       "occurrences": 56816,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:58:00+00:00",
       "announcement": 116387,
       "withdrawal": 4566,
       "occurrences": 120953,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     },
     {
       "time": "2026-09-01T00:59:00+00:00",
       "announcement": 43699,
       "withdrawal": 4887,
       "occurrences": 48586,
-      "artifact": "workloads/results/dataset-feasibility/bgp.json"
+      "artifact": "workloads/results/sources/bgp.json"
     }
   ],
   "ris_summary": {
@@ -693,8 +693,8 @@
     "exclusions": 57,
     "repeated_fingerprints": 118172,
     "mean_source_rate": 1312.5433333333333,
-    "artifact": "workloads/results/phase18-finalization/full-hour-validation.json",
-    "fingerprint_artifact": "workloads/results/phase18-finalization/full-hour-validation.json"
+    "artifact": "workloads/results/demo/ris-full-hour-validation.json",
+    "fingerprint_artifact": "workloads/results/demo/ris-full-hour-validation.json"
   },
   "ris_fixture": [
     {
@@ -754,7 +754,7 @@
       "source_precision": "second",
       "entity_coverage": "unknown",
       "proven_empty": 0,
-      "artifact": "workloads/results/phase19/acceptance.json"
+      "artifact": "workloads/results/demo/dns-acceptance.json"
     },
     {
       "date": "2026-09-02",
@@ -771,7 +771,7 @@
       "source_precision": "second",
       "entity_coverage": "unknown",
       "proven_empty": 0,
-      "artifact": "workloads/results/phase19/acceptance.json"
+      "artifact": "workloads/results/demo/dns-acceptance.json"
     }
   ],
   "dns_comparison": {
@@ -787,29 +787,29 @@
     "strict_unknown_qualification_groups": 144883,
     "strict_reason": "resolver/vantage and measurement-method version not independently supplied",
     "causal_interpretation": "unknown",
-    "artifact": "workloads/results/phase19/acceptance.json"
+    "artifact": "workloads/results/demo/dns-acceptance.json"
   },
   "representations": [
     {
       "mode": "R1",
       "bytes": 47756423,
       "all_in_bytes": 251982367,
-      "artifact": "workloads/results/phase20/rpki-representations.json",
-      "all_in_artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json",
+      "all_in_artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
       "bytes": 3555516,
       "all_in_bytes": 207904155,
-      "artifact": "workloads/results/phase20/rpki-representations.json",
-      "all_in_artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json",
+      "all_in_artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
       "bytes": 6954890,
       "all_in_bytes": 211192936,
-      "artifact": "workloads/results/phase20/rpki-representations.json",
-      "all_in_artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json",
+      "all_in_artifact": "workloads/results/demo/rpki-representations.json"
     }
   ],
   "queries": [
@@ -821,7 +821,7 @@
       "maximum": 6.838660461129621,
       "status": "PASS",
       "output_digest": "d591b59f6a6fb2fb468a964cb200fcc50391f2c57d4c4c6a6500c83a7f5dc52b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R1",
@@ -831,7 +831,7 @@
       "maximum": 0.021634873934090137,
       "status": "PASS",
       "output_digest": "a84e8923b0a7b806baab1026cc7360a1a44935e9db163a2ead917fc6106ee22d",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R1",
@@ -841,7 +841,7 @@
       "maximum": 0.018083498696796596,
       "status": "PASS",
       "output_digest": "27b62651434db827bd285fdbffcf30f46de4a45bed2e5a54036af97a6cb27ad3",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R1",
@@ -851,7 +851,7 @@
       "maximum": 0.4029080009786412,
       "status": "PASS",
       "output_digest": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R1",
@@ -861,7 +861,7 @@
       "maximum": 0.48429899907205254,
       "status": "PASS",
       "output_digest": "eb976680e5592c6a038b0e9c5740a834dec6285658cbd30a9567416e98720846",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
@@ -871,7 +871,7 @@
       "maximum": 6.92129258508794,
       "status": "PASS",
       "output_digest": "d591b59f6a6fb2fb468a964cb200fcc50391f2c57d4c4c6a6500c83a7f5dc52b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
@@ -881,7 +881,7 @@
       "maximum": 0.021468667197041214,
       "status": "PASS",
       "output_digest": "a84e8923b0a7b806baab1026cc7360a1a44935e9db163a2ead917fc6106ee22d",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
@@ -891,7 +891,7 @@
       "maximum": 0.01150262588635087,
       "status": "PASS",
       "output_digest": "27b62651434db827bd285fdbffcf30f46de4a45bed2e5a54036af97a6cb27ad3",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
@@ -901,7 +901,7 @@
       "maximum": 0.4043117919936776,
       "status": "PASS",
       "output_digest": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R2",
@@ -911,7 +911,7 @@
       "maximum": 0.5141985830850899,
       "status": "PASS",
       "output_digest": "eb976680e5592c6a038b0e9c5740a834dec6285658cbd30a9567416e98720846",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
@@ -921,7 +921,7 @@
       "maximum": 6.769646039232612,
       "status": "PASS",
       "output_digest": "d591b59f6a6fb2fb468a964cb200fcc50391f2c57d4c4c6a6500c83a7f5dc52b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
@@ -931,7 +931,7 @@
       "maximum": 0.021879042265936732,
       "status": "PASS",
       "output_digest": "a84e8923b0a7b806baab1026cc7360a1a44935e9db163a2ead917fc6106ee22d",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
@@ -941,7 +941,7 @@
       "maximum": 0.012293913983739913,
       "status": "PASS",
       "output_digest": "27b62651434db827bd285fdbffcf30f46de4a45bed2e5a54036af97a6cb27ad3",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
@@ -951,7 +951,7 @@
       "maximum": 0.40178983414079994,
       "status": "PASS",
       "output_digest": "6b86b273ff34fce19d6b804eff5a3f5747ada4eaa22f1d49c01e52ddb7875b4b",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "mode": "R3",
@@ -961,7 +961,7 @@
       "maximum": 0.5033716259058565,
       "status": "PASS",
       "output_digest": "eb976680e5592c6a038b0e9c5740a834dec6285658cbd30a9567416e98720846",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     }
   ],
   "processing": [],
@@ -972,7 +972,7 @@
         "rpki-cluster.json"
       ],
       "limit": "Declared owned callback/replay failure model and accepted real windows, not arbitrary distributed failures",
-      "artifact": "workloads/results/milestone/rpki-cluster.json"
+      "artifact": "workloads/results/demo/rpki-cluster.json"
     },
     "H2": {
       "decision": "SUPPORTED_WITHIN_TESTED_SCOPE",
@@ -981,7 +981,7 @@
       ],
       "finding": "R2 and R3 meet >=20% analytical byte saving and <=2x median time for every registered E2R query",
       "limit": "Local Snappy canonical-tuple queries only; not a universal or deployed all-in preference",
-      "artifact": "workloads/results/milestone/rpki-cluster.json"
+      "artifact": "workloads/results/demo/rpki-cluster.json"
     },
     "H3": {
       "decision": "NOT_RUN",
@@ -989,7 +989,7 @@
         "rpki-cluster.json"
       ],
       "finding": "No new physical 1x paced RIS trial or measured drain ratio; existing unpaced or recovered results cannot substitute",
-      "artifact": "workloads/results/milestone/rpki-cluster.json"
+      "artifact": "workloads/results/demo/rpki-cluster.json"
     }
   },
   "negative_findings": [
@@ -998,28 +998,28 @@
       "value": 2207468,
       "unit": "additional bytes",
       "qualifier": "Components only; prototype jointly retains full and reused groups for validation. Not a standalone reduced-retention deployment.",
-      "artifact": "workloads/results/phase19/acceptance.json"
+      "artifact": "workloads/results/demo/dns-acceptance.json"
     },
     {
       "label": "RIS global aggregation exhausted Spark execution memory",
       "value": null,
       "unit": "recorded failure",
       "qualifier": "Earlier full ingestion failed at finalization; bounded reconciliation subsequently recovered retained history.",
-      "artifact": "workloads/results/phase18-finalization/root-cause-analysis.json"
+      "artifact": "workloads/results/demo/ris-root-cause-analysis.json"
     },
     {
       "label": "RPKI analytical savings exceed all-in savings",
       "value": null,
       "unit": "qualified comparison",
       "qualifier": "Counts include shared archives, source coordinates, metadata, results and retained query scratch. Deployed broker, checkpoint and output costs are outside this receipt.",
-      "artifact": "workloads/results/phase20/rpki-representations.json"
+      "artifact": "workloads/results/demo/rpki-representations.json"
     },
     {
       "label": "RIS 1× paced replay H3",
       "value": null,
       "unit": "NOT_RUN",
       "qualifier": "No new physical 1x paced RIS trial or measured drain ratio; existing unpaced or recovered results cannot substitute",
-      "artifact": "workloads/results/milestone/rpki-cluster.json"
+      "artifact": "workloads/results/demo/rpki-cluster.json"
     }
   ],
   "operations": {
@@ -1063,10 +1063,10 @@
     ],
     "recovery": "PASS · owned callback/pod fixtures",
     "limits": "One node; RF1; local-path volumes; internal HTTP/PLAINTEXT; no node-loss or HA claim",
-    "artifact": "workloads/results/milestone/rpki-k3s.json",
-    "resource_artifact": "workloads/results/milestone/resources.json",
-    "recovery_artifact": "workloads/results/milestone/rpki-restarts.json",
-    "native_artifact": "workloads/results/milestone/rpki-k3s.json"
+    "artifact": "workloads/results/demo/rpki-k3s.json",
+    "resource_artifact": "workloads/results/demo/resources.json",
+    "recovery_artifact": "workloads/results/demo/rpki-restarts.json",
+    "native_artifact": "workloads/results/demo/rpki-k3s.json"
   },
   "attribution": [
     {

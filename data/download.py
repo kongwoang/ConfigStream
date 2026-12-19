@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-SOURCE = ROOT / "workloads/results/dataset-feasibility/rpki.json"
+SOURCE = ROOT / "workloads/results/sources/rpki.json"
 CACHE = ROOT / ".cache/phase13"
 
 

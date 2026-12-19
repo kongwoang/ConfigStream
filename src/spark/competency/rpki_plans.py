@@ -22,7 +22,7 @@ from spark.common.config import SparkConfig
 from spark.common.runtime import create_session
 from spark.competency.examples import scan_metrics
 
-MANIFEST = Path("workloads/results/dataset-feasibility/rpki.json")
+MANIFEST = Path("workloads/results/sources/rpki.json")
 
 
 def prepare(source, root):

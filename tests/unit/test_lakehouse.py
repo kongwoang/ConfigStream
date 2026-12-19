@@ -80,7 +80,7 @@ def test_block_invalid_pairs_and_unrelated_assets_before_publication():
 
 
 def test_recorded_rpki_mart_agrees_with_source_days_and_batch_limits():
-    evidence = ROOT / "workloads/results/milestone"
+    evidence = ROOT / "workloads/results/demo"
     days = json.loads((evidence / "rpki-oracle.json").read_text())
     recorded = json.loads((ROOT / "frontend/public/research/rpki-mart.json").read_text())
     report = json.loads((evidence / "rpki-k3s.json").read_text())

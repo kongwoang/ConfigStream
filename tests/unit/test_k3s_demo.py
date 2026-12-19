@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 @pytest.mark.parametrize("copies", [100, 1000])
 def test_recovery_requires_same_commit_and_new_ack(copies):
-    path = ROOT / f"workloads/results/milestone/recovery-{copies * 3}.json"
+    path = ROOT / f"workloads/results/demo/recovery-{copies * 3}.json"
     stages = json.loads(path.read_text())["stages"]
     demo.verify(stages, copies)
     stages[-1]["commit"]["checkpoint_ack"] = False
@@ -30,7 +30,7 @@ def test_recovery_requires_same_commit_and_new_ack(copies):
 
 
 def test_comparable_load_trials_use_distinct_inputs_and_identical_code():
-    folder = ROOT / "workloads/results/milestone"
+    folder = ROOT / "workloads/results/demo"
     names = ("recovery-300", "recovery-3000", "recovery-3000-repeat")
     runs = [json.loads((folder / f"{name}.json").read_text()) for name in names]
     assert len({run["run_id"] for run in runs}) == len(runs)
