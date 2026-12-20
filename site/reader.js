@@ -5,6 +5,8 @@
   const docs = {
     slide: {
       title: "Slides", file: "slide.pdf?v=8", count: 33, lastSectionPage: 32,
+      help: "Use the arrows to change slides. In fullscreen, click a slide to advance.",
+      current: 1,
       chapters: [
         { title: "Introduction", start: 3 },
         { title: "Architecture & Design", start: 7 },
@@ -16,6 +18,7 @@
     },
     report: {
       title: "Report", file: "report.pdf?v=7", count: 43, lastSectionPage: 37,
+      help: "Scroll or drag to read. Swipe to turn pages. Use + to zoom in fullscreen.",
       chapters: [
         { title: "Problem Definition", start: 5 },
         { title: "Architecture and Design", start: 12 },
@@ -28,6 +31,7 @@
   const stage = viewer.querySelector(".stage");
   const pages = viewer.querySelector("#pages");
   const input = viewer.querySelector("#page");
+  const field = viewer.querySelector(".page-field");
   const prev = viewer.querySelector("#prev-page");
   const next = viewer.querySelector("#next-page");
   const pageLink = viewer.querySelector("#pdf-page");
@@ -51,22 +55,36 @@
   let measuredHeight;
   let hideTimer;
 
-  function syncPage() {
+  function placeArrows() {
+    const inline = key === "slide" && !viewer.classList.contains("expanded");
+    const center = inline ? pages : field;
+    center.before(prev);
+    center.after(next);
+  }
+
+  function syncReport() {
     // Rotation can clamp scrollTop before ResizeObserver measures the new paper.
     // Keep the last position in page units until the layout is ready.
-    if (stage.scrollHeight !== measuredHeight) return;
-    const doc = docs[key];
+    if (key !== "report" || stage.scrollHeight !== measuredHeight) return;
+    const doc = docs.report;
     doc.position = (stage.scrollTop + offset) / stride;
-    const number = clamp(Math.round(doc.position) + 1, 1, doc.count);
+    updatePage(clamp(Math.round(doc.position) + 1, 1, doc.count));
+  }
+
+  function updatePage(number) {
     if (page === number) return;
+    const doc = docs[key];
     page = number;
     input.value = page;
+    const focused = document.activeElement;
     prev.disabled = page === 1;
-    next.disabled = page === docs[key].count;
+    next.disabled = page === doc.count;
+    // Keep keyboard navigation active when the last press disables its button.
+    if ((focused === prev || focused === next) && focused.disabled) stage.focus({ preventScroll: true });
     pageLink.href = `${doc.file}#page=${page}`;
     pageLink.title = `Open page ${page} in PDF`;
     pageLink.setAttribute("aria-label", pageLink.title);
-    viewer.querySelector("#page-status").textContent = `${docs[key].title}, page ${page} of ${docs[key].count}`;
+    viewer.querySelector("#page-status").textContent = `${doc.title}, page ${page} of ${doc.count}`;
 
     // Keep the cover, closing slide and back matter outside the sections.
     picker.value = "";
@@ -78,27 +96,60 @@
     });
   }
 
-  function measure() {
+  function measureReport() {
     const first = pages.children[0].getBoundingClientRect();
     stride = pages.children[1].getBoundingClientRect().top - first.top;
     offset = (stage.clientHeight - first.height) / 2 - parseFloat(getComputedStyle(pages).paddingTop);
     measuredHeight = stage.scrollHeight;
-    stage.scrollTop = (docs[key].position ?? -0.5) * stride - offset;
-    syncPage();
+    stage.scrollTop = (docs.report.position ?? -0.5) * stride - offset;
+    syncReport();
   }
 
   function goTo(number) {
     const target = clamp(number, 1, docs[key].count);
     input.value = page;
+    if (key === "slide") return showSlide(target);
     stage.scrollTo({
       top: (target - 1) * stride,
       left: (stage.scrollWidth - stage.clientWidth) / 2,
       behavior: !reduced.matches && Math.abs(target - page) === 1 ? "smooth" : "instant",
     });
-    syncPage();
+    syncReport();
   }
 
-  // Reserve each sheet's size upfront so unloaded images never move the scrollbar.
+  function showSlide(number) {
+    if (number === page) return;
+    docs.slide.current = number;
+    const sheet = makeSheet(number);
+    loadSheet(sheet);
+    pages.replaceChildren(sheet);
+    updatePage(number);
+    centerSlide();
+
+    // Preload the next slide without adding it to the scroll area.
+    if (number < docs.slide.count) {
+      const preview = new Image();
+      preview.fetchPriority = "low";
+      preview.src = previewUrl(number + 1);
+    }
+  }
+
+  function centerSlide() {
+    stage.scrollTop = (stage.scrollHeight - stage.clientHeight) / 2;
+    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+  }
+
+  function makeSheet(number) {
+    const sheet = document.createElement("div");
+    sheet.className = "sheet";
+    sheet.dataset.page = number;
+    return sheet;
+  }
+
+  function previewUrl(number) {
+    return `preview/${key}-${twoDigits(number)}.jpg?v=8`;
+  }
+
   function loadSheet(sheet) {
     const number = sheet.dataset.page;
     const image = new Image();
@@ -112,7 +163,7 @@
       link.textContent = `Open page ${number} in PDF ↗`;
       sheet.replaceChildren(link);
     };
-    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=8`;
+    image.src = previewUrl(number);
     sheet.append(image);
   }
 
@@ -131,9 +182,13 @@
     zoomOut.disabled = zoom === 75;
     zoomReset.textContent = zoom + "%";
     pages.style.setProperty("--zoom", zoom / 100);
-    measure();
-    stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
-    stage.classList.toggle("pan", stage.scrollWidth > stage.clientWidth);
+    if (key === "slide") centerSlide();
+    else {
+      measureReport();
+      stage.scrollLeft = (stage.scrollWidth - stage.clientWidth) / 2;
+    }
+    stage.classList.toggle("pan", stage.scrollWidth > stage.clientWidth ||
+      (key === "slide" && stage.scrollHeight > stage.clientHeight));
   }
 
   function showDocument(name) {
@@ -142,6 +197,8 @@
     page = null;
     viewer.dataset.doc = key;
     const doc = docs[key];
+    viewer.querySelector("#reader-help").textContent = doc.help;
+    placeArrows();
     viewer.querySelector("#slides-tab").setAttribute("aria-pressed", key === "slide");
     viewer.querySelector("#report-tab").setAttribute("aria-pressed", key === "report");
     viewer.querySelector("#count").textContent = doc.count;
@@ -167,14 +224,16 @@
     }));
 
     if (nearby) nearby.disconnect();
-    pages.replaceChildren(...Array.from({ length: doc.count }, (_, i) => {
-      const sheet = document.createElement("div");
-      sheet.className = "sheet";
-      sheet.dataset.page = i + 1;
-      if (nearby) nearby.observe(sheet);
-      else loadSheet(sheet);
-      return sheet;
-    }));
+    if (key === "slide") showSlide(doc.current);
+    else {
+      // Reserve every report page so loading previews never shifts the scrollbar.
+      pages.replaceChildren(...Array.from({ length: doc.count }, (_, i) => {
+        const sheet = makeSheet(i + 1);
+        if (nearby) nearby.observe(sheet);
+        else loadSheet(sheet);
+        return sheet;
+      }));
+    }
     setZoom(100);
   }
 
@@ -190,9 +249,10 @@
 
   function setExpanded(value, scale = 100) {
     const current = page;
-    const atPageStart = Math.abs(stage.scrollTop - (current - 1) * stride) < 2;
+    const atPageStart = key === "report" && Math.abs(stage.scrollTop - (current - 1) * stride) < 2;
     document.body.classList.toggle("expanded", value);
     viewer.classList.toggle("expanded", value);
+    placeArrows();
     viewer.classList.remove("idle");
     for (const el of document.querySelectorAll("header, #flow, #results, footer")) el.inert = value;
     expand.title = value ? "Exit fullscreen (Esc)" : "Enter fullscreen (F)";
@@ -200,7 +260,7 @@
     expand.querySelector("use").setAttribute("href", value ? "#collapse" : "#expand");
     zoomIn.title = value ? "Zoom in" : "Zoom in and enter fullscreen";
     setZoom(scale);
-    if ((key === "slide" && scale <= 100) || (key === "report" && atPageStart)) goTo(current);
+    if (atPageStart) goTo(current);
     (value ? stage : expand).focus({ preventScroll: true });
     showControls();
     if (!value) viewer.scrollIntoView({ block: "nearest", behavior: "instant" });
@@ -235,27 +295,33 @@
   viewer.addEventListener("pointerdown", showControls);
   viewer.addEventListener("focusin", showControls);
 
-  // Touch uses native inertial scrolling. Mouse and pen can grab the paper.
+  // Inline slides use the side arrows. In fullscreen, distinguish a tap from a pan.
   stage.addEventListener("pointerdown", (event) => {
-    if (!event.isPrimary || event.button !== 0 || event.target.closest("a")) return;
+    if (!event.isPrimary || event.button !== 0 || event.target.closest("a, button")) return;
+    if (key === "slide" && !viewer.classList.contains("expanded")) return;
     if (event.clientX >= stage.getBoundingClientRect().left + stage.clientWidth) return;
     drag = {
       id: event.pointerId, x: event.clientX, y: event.clientY,
       top: stage.scrollTop, left: stage.scrollLeft, page,
+      advance: key === "slide" && !!event.target.closest(".sheet"),
     };
     stage.setPointerCapture(event.pointerId);
-    if (event.pointerType !== "touch") stage.classList.add("dragging");
+    if (event.pointerType !== "touch" && (key === "report" || zoom > 100)) stage.classList.add("dragging");
   });
   stage.addEventListener("pointermove", (event) => {
-    if (event.pointerId !== drag?.id || event.pointerType === "touch") return;
+    if (event.pointerId !== drag?.id) return;
+    if (Math.hypot(drag.x - event.clientX, drag.y - event.clientY) > 6) drag.advance = false;
+    if (!stage.classList.contains("dragging")) return;
     stage.scrollTop = drag.top + drag.y - event.clientY;
     stage.scrollLeft = drag.left + drag.x - event.clientX;
   });
   stage.addEventListener("pointerup", (event) => {
-    if (event.pointerId !== drag?.id || stage.classList.contains("pan")) return;
+    if (event.pointerId !== drag?.id) return;
     const dx = drag.x - event.clientX;
     const dy = drag.y - event.clientY;
-    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+    if (key === "slide") {
+      if (drag.advance && Math.hypot(dx, dy) <= 6 && viewer.classList.contains("expanded")) goTo(page + 1);
+    } else if (!stage.classList.contains("pan") && Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) {
       goTo(drag.page + Math.sign(dx));
     }
   });
@@ -265,7 +331,7 @@
     stage.classList.remove("dragging");
   });
 
-  stage.addEventListener("scroll", syncPage, { passive: true });
+  stage.addEventListener("scroll", syncReport, { passive: true });
   viewer.querySelector("#slides-tab").onclick = () => showDocument("slide");
   viewer.querySelector("#report-tab").onclick = () => showDocument("report");
   picker.onchange = () => goTo(Number(picker.value));

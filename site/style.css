@@ -408,7 +408,7 @@ ol { list-style: none; padding: 0 }
 .flow-caption svg { width: 16px; height: 16px }
 .flow-caption a:hover { text-decoration: underline }
 
-/* Keep the controls and the active document's outline fixed while the paper scrolls. */
+/* Slides share the toolbar and outline with the scrolling report. */
 #reader-help { color: var(--muted); font-size: .9rem }
 .tools { background: white }
 #zoom-reset { width: 48px; font-size: .84rem; font-weight: 600; font-variant-numeric: tabular-nums }
@@ -419,8 +419,9 @@ ol { list-style: none; padding: 0 }
 }
 .stage {
   --gap: 16px;
+  position: relative;
   container-type: size;
-  height: clamp(364px, calc(56.25cqw - 112px), 74svh);
+  height: clamp(364px, calc(56.25cqw - 160px), 74svh);
   background: #e6eeea;
   overflow: auto;
   overflow-anchor: none;
@@ -434,9 +435,39 @@ ol { list-style: none; padding: 0 }
 .stage.pan { touch-action: pan-x pan-y pinch-zoom }
 .stage.dragging { cursor: grabbing }
 [data-doc=report] .stage { height: clamp(410px, 72svh, 800px) }
+[data-doc=slide] .stage.fitted { overflow: clip; cursor: default }
+[data-doc=slide]:not(.expanded) .stage { --gutter: clamp(32px, 6cqw, 48px) }
+.stage > button {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--gutter);
+  height: 44px;
+  display: grid;
+  place-items: center;
+  color: var(--green);
+  border-radius: 8px;
+  outline-offset: -3px;
+}
+.stage > #prev-page { left: 0 }
+.stage > #next-page { right: 0 }
+.stage > button svg {
+  width: min(32px, var(--gutter) - 6px);
+  height: auto;
+  aspect-ratio: 1;
+  padding: 6px;
+  stroke-width: 2.2;
+  border-radius: 50%;
+  background: white;
+  border: 1px solid #cfded6;
+  box-shadow: 0 2px 4px #10362b0d;
+  transition: background .16s, border-color .16s;
+}
+.stage > button:enabled:hover svg { background: #e2f5ec; border-color: var(--green) }
+.stage > button:disabled { cursor: default; opacity: .38 }
 #pages {
   --ratio: calc(9 / 16);
-  --fit: min(100cqw - 2 * var(--gap), (100cqh - 2 * var(--gap)) / var(--ratio));
+  --fit: min(100cqw - 2 * var(--gutter, var(--gap)), (100cqh - 2 * var(--gap)) / var(--ratio));
   --paper: calc(var(--fit) * var(--zoom, 1));
   width: calc(var(--paper) + 2 * var(--gap));
   margin-inline: auto;
@@ -515,15 +546,7 @@ body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) {
   outline: none;
 }
 #documents.expanded[data-doc=report] #pages { --fit: 100cqw; gap: 10px }
-/* A fitted slide occupies one screen, including letterboxing on tall screens. */
-#documents.expanded[data-doc=slide] #pages {
-  gap: max(0px, 100cqh - var(--paper) * var(--ratio));
-}
-#documents.expanded[data-doc=slide] .stage.fitted:not(.dragging) {
-  scroll-snap-type: y mandatory;
-  scrollbar-width: none;
-}
-#documents.expanded[data-doc=slide] .sheet { scroll-snap-align: center }
+#documents.expanded[data-doc=slide]:not(.idle) .stage.fitted .sheet { cursor: pointer }
 #documents.expanded .tools {
   position: absolute;
   z-index: 1;
@@ -636,7 +659,7 @@ body.expanded .scroll-progress, #documents.expanded :is(.section-title, aside) {
   .page-field { gap: 6px }
   .page-field input { width: 36px; padding: 3px; font-size: 1rem }
   .reader { display: flex; flex-direction: column }
-  .stage { --gap: 9px; height: min(calc(56.25cqw + 32px), 67svh) }
+  .stage { --gap: 9px; height: min(56.25cqw, 67svh) }
   [data-doc=report] .stage { height: min(65svh, calc(141cqw + 16px)) }
   aside { order: -1; display: block; border: none; padding: 0 }
   aside h2, #chapters { display: none }
