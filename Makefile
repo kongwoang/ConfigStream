@@ -8,16 +8,18 @@ export UV_PYTHON_INSTALL_DIR := $(CURDIR)/.tools/python
 export TMPDIR := $(CURDIR)/.cache/tmp
 
 .DEFAULT_GOAL := help
-.PHONY: help bootstrap setup setup-full spark-setup lake-setup search-setup api-setup
+.PHONY: help bootstrap setup setup-full spark-setup lake-setup search-setup api-setup demo
 .PHONY: check lint format test api-test spark-test clean
 
 help:
 	@printf '%s\n' \
 	  'ConfigStream  |  make <target>' \
 	  '  Quick start   setup  processing-demo  demo-ui' \
+	  '  Guided demo   demo  (one-node services + dashboard)' \
 	  '  K3s setup     setup-full  lakehouse-setup  rpki-data' \
 	  '  Live demo     up  status  down    (prepared K3s Mac)' \
 	  '  Services      demo-live  monitor  airflow-ui    (individual terminals)' \
+	  '  Spark coverage spark-competency  (pivot/UDF/join/stream modes)' \
 	  '  RPKI          rpki-demo  rpki-layers  rpki-show' \
 	  '  Load tests    rpki-load  rpki-scale  rpki-plans  rpki-cohort' \
 	  '  Recovery      rpki-restart-kafka  rpki-restart-minio  rpki-restore' \
@@ -35,6 +37,9 @@ setup: bootstrap
 
 setup-full api-setup: bootstrap
 	"$(UV)" sync --locked --all-extras
+
+demo:
+	$(PY) scripts/demo.py up
 
 spark-setup lake-setup: bootstrap
 	"$(UV)" sync --locked --extra kafka --extra spark --extra lake

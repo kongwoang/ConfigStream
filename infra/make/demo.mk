@@ -3,12 +3,19 @@
 up status down:
 	@$(PY) -m infra.demo $@
 
-.PHONY: generator processing-demo kafka-stateful-demo demo-ui demo-live monitor
+.PHONY: generator processing-demo kafka-stateful-demo demo-ui demo-live monitor spark-competency
 generator:
 	@$(PY) -m generator.main --assets 5 --events 10 --seed 42 --no-sleep
 
 processing-demo:
 	@$(PY) -m processing.demo
+
+SPARK_COMPETENCY_OUTPUT ?= .cache/spark-competency
+
+spark-competency:
+	rm -rf "$(SPARK_COMPETENCY_OUTPUT)"
+	@$(PY) -m spark.competency.run --output "$(abspath $(SPARK_COMPETENCY_OUTPUT))"
+	@printf 'Spark competency receipt: %s/receipt.json\n' "$(SPARK_COMPETENCY_OUTPUT)"
 
 kafka-stateful-demo:
 	$(PY) -m generator.stateful $(PHASE6_ARGS)
@@ -48,13 +55,14 @@ airflow-ui:
 # Main pipeline and recovery drills
 .PHONY: rpki-data rpki-demo rpki-layers rpki-show rpki-restart-kafka rpki-restart-minio rpki-restore
 RPKI_LIMIT ?= 500
+RPKI_LOSE_EXECUTOR ?= false
 
 rpki-data:
 	$(PY) data/download.py
 
 rpki-demo: rpki-data
 	$(AIRFLOW) db migrate
-	$(AIRFLOW) dags test rpki_history --conf '{"limit":$(RPKI_LIMIT)}'
+	$(AIRFLOW) dags test rpki_history --conf '{"limit":$(RPKI_LIMIT),"lose_executor":$(RPKI_LOSE_EXECUTOR)}'
 
 rpki-layers:
 	@$(PY) -m infra.airflow.show_rpki --live
