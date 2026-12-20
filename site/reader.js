@@ -4,14 +4,14 @@
   // Each outline follows its own contents page. PDF page numbers include front matter.
   const docs = {
     slide: {
-      title: "Slides", file: "slide.pdf", count: 32, lastSectionPage: 31,
+      title: "Slides", file: "slide.pdf?v=8", count: 33, lastSectionPage: 32,
       chapters: [
         { title: "Introduction", start: 3 },
-        { title: "Architecture & Design", start: 6 },
-        { title: "Implementation Details", start: 14 },
-        { title: "Experiments", start: 21 },
-        { title: "Conclusion", start: 27 },
-        { title: "Key Takeaways", start: 29 },
+        { title: "Architecture & Design", start: 7 },
+        { title: "Implementation Details", start: 16 },
+        { title: "Experiments", start: 23 },
+        { title: "Conclusion", start: 29 },
+        { title: "Key Takeaways", start: 31 },
       ],
     },
     report: {
@@ -112,7 +112,7 @@
       link.textContent = `Open page ${number} in PDF ↗`;
       sheet.replaceChildren(link);
     };
-    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=7`;
+    image.src = `preview/${key}-${twoDigits(number)}.jpg?v=8`;
     sheet.append(image);
   }
 
