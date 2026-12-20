@@ -54,22 +54,6 @@ The final teaching setup runs on one local ARM64 K3s node. The one-node scope is
 
 ## Architecture
 
-```text
-Sources
-   │
-   ▼
-Kafka topics ──► Spark Structured Streaming ──► MinIO / Parquet / Iceberg
-                         │                              │
-                         │                              ▼
-                         │                       Trino + dbt checks
-                         │                              │
-                         ▼                              ▼
-                  checkpoints and manifests ──► FastAPI ──► Next.js dashboard
-
-Airflow coordinates the Spark job, lakehouse checks, recovery drill and verification.
-K3s schedules the services and keeps the demo reproducible on one node.
-```
-
 ![ConfigStream architecture](docs/images/pipeline.png)
 
 ### Data layers
