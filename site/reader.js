@@ -4,7 +4,7 @@
   // Each outline follows its own contents page. PDF page numbers include front matter.
   const docs = {
     slide: {
-      title: "Slides", file: "slide.pdf?v=11", count: 33, lastSectionPage: 32,
+      title: "Slides", file: "slide.pdf?v=12", count: 33, lastSectionPage: 32,
       help: "Use the arrows to change slides. In fullscreen, click a slide to advance.",
       current: 1,
       chapters: [
@@ -147,7 +147,7 @@
   }
 
   function previewUrl(number) {
-    return `preview/${key}-${twoDigits(number)}.jpg?v=${key === "slide" ? 11 : 8}`;
+    return `preview/${key}-${twoDigits(number)}.jpg?v=${key === "slide" ? 12 : 8}`;
   }
 
   function loadSheet(sheet) {
