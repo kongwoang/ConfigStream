@@ -7,7 +7,6 @@
     <a href="https://kongwoang.github.io/ConfigStream/"><img src="https://img.shields.io/badge/Project%20website-Open-111827?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Open project website"></a>
     <a href="https://kongwoang.github.io/ConfigStream/report.pdf"><img src="https://img.shields.io/badge/Report-Download%20PDF-b91c1c?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Download report PDF"></a>
     <a href="https://kongwoang.github.io/ConfigStream/slide.pdf"><img src="https://img.shields.io/badge/Slides-Download%20PDF-7c3aed?style=for-the-badge&logo=adobeacrobatreader&logoColor=white" alt="Download slides PDF"></a>
-    <a href="docs/ConfigStream-Canva-History-Example.pdf"><img src="https://img.shields.io/badge/Worked%20example-Download%20PDF-0f766e?style=for-the-badge&logo=canva&logoColor=white" alt="Download the worked example slide"></a>
     <a href="docs/DEMO_GUIDE.md"><img src="https://img.shields.io/badge/Demo%20guide-Read-0f766e?style=for-the-badge&logo=readthedocs&logoColor=white" alt="Read demo guide"></a>
   </p>
 
@@ -71,14 +70,6 @@ The final teaching setup runs on one local ARM64 K3s node. The one-node scope is
 The dashboard exposes the same pipeline as the code and the Airflow graph. This view makes the layer counts visible from Bronze through Silver and Gold to the Trino/dbt mart.
 
 ![ConfigStream dashboard showing the RPKI Bronze, Silver, Gold and Trino/dbt layers](docs/images/rpki.png)
-
-### Worked example
-
-The sequence `10 → 20 → 10` can describe a real rollback or an old snapshot resent by the collector. The slide keeps those histories separate and shows why the pipeline retains snapshot identity, source version, event time, Kafka offset and content hash.
-
-![Same values, different histories](docs/images/history-example.png)
-
-Download the editable slide as [`ConfigStream-Canva-History-Example.pptx`](docs/ConfigStream-Canva-History-Example.pptx) or the one-page [`PDF`](docs/ConfigStream-Canva-History-Example.pdf).
 
 ## Tech stack
 
