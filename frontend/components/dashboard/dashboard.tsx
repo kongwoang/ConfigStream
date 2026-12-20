@@ -16,6 +16,7 @@ import { ObservationChart } from "@/components/dashboard/observation-chart";
 import guard from "@/public/research/guard.json";
 import { DataTable } from "@/components/dashboard/data-table";
 import { InfrastructureHistory } from "@/components/dashboard/infrastructure-history";
+import { LocalTools } from "@/components/dashboard/local-tools";
 import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import {
   Card,
@@ -312,6 +313,7 @@ function Content({
             </Button>
           </div>
         </nav>
+        <LocalTools router={router} />
         {router ? (
           <RecoveryRun report={report} />
         ) : (
