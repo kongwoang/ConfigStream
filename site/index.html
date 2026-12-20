@@ -48,6 +48,7 @@
     <nav class="wrap" aria-label="Main">
       <a class="brand" href="#top"><img width="32" height="32" src="mark.svg" alt="">ConfigStream</a>
       <a class="jump" href="#flow"><span class="wide">Data </span>Flow</a>
+      <a class="jump" href="#history-example">Example</a>
       <a class="jump" href="#documents">Doc<span class="wide">ument</span>s</a>
       <a class="jump" href="#results">Results</a>
       <a class="github" aria-label="GitHub" href="https://github.com/kongwoang/ConfigStream"><svg><use href="#repo"/></svg><span>GitHub</span><svg><use href="#external"/></svg></a>
@@ -95,6 +96,21 @@
           <p id="step-detail"></p>
           <a href="report.pdf?v=7#page=12">Report p. 12 <svg><use href="#down"/></svg></a>
         </div>
+      </div>
+    </section>
+
+    <section id="history-example" class="reveal" aria-labelledby="history-example-heading">
+      <div class="section-title">
+        <div><span class="section-kicker">Worked example</span><h2 id="history-example-heading">Same values, different histories</h2></div>
+        <div class="example-actions">
+          <a class="button secondary" href="history-example.png" download="ConfigStream-Canva-History-Example.png"><svg><use href="#download"/></svg>PNG</a>
+          <a class="button secondary" href="ConfigStream-Canva-History-Example.pdf" download="ConfigStream-Canva-History-Example.pdf"><svg><use href="#paper"/></svg>PDF</a>
+          <a class="button secondary" href="ConfigStream-Canva-History-Example.pptx" download="ConfigStream-Canva-History-Example.pptx"><svg><use href="#screen"/></svg>PPTX</a>
+        </div>
+      </div>
+      <div class="panel example-panel">
+        <img src="history-example.png" alt="Canva-style slide showing that 10 to 20 to 10 can be a real rollback or a replayed snapshot">
+        <div class="example-caption">The sequence alone is insufficient. Snapshot identity, source version, event time, Kafka offset and content hash preserve the distinction.</div>
       </div>
     </section>
 

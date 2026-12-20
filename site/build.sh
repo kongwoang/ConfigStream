@@ -6,6 +6,7 @@ out=dist/pages
 mkdir -p "$out/preview"
 cp docs/ConfigStream.pdf "$out/report.pdf"
 cp docs/ConfigStream-Slides.pdf "$out/slide.pdf"
+cp docs/ConfigStream-Canva-History-Example.pdf docs/ConfigStream-Canva-History-Example.pptx "$out/"
 command -v pdfinfo >/dev/null || { echo "pdfinfo is required (install poppler-utils)" >&2; exit 1; }
 command -v pdftoppm >/dev/null || { echo "pdftoppm is required (install poppler-utils)" >&2; exit 1; }
 
@@ -22,4 +23,4 @@ for file in report slide; do
   echo "$file: $pages pages"
 done
 cp site/index.html site/style.css site/reader.js site/flow.js site/stack.svg site/mark.svg \
-  site/geist.woff2 site/geist-license.txt "$out/"
+  site/geist.woff2 site/geist-license.txt site/history-example.png "$out/"

@@ -4,14 +4,14 @@
   // Each outline follows its own contents page. PDF page numbers include front matter.
   const docs = {
     slide: {
-      title: "Slides", file: "slide.pdf", count: 32, lastSectionPage: 31,
+      title: "Slides", file: "slide.pdf", count: 33, lastSectionPage: 32,
       chapters: [
         { title: "Introduction", start: 3 },
         { title: "Architecture & Design", start: 6 },
         { title: "Implementation Details", start: 14 },
-        { title: "Experiments", start: 21 },
-        { title: "Conclusion", start: 27 },
-        { title: "Key Takeaways", start: 29 },
+        { title: "Experiments", start: 22 },
+        { title: "Conclusion", start: 28 },
+        { title: "Key Takeaways", start: 30 },
       ],
     },
     report: {
